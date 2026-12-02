@@ -477,8 +477,8 @@ namespace Library.Network.ServerPackets
         public int UpgradeLevel { get; set; }
         public int Chance { get; set; }
         public long GoldCost { get; set; }
-        public int[] MaterialIndices { get; set; }
-        public long[] MaterialCounts { get; set; }
+        public List<int> MaterialIndices { get; set; }
+        public List<long> MaterialCounts { get; set; }
         public string ConfirmationToken { get; set; }
     }
     public sealed class SpellUpgradeResult : Packet
