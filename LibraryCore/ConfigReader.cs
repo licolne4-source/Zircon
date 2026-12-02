@@ -135,7 +135,9 @@ namespace Library
         private static void SaveConfig(Type type, string path, object ob)
         {
             PropertyInfo[] properties = type.GetProperties();
-            Dictionary<string, Dictionary<string, string>> contents = ConfigContents[type] = new Dictionary<string, Dictionary<string, string>>();
+            // Preserve dynamic sections written by extensions (e.g. per-spell balance).
+            if (!ConfigContents.TryGetValue(type, out var contents))
+                ConfigContents[type] = contents = new Dictionary<string, Dictionary<string, string>>();
 
             string lastSection = null;
 
