@@ -815,7 +815,7 @@ namespace Client.Scenes.Views
                 ExperienceLabel.Opacity = opacity;
 
                 Image.IsEnabled = true;
-                LevelLabel.Text = $"Level: {magic.Level}";
+                LevelLabel.Text = $"Level: {magic.DisplayLevel}";
                 LevelLabel.ForeColour = Constants.PrimaryColour;
                 LevelLabel.Location = new Point(57, 30);
 
@@ -873,7 +873,7 @@ namespace Client.Scenes.Views
                     }
                     else
                     {
-                        ExperienceLabel.Text = $"Experience: Max Level";
+                        ExperienceLabel.Text = magic.Level == 3 && magic.UpgradeLevel < 3 ? $"Upgrade: {magic.UpgradeProtection} failures" : "Experience: Max Level";
                     }
                     ExperienceLabel.ForeColour = Constants.PrimaryColour;
                 }
