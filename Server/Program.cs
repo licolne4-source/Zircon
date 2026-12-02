@@ -20,6 +20,7 @@ namespace Server
         {
             var assembly = Assembly.GetAssembly(typeof(Config));
             ConfigReader.Load(assembly);
+            SpellDamageBalance.Load();
 
             Config.LoadVersion();
 
