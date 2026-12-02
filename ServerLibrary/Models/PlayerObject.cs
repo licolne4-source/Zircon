@@ -16236,7 +16236,7 @@ namespace Server.Models
             Enqueue(new S.SpellUpgradeQuote
             {
                 MagicIndex = magicIndex, UpgradeLevel = magic.UpgradeLevel, Chance = spellUpgradeQuotedChance,
-                GoldCost = goldCost, MaterialIndices = materials.Keys.ToArray(), MaterialCounts = materials.Values.ToArray(),
+                GoldCost = goldCost, MaterialIndices = materials.Keys.ToList(), MaterialCounts = materials.Values.ToList(),
                 ConfirmationToken = spellUpgradeToken
             });
         }
