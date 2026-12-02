@@ -130,6 +130,91 @@ namespace Server.DBModels
         }
         private int _TaoistPetUnlockedTier;
 
+        public int TaoistPetWeaponIndex
+        {
+            get => _TaoistPetWeaponIndex;
+            set
+            {
+                value = Math.Max(0, value);
+                if (_TaoistPetWeaponIndex == value) return;
+                var oldValue = _TaoistPetWeaponIndex;
+                _TaoistPetWeaponIndex = value;
+                OnChanged(oldValue, value, "TaoistPetWeaponIndex");
+            }
+        }
+        private int _TaoistPetWeaponIndex;
+
+        public int TaoistPetArmorIndex
+        {
+            get => _TaoistPetArmorIndex;
+            set
+            {
+                value = Math.Max(0, value);
+                if (_TaoistPetArmorIndex == value) return;
+                var oldValue = _TaoistPetArmorIndex;
+                _TaoistPetArmorIndex = value;
+                OnChanged(oldValue, value, "TaoistPetArmorIndex");
+            }
+        }
+        private int _TaoistPetArmorIndex;
+
+        public int TaoistPetSoulIndex
+        {
+            get => _TaoistPetSoulIndex;
+            set
+            {
+                value = Math.Max(0, value);
+                if (_TaoistPetSoulIndex == value) return;
+                var oldValue = _TaoistPetSoulIndex;
+                _TaoistPetSoulIndex = value;
+                OnChanged(oldValue, value, "TaoistPetSoulIndex");
+            }
+        }
+        private int _TaoistPetSoulIndex;
+
+        public int TaoistPetSkill1Index
+        {
+            get => _TaoistPetSkill1Index;
+            set
+            {
+                value = Math.Max(0, value);
+                if (_TaoistPetSkill1Index == value) return;
+                var oldValue = _TaoistPetSkill1Index;
+                _TaoistPetSkill1Index = value;
+                OnChanged(oldValue, value, "TaoistPetSkill1Index");
+            }
+        }
+        private int _TaoistPetSkill1Index;
+
+        public int TaoistPetSkill2Index
+        {
+            get => _TaoistPetSkill2Index;
+            set
+            {
+                value = Math.Max(0, value);
+                if (_TaoistPetSkill2Index == value) return;
+                var oldValue = _TaoistPetSkill2Index;
+                _TaoistPetSkill2Index = value;
+                OnChanged(oldValue, value, "TaoistPetSkill2Index");
+            }
+        }
+        private int _TaoistPetSkill2Index;
+
+        public int TaoistPetSkill3Index
+        {
+            get => _TaoistPetSkill3Index;
+            set
+            {
+                value = Math.Max(0, value);
+                if (_TaoistPetSkill3Index == value) return;
+                var oldValue = _TaoistPetSkill3Index;
+                _TaoistPetSkill3Index = value;
+                OnChanged(oldValue, value, "TaoistPetSkill3Index");
+            }
+        }
+        private int _TaoistPetSkill3Index;
+
+
         public string Caption
         {
             get { return _Caption; }
