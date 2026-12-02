@@ -1,6 +1,7 @@
 ﻿using Library;
 using Server.DBModels;
 using System.Linq;
+using Server.Envir;
 
 namespace Server.Models.Magics
 {
@@ -34,7 +35,10 @@ namespace Server.Models.Magics
 
                     target.ApplyPoison(new Poison
                     {
-                        Value = (p.Value * Magic.Level + 1) / 10,
+                        Value = (int)(((long)p.Value * Magic.Level + 1) / 10),
+                        DamageSpell = MagicType.Infection,
+                        DamageMagic = Magic,
+                        CanKill = Config.SpellUpgradeInfectionCanKill && p.Type == PoisonType.Green && p.Owner == Player,
                         Owner = p.Owner,
                         TickCount = Magic.GetPower(),
                         TickFrequency = p.TickFrequency,
