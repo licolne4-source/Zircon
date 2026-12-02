@@ -1928,7 +1928,7 @@ namespace Client.Envir
             if (GameScene.Game == null || MapObject.User == null || GameScene.Game.Observer) return;
             if (!p.Accepted)
             {
-                DXMessageBox.Show("Upgrade rejected. Request a new quote at the NPC.", "Spell Upgrade");
+                DXMessageBox.Show(string.IsNullOrEmpty(p.Error) ? "Upgrade rejected. Request a new quote at the NPC." : p.Error, "Spell Upgrade");
                 return;
             }
             var magic = MapObject.User.Magics.Values.FirstOrDefault(x => x.Index == p.MagicIndex);
