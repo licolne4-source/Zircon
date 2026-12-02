@@ -356,6 +356,36 @@ namespace Server.Models
 
             AutoPathService.Instance.Process(this);
         }
+        // Server-only installation entry point. No client packet is exposed yet.
+        public bool TryInstallTaoistSoul(int inventorySlot, int expectedItemIndex)
+        {
+            if (Dead || Node == null || TradePartner != null || inventorySlot < 0 ||
+                inventorySlot >= Inventory.Length) return false;
+            UserItem item = Inventory[inventorySlot];
+            if (item?.Info == null || item.Info.Index != expectedItemIndex || item.Count <= 0 ||
+                (item.Flags & (UserItemFlags.Locked | UserItemFlags.Marriage)) != 0 ||
+                !TaoistPetEquipmentRules.CanInstall(Character, TaoistPetSlot.Soul, item.Info.Index))
+                return false;
+
+            int index = item.Info.Index;
+            if (item.Count == 1)
+            {
+                RemoveItem(item);
+                Inventory[inventorySlot] = null;
+                item.Delete();
+            }
+            else item.Count--;
+
+            Character.TaoistPetSoulIndex = index;
+            Enqueue(new S.ItemChanged { Link = new CellLinkInfo { GridType = GridType.Inventory,
+                Slot = inventorySlot, Count = Inventory[inventorySlot]?.Count ?? 0 }, Success = true });
+            RefreshWeight();
+            if (taoistEvolutionPet?.Node != null && !taoistEvolutionPet.Dead &&
+                taoistEvolutionPet.PetOwner == this)
+                taoistEvolutionPet.RefreshStats();
+            return true;
+        }
+
         private DateTime taoistPetNextCheck;
         private DateTime taoistPetRespawnTime;
         private MonsterObject taoistEvolutionPet;
