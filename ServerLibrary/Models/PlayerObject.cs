@@ -16198,6 +16198,73 @@ namespace Server.Models
             return false;
         }
 
+        // Internal transaction preparation; network entry remains disabled until NPC authorization is implemented.
+        public void SpellUpgradeAttempt(int magicIndex)
+        {
+            // Fail closed until the dedicated NPC and confirmation protocol are available.
+            return;
+        }
+
+        private bool TryPrepareSpellUpgrade(int magicIndex, out UserMagic magic,
+            out long goldCost, out Dictionary<int, long> materials)
+        {
+            magic = Character.Magics.FirstOrDefault(x => x.Index == magicIndex);
+            goldCost = 0;
+            materials = new Dictionary<int, long>();
+            if (!Config.SpellUpgradeEnabled || Dead || TradePartner != null ||
+                magic?.Info == null || magic.Character != Character || magic.Level != 3 ||
+                magic.UpgradeLevel < 0 || magic.UpgradeLevel >= 3) return false;
+
+            int crystal, essence, scroll;
+            switch (magic.UpgradeLevel)
+            {
+                case 0:
+                    goldCost = Config.SpellUpgradeGold34;
+                    crystal = Config.SpellUpgradeArcaneCrystal34;
+                    essence = scroll = 0;
+                    break;
+                case 1:
+                    goldCost = Config.SpellUpgradeGold45;
+                    crystal = Config.SpellUpgradeArcaneCrystal45;
+                    essence = Config.SpellUpgradeMysticEssence45;
+                    scroll = 0;
+                    break;
+                default:
+                    goldCost = Config.SpellUpgradeGold56;
+                    crystal = Config.SpellUpgradeArcaneCrystal56;
+                    essence = Config.SpellUpgradeMysticEssence56;
+                    scroll = Config.SpellUpgradeAncientScroll56;
+                    break;
+            }
+
+            if (goldCost < 0 || Gold == null || Gold.Amount < goldCost) return false;
+            int[] indices = { Config.SpellUpgradeArcaneCrystalIndex, Config.SpellUpgradeMysticEssenceIndex, Config.SpellUpgradeAncientScrollIndex };
+            int[] counts = { crystal, essence, scroll };
+            for (int i = 0; i < counts.Length; i++)
+            {
+                if (counts[i] < 0) return false;
+                if (counts[i] == 0) continue;
+                if (indices[i] <= 0) return false;
+                long existing;
+                materials.TryGetValue(indices[i], out existing);
+                materials[indices[i]] = existing + counts[i];
+            }
+
+            foreach (var requirement in materials)
+            {
+                long remaining = requirement.Value;
+                foreach (UserItem item in Inventory)
+                {
+                    if (item?.Info == null || item.Info.Index != requirement.Key ||
+                        item.Count <= 0 || (item.Flags & (UserItemFlags.Locked | UserItemFlags.Marriage)) != 0) continue;
+                    remaining -= Math.Min(remaining, item.Count);
+                    if (remaining == 0) break;
+                }
+                if (remaining > 0) return false;
+            }
+            return true;
+        }
+
         public void LevelMagic(UserMagic magic)
         {
             if (magic == null) return;
