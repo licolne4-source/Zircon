@@ -15598,6 +15598,23 @@ namespace Server.Models
                     break;
             }
 
+            // Apply the strongest enhancement among the spells participating in this hit.
+            // This avoids stacking multiple spell tiers when a combo supplies more than one MagicType.
+            int upgradeBonus = 0;
+            bool playerVersusPlayer = ob.Race == ObjectType.Player;
+
+            foreach (MagicType type in types)
+            {
+                if (GetMagic(type, out MagicObject upgradedMagic))
+                {
+                    upgradeBonus = Math.Max(upgradeBonus,
+                        SpellUpgradeRules.GetDamageBonusPercent(upgradedMagic.Magic, playerVersusPlayer));
+                }
+            }
+
+            if (upgradeBonus > 0)
+                power += power * upgradeBonus / 100;
+
             if (power <= 0)
             {
                 ob.Blocked();
