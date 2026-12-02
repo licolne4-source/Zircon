@@ -147,6 +147,39 @@ namespace Server.Envir
         public static int SkillRate { get; set; } = 0;
         public static int CompanionRate { get; set; } = 0;
 
+        [ConfigSection("SpellUpgrade")]
+        public static bool SpellUpgradeEnabled { get; set; } = false;
+
+        public static int SpellUpgradeChance34 { get; set; } = 80;
+        public static int SpellUpgradeChance45 { get; set; } = 60;
+        public static int SpellUpgradeChance56 { get; set; } = 40;
+
+        public static long SpellUpgradeGold34 { get; set; } = 2000000;
+        public static long SpellUpgradeGold45 { get; set; } = 5000000;
+        public static long SpellUpgradeGold56 { get; set; } = 10000000;
+
+        // ItemInfo indices are server-database specific. Zero disables that material requirement.
+        public static int SpellUpgradeArcaneCrystalIndex { get; set; } = 0;
+        public static int SpellUpgradeMysticEssenceIndex { get; set; } = 0;
+        public static int SpellUpgradeAncientScrollIndex { get; set; } = 0;
+        public static int SpellUpgradeArcaneCrystal34 { get; set; } = 10;
+        public static int SpellUpgradeArcaneCrystal45 { get; set; } = 20;
+        public static int SpellUpgradeArcaneCrystal56 { get; set; } = 30;
+        public static int SpellUpgradeMysticEssence45 { get; set; } = 5;
+        public static int SpellUpgradeMysticEssence56 { get; set; } = 10;
+        public static int SpellUpgradeAncientScroll56 { get; set; } = 2;
+
+        public static int SpellUpgradeProtectionFailuresPerBonus { get; set; } = 5;
+        public static int SpellUpgradeProtectionChanceBonus { get; set; } = 5;
+
+        // UpgradeLevel 0-3 maps to the displayed spell tiers 3-6.
+        public static int SpellUpgradePvELevel1 { get; set; } = 5;
+        public static int SpellUpgradePvELevel2 { get; set; } = 10;
+        public static int SpellUpgradePvELevel3 { get; set; } = 15;
+        public static int SpellUpgradePvPLevel1 { get; set; } = 3;
+        public static int SpellUpgradePvPLevel2 { get; set; } = 6;
+        public static int SpellUpgradePvPLevel3 { get; set; } = 9;
+
         [ConfigSection("Fishing")]
         public static bool FishEnablePerfectCatch { get; set; } = true;
         public static int FishNibbleChanceBase { get; set; } = 10;
