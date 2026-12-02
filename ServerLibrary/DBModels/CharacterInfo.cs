@@ -88,6 +88,48 @@ namespace Server.DBModels
         }
         private int _Level;
 
+        public int TaoistPetLevel
+        {
+            get => _TaoistPetLevel;
+            set
+            {
+                value = Math.Clamp(value, 1, 100);
+                if (_TaoistPetLevel == value) return;
+                var oldValue = _TaoistPetLevel;
+                _TaoistPetLevel = value;
+                OnChanged(oldValue, value, "TaoistPetLevel");
+            }
+        }
+        private int _TaoistPetLevel = 1;
+
+        public long TaoistPetExperience
+        {
+            get => _TaoistPetExperience;
+            set
+            {
+                value = Math.Max(0L, value);
+                if (_TaoistPetExperience == value) return;
+                var oldValue = _TaoistPetExperience;
+                _TaoistPetExperience = value;
+                OnChanged(oldValue, value, "TaoistPetExperience");
+            }
+        }
+        private long _TaoistPetExperience;
+
+        public int TaoistPetUnlockedTier
+        {
+            get => _TaoistPetUnlockedTier;
+            set
+            {
+                value = Math.Clamp(value, 0, 4);
+                if (_TaoistPetUnlockedTier == value) return;
+                var oldValue = _TaoistPetUnlockedTier;
+                _TaoistPetUnlockedTier = value;
+                OnChanged(oldValue, value, "TaoistPetUnlockedTier");
+            }
+        }
+        private int _TaoistPetUnlockedTier;
+
         public string Caption
         {
             get { return _Caption; }
