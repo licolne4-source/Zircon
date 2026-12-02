@@ -147,6 +147,51 @@ namespace Server.Envir
         public static int SkillRate { get; set; } = 0;
         public static int CompanionRate { get; set; } = 0;
 
+        [ConfigSection("TaoistPet")]
+        public static bool TaoistPetEnabled { get; set; } = false;
+        public static long TaoistPetExperiencePerKill { get; set; } = 10;
+        public static long TaoistPetExperiencePerLevel { get; set; } = 100;
+        public static int TaoistPetTier1RequiredLevel { get; set; } = 1;
+        public static int TaoistPetTier1MonsterIndex { get; set; } = 0;
+        public static int TaoistPetTier1PvEDamage { get; set; } = 100;
+        public static int TaoistPetTier1PvPDamage { get; set; } = 30;
+        public static int TaoistPetTier1PvPvsWarrior { get; set; } = 100;
+        public static int TaoistPetTier1PvPvsWizard { get; set; } = 100;
+        public static int TaoistPetTier1PvPvsTaoist { get; set; } = 100;
+        public static int TaoistPetTier1PvPvsAssassin { get; set; } = 100;
+        public static int TaoistPetTier1HPPercent { get; set; } = 100;
+        public static int TaoistPetTier1DCPercent { get; set; } = 100;
+        public static int TaoistPetTier2RequiredLevel { get; set; } = 50;
+        public static int TaoistPetTier2MonsterIndex { get; set; } = 0;
+        public static int TaoistPetTier2PvEDamage { get; set; } = 100;
+        public static int TaoistPetTier2PvPDamage { get; set; } = 30;
+        public static int TaoistPetTier2PvPvsWarrior { get; set; } = 100;
+        public static int TaoistPetTier2PvPvsWizard { get; set; } = 100;
+        public static int TaoistPetTier2PvPvsTaoist { get; set; } = 100;
+        public static int TaoistPetTier2PvPvsAssassin { get; set; } = 100;
+        public static int TaoistPetTier2HPPercent { get; set; } = 100;
+        public static int TaoistPetTier2DCPercent { get; set; } = 100;
+        public static int TaoistPetTier3RequiredLevel { get; set; } = 100;
+        public static int TaoistPetTier3MonsterIndex { get; set; } = 0;
+        public static int TaoistPetTier3PvEDamage { get; set; } = 100;
+        public static int TaoistPetTier3PvPDamage { get; set; } = 30;
+        public static int TaoistPetTier3PvPvsWarrior { get; set; } = 100;
+        public static int TaoistPetTier3PvPvsWizard { get; set; } = 100;
+        public static int TaoistPetTier3PvPvsTaoist { get; set; } = 100;
+        public static int TaoistPetTier3PvPvsAssassin { get; set; } = 100;
+        public static int TaoistPetTier3HPPercent { get; set; } = 100;
+        public static int TaoistPetTier3DCPercent { get; set; } = 100;
+        public static int TaoistPetTier4RequiredLevel { get; set; } = 150;
+        public static int TaoistPetTier4MonsterIndex { get; set; } = 0;
+        public static int TaoistPetTier4PvEDamage { get; set; } = 100;
+        public static int TaoistPetTier4PvPDamage { get; set; } = 30;
+        public static int TaoistPetTier4PvPvsWarrior { get; set; } = 100;
+        public static int TaoistPetTier4PvPvsWizard { get; set; } = 100;
+        public static int TaoistPetTier4PvPvsTaoist { get; set; } = 100;
+        public static int TaoistPetTier4PvPvsAssassin { get; set; } = 100;
+        public static int TaoistPetTier4HPPercent { get; set; } = 100;
+        public static int TaoistPetTier4DCPercent { get; set; } = 100;
+
         [ConfigSection("SpellUpgrade")]
         public static bool SpellUpgradeEnabled { get; set; } = false;
         public static int SpellUpgradeNPCPageIndex { get; set; } = 0;
