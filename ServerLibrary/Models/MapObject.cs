@@ -282,6 +282,13 @@ namespace Server.Models
                         break;
                 }
 
+                if (damage > 0 && poison.DamageSpell.HasValue)
+                {
+                    damage = SpellDamageBalance.Apply(damage, poison.DamageSpell.Value, (this as PlayerObject)?.Class);
+                    int bonus = SpellUpgradeRules.GetDamageBonusPercent(poison.DamageMagic, Race == ObjectType.Player);
+                    damage = (int)Math.Min(int.MaxValue, (long)damage + (long)damage * bonus / 100);
+                }
+
                 if (Stats[Stat.Invincibility] > 0)
                     damage = 0;
 
@@ -1856,5 +1863,7 @@ namespace Server.Models
         public DateTime TickTime;
         public object Extra, Extra1, Extra2;
         public bool CanKill;
+        public MagicType? DamageSpell;
+        public UserMagic DamageMagic;
     }
 }
