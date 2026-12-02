@@ -1895,6 +1895,51 @@ namespace Client.Envir
             GameScene.Game.MagicBox?.CreateTabs();
         }
 
+        public void Process(S.SpellUpgradeQuote p)
+        {
+            if (GameScene.Game == null || MapObject.User == null || GameScene.Game.Observer) return;
+            var magic = MapObject.User.Magics.Values.FirstOrDefault(x => x.Index == p.MagicIndex);
+            if (magic == null || p.MaterialIndices == null || p.MaterialCounts == null ||
+                p.MaterialIndices.Count != p.MaterialCounts.Count || string.IsNullOrEmpty(p.ConfirmationToken)) return;
+            var lines = new List<string>
+            {
+                $"{magic.Info.Name}: Level {3 + p.UpgradeLevel} -> {4 + p.UpgradeLevel}",
+                $"Success chance: {p.Chance}%",
+                $"Protection: {magic.UpgradeProtection} failures",
+                $"Gold: {p.GoldCost:N0}"
+            };
+            for (int i = 0; i < p.MaterialIndices.Count; i++)
+            {
+                int index = p.MaterialIndices[i];
+                var item = Globals.ItemInfoList.Binding.FirstOrDefault(x => x.Index == index);
+                lines.Add($"{item?.ItemName ?? ("Item #" + index)}: {p.MaterialCounts[i]:N0}");
+            }
+            lines.Add("Materials and gold are consumed even on failure.");
+            lines.Add("Confirm within 30 seconds.");
+            var box = new DXMessageBox(string.Join("\n", lines), "Spell Upgrade", DXMessageBoxButtons.YesNo);
+            box.YesButton.MouseClick += (_, _) => CEnvir.Enqueue(new C.SpellUpgradeAttempt
+            {
+                MagicIndex = p.MagicIndex, ConfirmationToken = p.ConfirmationToken
+            });
+        }
+
+        public void Process(S.SpellUpgradeResult p)
+        {
+            if (GameScene.Game == null || MapObject.User == null || GameScene.Game.Observer) return;
+            if (!p.Accepted)
+            {
+                DXMessageBox.Show("Upgrade rejected. Request a new quote at the NPC.", "Spell Upgrade");
+                return;
+            }
+            var magic = MapObject.User.Magics.Values.FirstOrDefault(x => x.Index == p.MagicIndex);
+            if (magic == null) return;
+            magic.UpgradeLevel = p.UpgradeLevel;
+            magic.UpgradeProtection = p.Protection;
+            GameScene.Game.MagicBox?.RefreshMagic(magic.Info);
+            DXMessageBox.Show(p.Success ? $"Upgrade successful! Level {magic.DisplayLevel}." :
+                $"Upgrade failed. Level unchanged. Protection: {p.Protection}.", "Spell Upgrade");
+        }
+
         public void Process(S.MagicLeveled p)
         {
             MapObject.User.Magics[p.Info].Level = p.Level;
