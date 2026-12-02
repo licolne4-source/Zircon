@@ -568,6 +568,12 @@ namespace Client.Scenes.Views
 
             if (!MapObject.User.Magics.TryGetValue(Info, out magic)) return;
 
+            if (e.Button == MouseButtons.Right && GameScene.Game.NPCID != 0 && magic.Level == 3 && magic.UpgradeLevel < 3)
+            {
+                CEnvir.Enqueue(new C.SpellUpgradeQuoteRequest { MagicIndex = magic.Index });
+                return;
+            }
+
             switch (GameScene.Game.MagicBarBox.SpellSet)
             {
                 case 1:
