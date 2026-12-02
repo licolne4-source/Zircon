@@ -165,8 +165,14 @@ namespace Library.Network.ClientPackets
         public Point Location { get; set; }
     }
 
+    public sealed class SpellUpgradeQuoteRequest : Packet
+    {
+        public int MagicIndex { get; set; }
+    }
+
     public sealed class SpellUpgradeAttempt : Packet
     {
+        public string ConfirmationToken { get; set; }
         // UserMagic database index; the server resolves ownership and all costs itself.
         public int MagicIndex { get; set; }
     }
