@@ -16269,6 +16269,63 @@ namespace Server.Models
             return true;
         }
 
+        // Only call after a server-issued, single-use NPC confirmation has been validated.
+        // Kept private and unreachable from network requests until that protocol is implemented.
+        private bool TryCommitSpellUpgrade(int magicIndex, out bool success)
+        {
+            success = false;
+            if (!TryPrepareSpellUpgrade(magicIndex, out UserMagic magic, out long goldCost,
+                out Dictionary<int, long> materials)) return false;
+
+            var deductions = new Dictionary<int, long>();
+            foreach (var requirement in materials)
+            {
+                long remaining = requirement.Value;
+                for (int i = 0; i < Inventory.Length && remaining > 0; i++)
+                {
+                    UserItem item = Inventory[i];
+                    if (item?.Info == null || item.Info.Index != requirement.Key ||
+                        item.Count <= 0 || (item.Flags & (UserItemFlags.Locked | UserItemFlags.Marriage)) != 0) continue;
+                    long take = Math.Min(remaining, item.Count);
+                    deductions.Add(i, take);
+                    remaining -= take;
+                }
+                if (remaining != 0) return false;
+            }
+
+            int chance = SpellUpgradeRules.GetAttemptChance(magic);
+            success = SEnvir.Random.Next(100) < chance;
+            Gold.Amount -= goldCost;
+            foreach (var deduction in deductions)
+            {
+                int slot = deduction.Key;
+                UserItem item = Inventory[slot];
+                long remaining = item.Count - deduction.Value;
+                if (remaining == 0)
+                {
+                    RemoveItem(item);
+                    Inventory[slot] = null;
+                    item.Delete();
+                }
+                else item.Count = remaining;
+            }
+
+            if (success)
+            {
+                magic.UpgradeLevel++;
+                magic.UpgradeProtection = 0;
+            }
+            else if (magic.UpgradeProtection < int.MaxValue)
+                magic.UpgradeProtection++;
+
+            foreach (var deduction in deductions)
+                Enqueue(new S.ItemChanged { Link = new CellLinkInfo { GridType = GridType.Inventory,
+                    Slot = deduction.Key, Count = Inventory[deduction.Key]?.Count ?? 0 }, Success = true });
+            GoldChanged();
+            RefreshWeight();
+            return true;
+        }
+
         public void LevelMagic(UserMagic magic)
         {
             if (magic == null) return;
