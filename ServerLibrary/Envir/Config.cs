@@ -149,6 +149,7 @@ namespace Server.Envir
 
         [ConfigSection("SpellUpgrade")]
         public static bool SpellUpgradeEnabled { get; set; } = false;
+        public static int SpellUpgradeNPCPageIndex { get; set; } = 0;
 
         public static int SpellUpgradeChance34 { get; set; } = 80;
         public static int SpellUpgradeChance45 { get; set; } = 60;
@@ -158,7 +159,7 @@ namespace Server.Envir
         public static long SpellUpgradeGold45 { get; set; } = 5000000;
         public static long SpellUpgradeGold56 { get; set; } = 10000000;
 
-        // ItemInfo indices are server-database specific. Zero disables that material requirement.
+        // ItemInfo indices are server-database specific. Zero is unconfigured; positive material counts require a valid index.
         public static int SpellUpgradeArcaneCrystalIndex { get; set; } = 0;
         public static int SpellUpgradeMysticEssenceIndex { get; set; } = 0;
         public static int SpellUpgradeAncientScrollIndex { get; set; } = 0;
