@@ -165,6 +165,12 @@ namespace Library.Network.ClientPackets
         public Point Location { get; set; }
     }
 
+    public sealed class SpellUpgradeAttempt : Packet
+    {
+        // UserMagic database index; the server resolves ownership and all costs itself.
+        public int MagicIndex { get; set; }
+    }
+
     public sealed class ItemMove : Packet
     {
         public GridType FromGrid { get; set; }
