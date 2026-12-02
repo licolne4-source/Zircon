@@ -150,6 +150,7 @@ namespace Server.Envir
         [ConfigSection("SpellUpgrade")]
         public static bool SpellUpgradeEnabled { get; set; } = false;
         public static int SpellUpgradeNPCPageIndex { get; set; } = 0;
+        public static bool SpellUpgradeInfectionCanKill { get; set; } = false;
 
         public static int SpellUpgradeChance34 { get; set; } = 80;
         public static int SpellUpgradeChance45 { get; set; } = 60;
