@@ -875,6 +875,18 @@ namespace Server.Models
                 }
             }
 
+            if (Config.TaoistPetEnabled && TaoistEvolutionTier > 0 && PetOwner != null)
+            {
+                int Bonus(TaoistSoulKind kind) => TaoistPetEquipmentRules.SoulBonus(PetOwner.Character, kind);
+                int Increase(int value, int percent) => (int)Math.Clamp((long)value + (long)value * percent / 100, 0L, int.MaxValue);
+                Stats[Stat.MinDC] = Increase(Stats[Stat.MinDC], Bonus(TaoistSoulKind.Ruby));
+                Stats[Stat.MaxDC] = Increase(Stats[Stat.MaxDC], Bonus(TaoistSoulKind.Ruby));
+                Stats[Stat.Health] = Increase(Stats[Stat.Health], Bonus(TaoistSoulKind.Emerald));
+                Stats[Stat.MinMR] = Increase(Stats[Stat.MinMR], Bonus(TaoistSoulKind.Sapphire));
+                Stats[Stat.MaxMR] = Increase(Stats[Stat.MaxMR], Bonus(TaoistSoulKind.Sapphire));
+                Stats[Stat.LifeSteal] = (int)Math.Min(int.MaxValue, (long)Stats[Stat.LifeSteal] + Bonus(TaoistSoulKind.Vampire));
+            }
+
             Stats[Stat.Health] = Math.Max(1, Stats[Stat.Health]);
             Stats[Stat.Mana] = Math.Max(1, Stats[Stat.Mana]);
 
@@ -1930,6 +1942,12 @@ namespace Server.Models
                 var tier = TaoistPetRules.GetTiers().FirstOrDefault(x => x.Tier == TaoistEvolutionTier);
                 damage = TaoistPetRules.ScaleDamage(damage, tier, (ob as PlayerObject)?.Class);
                 if (damage <= 0) return 0;
+                int soulBonus = 0;
+                if (element == Element.Fire)
+                    soulBonus += TaoistPetEquipmentRules.SoulBonus(PetOwner.Character, TaoistSoulKind.Infernal);
+                if (ob is MonsterObject boss && boss.MonsterInfo.IsBoss && boss.PetOwner == null)
+                    soulBonus += TaoistPetEquipmentRules.SoulBonus(PetOwner.Character, TaoistSoulKind.Execution);
+                damage = (int)Math.Min(int.MaxValue, (long)damage + (long)damage * soulBonus / 100);
                 if (TaoistAwakened && ob is MonsterObject target && target.PetOwner == null)
                 {
                     int bonus = 0;
@@ -2619,6 +2637,9 @@ namespace Server.Models
                 default:
                     throw new NotImplementedException();
             }
+
+            if (power > 0 && Config.TaoistPetEnabled && TaoistEvolutionTier > 0 && PetOwner != null)
+                power = (int)((long)power * (100 - TaoistPetEquipmentRules.SoulBonus(PetOwner.Character, TaoistSoulKind.Guardian)) / 100);
 
             if (power > 0 && TaoistAwakened && TaoistEvolutionTier == 1)
                 power = (int)((long)power * (100 - Math.Clamp(Config.TaoistPetAwakeningTier1ReductionPercent, 0, 100)) / 100);
