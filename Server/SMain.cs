@@ -34,6 +34,10 @@ namespace Server
         public SMain()
         {
             InitializeComponent();
+            var taoistPetButton = new DevExpress.XtraNavBar.NavBarItem { Caption = "Taoist Pet Manager", Name = "TaoistPetManagerButton" };
+            navBarControl1.Items.Add(taoistPetButton);
+            navBarGroup1.ItemLinks.Add(taoistPetButton);
+            taoistPetButton.LinkClicked += (_, _) => ShowView(typeof(TaoistPetManagerView));
             var spellBalanceButton = new DevExpress.XtraNavBar.NavBarItem { Caption = "Spell Balance", Name = "SpellBalanceButton" };
             navBarControl1.Items.Add(spellBalanceButton);
             navBarGroup1.ItemLinks.Add(spellBalanceButton);
