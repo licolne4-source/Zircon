@@ -108,6 +108,8 @@ namespace Server.Models.Magics
             {
                 Value = Magic.Level + 1 + Player.Level / 14,
                 Type = type,
+                DamageSpell = type == PoisonType.Green ? MagicType.PoisonDust : (MagicType?)null,
+                DamageMagic = type == PoisonType.Green ? Magic : null,
                 Owner = Player,
                 TickCount = duration / 2,
                 TickFrequency = TimeSpan.FromSeconds(2),
