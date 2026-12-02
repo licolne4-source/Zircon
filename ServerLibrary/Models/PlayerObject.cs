@@ -325,6 +325,7 @@ namespace Server.Models
             ProcessRegen();
 
             ProcessExperience();
+            ProcessTaoistEvolutionPet();
 
             HashSet<MonsterObject> clearList = new HashSet<MonsterObject>();
 
@@ -355,6 +356,58 @@ namespace Server.Models
 
             AutoPathService.Instance.Process(this);
         }
+        private DateTime taoistPetNextCheck;
+        private DateTime taoistPetRespawnTime;
+        private MonsterObject taoistEvolutionPet;
+
+        private void ProcessTaoistEvolutionPet()
+        {
+            if (SEnvir.Now < taoistPetNextCheck) return;
+            taoistPetNextCheck = SEnvir.Now.AddSeconds(1);
+            var tier = TaoistPetRules.GetAvailableTier(Character);
+            if (tier == null)
+            {
+                if (taoistEvolutionPet?.Node != null && !taoistEvolutionPet.Dead &&
+                    taoistEvolutionPet.PetOwner == this) taoistEvolutionPet.Despawn();
+                taoistEvolutionPet = null;
+                return;
+            }
+            if (Dead || Node == null || CurrentMap == null) return;
+            if (taoistEvolutionPet != null &&
+                (taoistEvolutionPet.Dead || taoistEvolutionPet.Node == null || taoistEvolutionPet.PetOwner != this))
+            {
+                taoistEvolutionPet = null;
+                taoistPetRespawnTime = SEnvir.Now.AddSeconds(Math.Clamp(Config.TaoistPetRespawnSeconds, 1, 3600));
+            }
+            if (SEnvir.Now < taoistPetRespawnTime) return;
+
+            var info = SEnvir.MonsterInfoList.Binding.FirstOrDefault(x => x.Index == tier.MonsterIndex);
+            if (info == null || info.IsBoss) return;
+            if (taoistEvolutionPet != null && taoistEvolutionPet.TaoistEvolutionTier == tier.Tier &&
+                taoistEvolutionPet.MonsterInfo == info) return;
+
+            // Do not remove legacy summons automatically; wait until they are dismissed.
+            if (Pets.Any(x => !x.Dead && x != taoistEvolutionPet)) return;
+            var pet = MonsterObject.GetMonster(info);
+            if (pet == null) return;
+            if (taoistEvolutionPet != null) taoistEvolutionPet.Despawn();
+            taoistEvolutionPet = null;
+            pet.PetOwner = this;
+            pet.TaoistEvolutionTier = tier.Tier;
+            pet.TameTime = DateTime.MaxValue;
+            Pets.Add(pet);
+            var location = Functions.Move(CurrentLocation, Direction, -1);
+            if (!pet.Spawn(CurrentMap, location) && !pet.Spawn(CurrentMap, CurrentLocation))
+            {
+                Pets.Remove(pet);
+                pet.PetOwner = null;
+                return;
+            }
+            pet.SetHP(pet.Stats[Stat.Health]);
+            taoistEvolutionPet = pet;
+            TaoistPetRules.UnlockTier(Character, tier);
+        }
+
         public override void ProcessAction(DelayedAction action)
         {
             MapObject ob;
