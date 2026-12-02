@@ -847,6 +847,18 @@ namespace Server.Models
 
             ApplyVengeanceStats();
 
+            if (Config.TaoistPetEnabled && TaoistEvolutionTier > 0 && PetOwner != null)
+            {
+                var tier = TaoistPetRules.GetTiers().FirstOrDefault(x => x.Tier == TaoistEvolutionTier);
+                if (tier != null)
+                {
+                    int Scale(int value, int percent) => (int)Math.Clamp((long)value * Math.Clamp(percent, 0, 1000) / 100, 0L, int.MaxValue);
+                    Stats[Stat.Health] = Scale(Stats[Stat.Health], tier.HPPercent);
+                    Stats[Stat.MinDC] = Scale(Stats[Stat.MinDC], tier.DCPercent);
+                    Stats[Stat.MaxDC] = Scale(Stats[Stat.MaxDC], tier.DCPercent);
+                }
+            }
+
             Stats[Stat.Health] = Math.Max(1, Stats[Stat.Health]);
             Stats[Stat.Mana] = Math.Max(1, Stats[Stat.Mana]);
 
