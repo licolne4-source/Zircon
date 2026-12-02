@@ -840,6 +840,10 @@ namespace Library
         public SpellKey Set4Key { get; set; }
 
         public int Level { get; set; }
+        public int UpgradeLevel { get; set; }
+        public int UpgradeProtection { get; set; }
+        [IgnorePropertyPacket]
+        public int DisplayLevel => Level == 3 ? 3 + Math.Clamp(UpgradeLevel, 0, 3) : Level;
         public long Experience { get; set; }
         public bool ItemRequired { get; set; }
 
