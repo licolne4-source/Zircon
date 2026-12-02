@@ -471,6 +471,24 @@ namespace Library.Network.ServerPackets
     {
         public ClientUserMagic Magic { get; set; }
     }
+    public sealed class SpellUpgradeQuote : Packet
+    {
+        public int MagicIndex { get; set; }
+        public int UpgradeLevel { get; set; }
+        public int Chance { get; set; }
+        public long GoldCost { get; set; }
+        public int[] MaterialIndices { get; set; }
+        public long[] MaterialCounts { get; set; }
+        public string ConfirmationToken { get; set; }
+    }
+    public sealed class SpellUpgradeResult : Packet
+    {
+        public int MagicIndex { get; set; }
+        public bool Accepted { get; set; }
+        public bool Success { get; set; }
+        public int UpgradeLevel { get; set; }
+        public int Protection { get; set; }
+    }
     public sealed class MagicLeveled : Packet
     {
         public int InfoIndex { get; set; }
