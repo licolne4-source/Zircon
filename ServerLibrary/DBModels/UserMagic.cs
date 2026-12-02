@@ -232,6 +232,8 @@ namespace Server.DBModels
                 Set4Key = Set4Key,
 
                 Level = Level,
+                UpgradeLevel = UpgradeLevel,
+                UpgradeProtection = UpgradeProtection,
                 Experience = Experience,
                 ItemRequired = ItemRequired,
 
