@@ -100,6 +100,7 @@ namespace Server.Models
         public int MaxMinions = 20;
 
         public PlayerObject PetOwner;
+        public int TaoistEvolutionTier;
         public HashSet<UserMagic> Magics = new HashSet<UserMagic>();
         public int SummonLevel, GrowthLevel;
 
@@ -1894,6 +1895,13 @@ namespace Server.Models
                 return 0;
             }
 
+            if (TaoistEvolutionTier > 0 && PetOwner != null)
+            {
+                var tier = TaoistPetRules.GetTiers().FirstOrDefault(x => x.Tier == TaoistEvolutionTier);
+                damage = TaoistPetRules.ScaleDamage(damage, tier, (ob as PlayerObject)?.Class);
+                if (damage <= 0) return 0;
+            }
+
             damage = ob.Attacked(this, damage, element, true, IgnoreShield);
 
             if (damage <= 0) return damage;
@@ -2697,6 +2705,11 @@ namespace Server.Models
         protected void YieldReward()
         {
             if (EXPOwner == null || PetOwner != null) return;
+
+            if (EXPOwner.CurrentMap == CurrentMap &&
+                Functions.InRange(EXPOwner.CurrentLocation, CurrentLocation, Config.MaxViewRange) &&
+                EXPOwner.Pets.Any(x => x.TaoistEvolutionTier > 0 && !x.Dead && x.Node != null && x.CurrentMap == CurrentMap))
+                TaoistPetRules.AwardKillExperience(EXPOwner.Character);
 
             decimal eRate = 1M + ExtraExperienceRate;
             decimal dRate = 1M;
