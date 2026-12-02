@@ -10192,6 +10192,7 @@ namespace Server.Models
         {
             if (Dead) return;
 
+            spellUpgradeToken = null;
             PendingNPCRollPage = null;
             NPC = null;
             NPCPage = null;
@@ -16203,10 +16204,62 @@ namespace Server.Models
         }
 
         // Internal transaction preparation; network entry remains disabled until NPC authorization is implemented.
-        public void SpellUpgradeAttempt(int magicIndex)
+        private string spellUpgradeToken;
+        private int spellUpgradeQuotedIndex, spellUpgradeQuotedLevel, spellUpgradeQuotedChance;
+        private long spellUpgradeQuotedGold;
+        private Dictionary<int, long> spellUpgradeQuotedMaterials;
+        private DateTime spellUpgradeQuoteExpiry;
+        private NPCObject spellUpgradeQuotedNPC;
+
+        private bool CanUseSpellUpgradeNPC()
         {
-            // Fail closed until the dedicated NPC and confirmation protocol are available.
-            return;
+            return Config.SpellUpgradeEnabled && Config.SpellUpgradeNPCPageIndex > 0 &&
+                !Dead && NPC != null && NPCPage != null && NPCPage.Index == Config.SpellUpgradeNPCPageIndex &&
+                CurrentMap != null && CurrentMap.NPCs.Contains(NPC) &&
+                Functions.InRange(NPC.CurrentLocation, CurrentLocation, Config.MaxViewRange);
+        }
+
+        public void SpellUpgradeQuote(int magicIndex)
+        {
+            spellUpgradeToken = null;
+            if (!CanUseSpellUpgradeNPC() || !TryPrepareSpellUpgrade(magicIndex, out UserMagic magic,
+                out long goldCost, out Dictionary<int, long> materials)) return;
+
+            spellUpgradeToken = Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(32));
+            spellUpgradeQuotedIndex = magicIndex;
+            spellUpgradeQuotedLevel = magic.UpgradeLevel;
+            spellUpgradeQuotedChance = SpellUpgradeRules.GetAttemptChance(magic);
+            spellUpgradeQuotedGold = goldCost;
+            spellUpgradeQuotedMaterials = materials;
+            spellUpgradeQuotedNPC = NPC;
+            spellUpgradeQuoteExpiry = SEnvir.Now.AddSeconds(30);
+            Enqueue(new S.SpellUpgradeQuote
+            {
+                MagicIndex = magicIndex, UpgradeLevel = magic.UpgradeLevel, Chance = spellUpgradeQuotedChance,
+                GoldCost = goldCost, MaterialIndices = materials.Keys.ToArray(), MaterialCounts = materials.Values.ToArray(),
+                ConfirmationToken = spellUpgradeToken
+            });
+        }
+
+        public void SpellUpgradeAttempt(int magicIndex, string confirmationToken)
+        {
+            if (string.IsNullOrEmpty(spellUpgradeToken) || confirmationToken != spellUpgradeToken) return;
+            spellUpgradeToken = null; // Consume before any mutation, including rejected attempts.
+            if (magicIndex != spellUpgradeQuotedIndex || SEnvir.Now >= spellUpgradeQuoteExpiry ||
+                !CanUseSpellUpgradeNPC() || NPC != spellUpgradeQuotedNPC ||
+                !TryPrepareSpellUpgrade(magicIndex, out UserMagic magic, out long goldCost, out Dictionary<int, long> materials) ||
+                magic.UpgradeLevel != spellUpgradeQuotedLevel || goldCost != spellUpgradeQuotedGold ||
+                SpellUpgradeRules.GetAttemptChance(magic) != spellUpgradeQuotedChance ||
+                materials.Count != spellUpgradeQuotedMaterials.Count ||
+                materials.Any(x => !spellUpgradeQuotedMaterials.TryGetValue(x.Key, out long count) || count != x.Value))
+            {
+                Enqueue(new S.SpellUpgradeResult { MagicIndex = magicIndex, Accepted = false });
+                return;
+            }
+
+            bool accepted = TryCommitSpellUpgrade(magicIndex, out bool success);
+            Enqueue(new S.SpellUpgradeResult { MagicIndex = magicIndex, Accepted = accepted, Success = success,
+                UpgradeLevel = magic.UpgradeLevel, Protection = magic.UpgradeProtection });
         }
 
         private bool TryPrepareSpellUpgrade(int magicIndex, out UserMagic magic,
