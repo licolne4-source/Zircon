@@ -130,6 +130,38 @@ namespace Server.DBModels
         }
         private long _Experience;
 
+        // Separate enhancement tier. Do not reuse Level: native spell training only supports levels 0-3.
+        public int UpgradeLevel
+        {
+            get { return _UpgradeLevel; }
+            set
+            {
+                int safeValue = Math.Max(0, Math.Min(3, value));
+                if (_UpgradeLevel == safeValue) return;
+
+                var oldValue = _UpgradeLevel;
+                _UpgradeLevel = safeValue;
+                OnChanged(oldValue, safeValue, "UpgradeLevel");
+            }
+        }
+        private int _UpgradeLevel;
+
+        // Number of failed enhancement attempts. Every five failures grants +5 percentage points.
+        public int UpgradeProtection
+        {
+            get { return _UpgradeProtection; }
+            set
+            {
+                int safeValue = Math.Max(0, value);
+                if (_UpgradeProtection == safeValue) return;
+
+                var oldValue = _UpgradeProtection;
+                _UpgradeProtection = safeValue;
+                OnChanged(oldValue, safeValue, "UpgradeProtection");
+            }
+        }
+        private int _UpgradeProtection;
+
         public bool ItemRequired
         {
             get { return _ItemRequired; }
