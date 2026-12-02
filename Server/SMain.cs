@@ -34,6 +34,10 @@ namespace Server
         public SMain()
         {
             InitializeComponent();
+            var spellBalanceButton = new DevExpress.XtraNavBar.NavBarItem { Caption = "Spell Balance", Name = "SpellBalanceButton" };
+            navBarControl1.Items.Add(spellBalanceButton);
+            navBarGroup1.ItemLinks.Add(spellBalanceButton);
+            spellBalanceButton.LinkClicked += (_, _) => ShowView(typeof(SpellBalanceView));
         }
 
         private void SetupPlugin()
