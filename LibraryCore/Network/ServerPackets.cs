@@ -483,6 +483,7 @@ namespace Library.Network.ServerPackets
     }
     public sealed class SpellUpgradeResult : Packet
     {
+        public string Error { get; set; }
         public int MagicIndex { get; set; }
         public bool Accepted { get; set; }
         public bool Success { get; set; }
