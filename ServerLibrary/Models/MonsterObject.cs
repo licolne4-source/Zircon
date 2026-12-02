@@ -856,6 +856,21 @@ namespace Server.Models
                     Stats[Stat.Health] = Scale(Stats[Stat.Health], tier.HPPercent);
                     Stats[Stat.MinDC] = Scale(Stats[Stat.MinDC], tier.DCPercent);
                     Stats[Stat.MaxDC] = Scale(Stats[Stat.MaxDC], tier.DCPercent);
+
+                    int level = Math.Clamp(PetOwner.Character.TaoistPetLevel, 1, 100) - 1;
+                    int dcPercent = 100 + level * Math.Clamp(Config.TaoistPetLevelDamageBonusPercent, 0, 9);
+                    int hpPercent = 100 + level * Math.Clamp(Config.TaoistPetLevelHealthBonusPercent, 0, 9);
+                    Stats[Stat.Health] = Scale(Stats[Stat.Health], hpPercent);
+                    Stats[Stat.MinDC] = Scale(Stats[Stat.MinDC], dcPercent);
+                    Stats[Stat.MaxDC] = Scale(Stats[Stat.MaxDC], dcPercent);
+
+                    if (Config.TaoistPetSoulLinkEnabled)
+                    {
+                        int Add(int value, int bonus) => (int)Math.Clamp((long)value + bonus, 0L, int.MaxValue);
+                        Stats[Stat.Health] = Add(Stats[Stat.Health], Scale(PetOwner.Stats[Stat.Health], Config.TaoistPetSoulLinkHPPercent));
+                        Stats[Stat.MinDC] = Add(Stats[Stat.MinDC], Scale(PetOwner.Stats[Stat.MinSC], Config.TaoistPetSoulLinkSCPercent));
+                        Stats[Stat.MaxDC] = Add(Stats[Stat.MaxDC], Scale(PetOwner.Stats[Stat.MaxSC], Config.TaoistPetSoulLinkSCPercent));
+                    }
                 }
             }
 
