@@ -16222,8 +16222,17 @@ namespace Server.Models
         public void SpellUpgradeQuote(int magicIndex)
         {
             spellUpgradeToken = null;
-            if (!CanUseSpellUpgradeNPC() || !TryPrepareSpellUpgrade(magicIndex, out UserMagic magic,
-                out long goldCost, out Dictionary<int, long> materials)) return;
+            if (!CanUseSpellUpgradeNPC())
+            {
+                Enqueue(new S.SpellUpgradeResult { MagicIndex = magicIndex, Error = "Visit the Spell Upgrade Master first.", ObserverPacket = false });
+                return;
+            }
+            if (!TryPrepareSpellUpgrade(magicIndex, out UserMagic magic,
+                out long goldCost, out Dictionary<int, long> materials))
+            {
+                Enqueue(new S.SpellUpgradeResult { MagicIndex = magicIndex, Error = "Requirements not met: check spell level, gold, materials and trade status.", ObserverPacket = false });
+                return;
+            }
 
             spellUpgradeToken = Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(32));
             spellUpgradeQuotedIndex = magicIndex;
@@ -16237,13 +16246,17 @@ namespace Server.Models
             {
                 MagicIndex = magicIndex, UpgradeLevel = magic.UpgradeLevel, Chance = spellUpgradeQuotedChance,
                 GoldCost = goldCost, MaterialIndices = materials.Keys.ToList(), MaterialCounts = materials.Values.ToList(),
-                ConfirmationToken = spellUpgradeToken
+                ConfirmationToken = spellUpgradeToken, ObserverPacket = false
             });
         }
 
         public void SpellUpgradeAttempt(int magicIndex, string confirmationToken)
         {
-            if (string.IsNullOrEmpty(spellUpgradeToken) || confirmationToken != spellUpgradeToken) return;
+            if (string.IsNullOrEmpty(spellUpgradeToken) || confirmationToken != spellUpgradeToken)
+            {
+                Enqueue(new S.SpellUpgradeResult { MagicIndex = magicIndex, Error = "Confirmation expired or already used.", ObserverPacket = false });
+                return;
+            }
             spellUpgradeToken = null; // Consume before any mutation, including rejected attempts.
             if (magicIndex != spellUpgradeQuotedIndex || SEnvir.Now >= spellUpgradeQuoteExpiry ||
                 !CanUseSpellUpgradeNPC() || NPC != spellUpgradeQuotedNPC ||
@@ -16253,13 +16266,13 @@ namespace Server.Models
                 materials.Count != spellUpgradeQuotedMaterials.Count ||
                 materials.Any(x => !spellUpgradeQuotedMaterials.TryGetValue(x.Key, out long count) || count != x.Value))
             {
-                Enqueue(new S.SpellUpgradeResult { MagicIndex = magicIndex, Accepted = false });
+                Enqueue(new S.SpellUpgradeResult { MagicIndex = magicIndex, Accepted = false, Error = "Requirements changed or confirmation expired.", ObserverPacket = false });
                 return;
             }
 
             bool accepted = TryCommitSpellUpgrade(magicIndex, out bool success);
             Enqueue(new S.SpellUpgradeResult { MagicIndex = magicIndex, Accepted = accepted, Success = success,
-                UpgradeLevel = magic.UpgradeLevel, Protection = magic.UpgradeProtection });
+                UpgradeLevel = magic.UpgradeLevel, Protection = magic.UpgradeProtection, ObserverPacket = false });
         }
 
         private bool TryPrepareSpellUpgrade(int magicIndex, out UserMagic magic,
