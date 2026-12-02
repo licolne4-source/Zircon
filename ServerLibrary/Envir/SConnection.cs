@@ -618,6 +618,12 @@ namespace Server.Envir
 
             Player.NPCButton(p.ButtonID);
         }
+        public void Process(C.SpellUpgradeAttempt p)
+        {
+            if (Stage != GameStage.Game || Player == null) return;
+
+            Player.SpellUpgradeAttempt(p.MagicIndex);
+        }
 
         public void Process(C.NPCRoll p)
         {
