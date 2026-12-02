@@ -101,6 +101,7 @@ namespace Server.Models
 
         public PlayerObject PetOwner;
         public int TaoistEvolutionTier;
+        private bool TaoistAwakened => Config.TaoistPetEnabled && Config.TaoistPetAwakeningEnabled && TaoistEvolutionTier > 0 && PetOwner?.Character?.TaoistPetLevel >= 100;
         public HashSet<UserMagic> Magics = new HashSet<UserMagic>();
         public int SummonLevel, GrowthLevel;
 
@@ -1224,7 +1225,9 @@ namespace Server.Models
 
             if ((Poison & PoisonType.Hemorrhage) == PoisonType.Hemorrhage) return;
 
-            int regen = (int)Math.Max(1, Stats[Stat.Health] * 0.02F); //2% every 10 seconds aprox
+            int regen = (int)Math.Max(1, Stats[Stat.Health] * 0.02F);
+            if (TaoistAwakened && TaoistEvolutionTier == 1)
+                regen = (int)Math.Min(int.MaxValue, (long)regen + (long)Stats[Stat.Health] * Math.Clamp(Config.TaoistPetAwakeningTier1RegenPercent, 0, 100) / 100); //2% every 10 seconds aprox
 
             ChangeHP(regen);
         }
@@ -1927,13 +1930,26 @@ namespace Server.Models
                 var tier = TaoistPetRules.GetTiers().FirstOrDefault(x => x.Tier == TaoistEvolutionTier);
                 damage = TaoistPetRules.ScaleDamage(damage, tier, (ob as PlayerObject)?.Class);
                 if (damage <= 0) return 0;
+                if (TaoistAwakened && ob is MonsterObject target && target.PetOwner == null)
+                {
+                    int bonus = 0;
+                    if (TaoistEvolutionTier == 2 && SEnvir.Random.Next(100) < Math.Clamp(Config.TaoistPetAwakeningTier2ProcChance, 0, 100))
+                        bonus = Config.TaoistPetAwakeningTier2ProcDamagePercent;
+                    if (TaoistEvolutionTier == 3 && SEnvir.Random.Next(100) < Math.Clamp(Config.TaoistPetAwakeningTier3ProcChance, 0, 100))
+                        bonus = Config.TaoistPetAwakeningTier3ProcDamagePercent;
+                    if (TaoistEvolutionTier == 4 && target.MonsterInfo.IsBoss)
+                        bonus = Config.TaoistPetAwakeningTier4BossDamagePercent;
+                    damage = (int)Math.Min(int.MaxValue, (long)damage + (long)damage * Math.Clamp(bonus, 0, 1000) / 100);
+                }
             }
 
             damage = ob.Attacked(this, damage, element, true, IgnoreShield);
 
             if (damage <= 0) return damage;
 
-            LifeSteal += damage * Stats[Stat.LifeSteal] / 100M;
+            LifeSteal += damage * (decimal)Stats[Stat.LifeSteal] / 100M;
+            if (TaoistAwakened && TaoistEvolutionTier == 2)
+                LifeSteal += damage * (decimal)Math.Clamp(Config.TaoistPetAwakeningTier2LifeStealPercent, 0, 100) / 100M;
 
             if (LifeSteal > 1)
             {
@@ -2603,6 +2619,10 @@ namespace Server.Models
                 default:
                     throw new NotImplementedException();
             }
+
+            if (power > 0 && TaoistAwakened && TaoistEvolutionTier == 1)
+                power = (int)((long)power * (100 - Math.Clamp(Config.TaoistPetAwakeningTier1ReductionPercent, 0, 100)) / 100);
+            if (power <= 0) return 0;
 
             ShockTime = DateTime.MinValue;
 
