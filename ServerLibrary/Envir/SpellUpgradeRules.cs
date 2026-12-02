@@ -23,7 +23,7 @@ namespace Server.Envir
 
         public static int GetAttemptChance(UserMagic magic)
         {
-            if (magic?.Info == null || magic.UpgradeLevel >= 3) return 0;
+            if (!Config.SpellUpgradeEnabled || magic?.Info == null || magic.Level != 3 || magic.UpgradeLevel < 0 || magic.UpgradeLevel >= 3) return 0;
 
             int baseChance = GetBaseChance(magic.UpgradeLevel);
             int failuresPerBonus = Config.SpellUpgradeProtectionFailuresPerBonus;
@@ -31,13 +31,13 @@ namespace Server.Envir
 
             if (failuresPerBonus <= 0 || chanceBonus <= 0) return baseChance;
 
-            int protectionBonus = magic.UpgradeProtection / failuresPerBonus * chanceBonus;
-            return ClampChance(baseChance + protectionBonus);
+            long protectionBonus = (long)(magic.UpgradeProtection / failuresPerBonus) * chanceBonus;
+            return (int)System.Math.Clamp(baseChance + protectionBonus, 0L, 100L);
         }
 
         public static int GetDamageBonusPercent(UserMagic magic, bool playerVersusPlayer)
         {
-            if (!Config.SpellUpgradeEnabled || magic?.Info == null) return 0;
+            if (!Config.SpellUpgradeEnabled || magic?.Info == null || magic.Level != 3) return 0;
 
             switch (magic.UpgradeLevel)
             {
