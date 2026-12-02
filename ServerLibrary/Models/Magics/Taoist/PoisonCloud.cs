@@ -59,6 +59,8 @@ namespace Server.Models.Magics.Taoist
                 {
                     Value = Magic.Level + 1 + Player.Level / 14,
                     Type = PoisonType.Green,
+                    DamageSpell = MagicType.PoisonCloud,
+                    DamageMagic = Magic,
                     Owner = Player,
                     TickCount = duration / 2,
                     TickFrequency = TimeSpan.FromSeconds(2),
