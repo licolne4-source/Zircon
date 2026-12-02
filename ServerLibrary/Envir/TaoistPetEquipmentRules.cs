@@ -3,6 +3,8 @@ using Server.DBModels;
 
 namespace Server.Envir
 {
+    public enum TaoistSoulKind { Ruby, Emerald, Sapphire, Vampire, Infernal, Berserker, Execution, Guardian }
+
     public enum TaoistPetSlot { Weapon, Armor, Soul, Skill1, Skill2, Skill3 }
 
     public static class TaoistPetEquipmentRules
@@ -35,10 +37,42 @@ namespace Server.Envir
             };
         }
 
+        public static (int Index, int Percent) GetSoul(TaoistSoulKind kind) => kind switch
+        {
+            TaoistSoulKind.Ruby => (Config.TaoistPetRubySoulIndex, Config.TaoistPetRubySoulPercent),
+            TaoistSoulKind.Emerald => (Config.TaoistPetEmeraldSoulIndex, Config.TaoistPetEmeraldSoulPercent),
+            TaoistSoulKind.Sapphire => (Config.TaoistPetSapphireSoulIndex, Config.TaoistPetSapphireSoulPercent),
+            TaoistSoulKind.Vampire => (Config.TaoistPetVampireSoulIndex, Config.TaoistPetVampireSoulPercent),
+            TaoistSoulKind.Infernal => (Config.TaoistPetInfernalSoulIndex, Config.TaoistPetInfernalSoulPercent),
+            TaoistSoulKind.Berserker => (Config.TaoistPetBerserkerSoulIndex, Config.TaoistPetBerserkerSoulPercent),
+            TaoistSoulKind.Execution => (Config.TaoistPetExecutionSoulIndex, Config.TaoistPetExecutionSoulPercent),
+            TaoistSoulKind.Guardian => (Config.TaoistPetGuardianSoulIndex, Config.TaoistPetGuardianSoulPercent),
+            _ => (0, 0)
+        };
+
+        public static bool IsConfiguredSoul(int index)
+        {
+            if (index <= 0) return false;
+            int matches = 0;
+            foreach (TaoistSoulKind kind in Enum.GetValues<TaoistSoulKind>())
+                if (GetSoul(kind).Index == index) matches++;
+            return matches == 1;
+        }
+
+        public static int SoulBonus(CharacterInfo character, TaoistSoulKind kind)
+        {
+            if (!IsUnlocked(character, TaoistPetSlot.Soul)) return 0;
+            var soul = GetSoul(kind);
+            return IsConfiguredSoul(soul.Index) && character.TaoistPetSoulIndex == soul.Index
+                ? Math.Clamp(soul.Percent, 0, 100) : 0;
+        }
+
         public static bool CanInstall(CharacterInfo character, TaoistPetSlot slot, int itemIndex)
         {
             if (!IsUnlocked(character, slot) || itemIndex <= 0 || GetIndex(character, slot) != 0)
                 return false;
+            // Other slot item definitions are not implemented yet; fail closed.
+            if (slot != TaoistPetSlot.Soul || !IsConfiguredSoul(itemIndex)) return false;
             foreach (TaoistPetSlot other in Enum.GetValues<TaoistPetSlot>())
                 if (GetIndex(character, other) == itemIndex) return false;
             return true;
