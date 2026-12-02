@@ -15612,8 +15612,12 @@ namespace Server.Models
                 }
             }
 
-            if (upgradeBonus > 0)
-                power += power * upgradeBonus / 100;
+            // For composite hits, use the first listed spell once, not a product of all modifiers.
+            if (types.Count > 0)
+                power = SpellDamageBalance.Apply(power, types[0], (ob as PlayerObject)?.Class);
+
+            if (upgradeBonus > 0 && power > 0)
+                power = (int)Math.Min(int.MaxValue, (long)power + (long)power * upgradeBonus / 100);
 
             if (power <= 0)
             {
