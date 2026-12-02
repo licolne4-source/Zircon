@@ -150,6 +150,11 @@ namespace Server.Envir
         [ConfigSection("TaoistPet")]
         public static bool TaoistPetEnabled { get; set; } = false;
         public static int TaoistPetRespawnSeconds { get; set; } = 30;
+        public static bool TaoistPetSoulLinkEnabled { get; set; } = true;
+        public static int TaoistPetSoulLinkSCPercent { get; set; } = 20;
+        public static int TaoistPetSoulLinkHPPercent { get; set; } = 10;
+        public static int TaoistPetLevelDamageBonusPercent { get; set; } = 1;
+        public static int TaoistPetLevelHealthBonusPercent { get; set; } = 1;
         public static long TaoistPetExperiencePerKill { get; set; } = 10;
         public static long TaoistPetExperiencePerLevel { get; set; } = 100;
         public static int TaoistPetTier1RequiredLevel { get; set; } = 1;
