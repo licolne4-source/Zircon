@@ -1,6 +1,7 @@
 using Client.Controls;
 using Client.Envir;
 using Client.Models;
+using Library;
 using System;
 using System.Drawing;
 using System.Collections.Generic;
@@ -26,10 +27,11 @@ namespace Client.Scenes.Views
             HasFooter = false;
             DropShadow = true;
             TitleLabel.Text = "Spell Upgrade Master";
+            CloseButton.MouseClick += (_, _) => Dispose();
 
             AddLabel(16, 40, spellName, Color.Gold);
             AddLabel(16, 66, $"Level {3 + quote.UpgradeLevel}  ->  Level {4 + quote.UpgradeLevel}", Color.LimeGreen);
-            AddLabel(16, 94, $"Success chance: {quote.Chance}%", Color.LimeGreen);
+            AddLabel(16, 94, $"Success chance: {quote.Chance}%", quote.Chance >= 60 ? Color.LimeGreen : Color.Orange);
             AddLabel(16, 120, $"Failure protection: {protection}", Color.Gold);
             AddLabel(16, 150, $"Gold: {quote.GoldCost:N0}", Color.Gold);
             int y = 176;
