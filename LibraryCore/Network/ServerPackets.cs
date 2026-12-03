@@ -471,6 +471,19 @@ namespace Library.Network.ServerPackets
     {
         public ClientUserMagic Magic { get; set; }
     }
+    public sealed class TaoistPetStatus : Packet
+    {
+        public bool Available { get; set; }
+        public bool Active { get; set; }
+        public bool Awakened { get; set; }
+        public int Tier { get; set; }
+        public int Level { get; set; }
+        public long Experience { get; set; }
+        public long RequiredExperience { get; set; }
+        public List<int> EquipmentIndices { get; set; }
+        public List<int> RequiredLevels { get; set; }
+    }
+
     public sealed class SpellUpgradeQuote : Packet
     {
         public int MagicIndex { get; set; }
