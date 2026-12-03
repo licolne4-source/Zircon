@@ -853,6 +853,17 @@ namespace Client.Envir
         {
             new ItemObject(p);
         }
+        public void Process(S.NativePetAppearanceChanged p)
+        {
+            if (GameScene.Game == null) return;
+            foreach (MapObject ob in GameScene.Game.MapControl.Objects)
+                if (ob.ObjectID == p.ObjectID && ob is MonsterObject monster)
+                {
+                    monster.ApplyNativePetAppearance(p.AppearanceMonsterIndex);
+                    return;
+                }
+        }
+
         public void Process(S.ObjectMonster p)
         {
             new MonsterObject(p);
