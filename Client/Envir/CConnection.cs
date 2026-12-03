@@ -1943,6 +1943,8 @@ namespace Client.Envir
             GameScene.Game.TaoistPetBox?.ApplyStatus(p);
         }
 
+        private SpellUpgradeDialog spellUpgradeDialog;
+
         public void Process(S.SpellUpgradeQuote p)
         {
             if (GameScene.Game == null || MapObject.User == null || GameScene.Game.Observer) return;
@@ -1956,10 +1958,13 @@ namespace Client.Envir
                 var item = Globals.ItemInfoList.Binding.FirstOrDefault(x => x.Index == index);
                 materials.Add($"{item?.ItemName ?? ("Item #" + index)}: {p.MaterialCounts[i]:N0}");
             }
+            if (spellUpgradeDialog != null && !spellUpgradeDialog.IsDisposed)
+                spellUpgradeDialog.Dispose();
             var dialog = new SpellUpgradeDialog(p, magic.Info.Name, magic.UpgradeProtection, materials)
             {
                 Parent = GameScene.Game, Visible = true, Location = new Point(40, 80)
             };
+            spellUpgradeDialog = dialog;
             dialog.BringToFront();
         }
 
