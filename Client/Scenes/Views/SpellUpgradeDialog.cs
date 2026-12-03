@@ -25,7 +25,7 @@ namespace Client.Scenes.Views
             var scene = GameScene.Game;
             expires = CEnvir.Now.AddSeconds(30);
             bool submitted = false;
-            Size = new Size(440, 384 + materials.Count * 24);
+            Size = new Size(440, 396 + materials.Count * 24);
             Movable = true;
             Sort = true;
             HasFooter = false;
@@ -37,11 +37,15 @@ namespace Client.Scenes.Views
             AddLabel(16, 66, $"Level {3 + quote.UpgradeLevel}  ->  Level {4 + quote.UpgradeLevel}", Color.LimeGreen);
             AddLabel(16, 94, $"Success chance: {quote.Chance}%", quote.Chance >= 60 ? Color.LimeGreen : Color.Orange);
             AddBar(16, 115, 400, quote.Chance);
-            AddLabel(16, 136, $"Failure protection: {protection}", Color.Gold);
-            AddLabel(16, 166, $"PvE damage bonus: +{quote.CurrentPvEBonus}% -> +{quote.NextPvEBonus}%", Color.LimeGreen);
-            AddLabel(16, 190, $"PvP damage bonus: +{quote.CurrentPvPBonus}% -> +{quote.NextPvPBonus}%", Color.LightSkyBlue);
-            AddLabel(16, 220, $"Gold: {quote.GoldCost:N0}", Color.Gold);
-            int y = 246;
+            int interval = quote.ProtectionFailuresPerBonus;
+            bool pityEnabled = interval > 0 && quote.ProtectionChanceBonus > 0;
+            int progress = pityEnabled ? Math.Max(0, protection) % interval : 0;
+            AddLabel(16, 136, pityEnabled ? $"Protection: {protection} | Next +{quote.ProtectionChanceBonus}% in {interval - progress} failures" : "Failure protection bonus disabled", Color.Gold);
+            if (pityEnabled) AddBar(16, 156, 400, (int)(100L * progress / interval));
+            AddLabel(16, 178, $"PvE damage bonus: +{quote.CurrentPvEBonus}% -> +{quote.NextPvEBonus}%", Color.LimeGreen);
+            AddLabel(16, 202, $"PvP damage bonus: +{quote.CurrentPvPBonus}% -> +{quote.NextPvPBonus}%", Color.LightSkyBlue);
+            AddLabel(16, 232, $"Gold: {quote.AvailableGold:N0} / {quote.GoldCost:N0}", Color.Gold);
+            int y = 258;
             foreach (string material in materials)
             {
                 AddLabel(16, y, material, Color.White);
