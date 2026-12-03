@@ -61,7 +61,7 @@ namespace Server.Models.Magics
             ob = MonsterObject.GetMonster(info);
 
             ob.PetOwner = Player;
-            ob.NativePetKind = NativePetKind.Shinsu;
+            ob.NativePetFamily = NativePetKind.Shinsu;
             Player.Pets.Add(ob);
 
             ob.Master?.MinionList.Remove(ob);
