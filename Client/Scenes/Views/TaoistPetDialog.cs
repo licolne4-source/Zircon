@@ -3,6 +3,7 @@ using Client.Envir;
 using Library;
 using System;
 using System.Drawing;
+using System.Linq;
 using C = Library.Network.ClientPackets;
 using S = Library.Network.ServerPackets;
 
@@ -46,6 +47,18 @@ namespace Client.Scenes.Views
             AddMode(300, "Stay", PetMode.None);
             var refresh = new DXLabel { Parent = this, Location = new Point(16, 410), Text = "Refresh status", ForeColour = Color.Gold, IsControl = true };
             refresh.MouseClick += (o, e) => RequestStatus();
+            var install = new DXLabel { Parent = this, Location = new Point(180, 410), Text = "Install selected Soul", ForeColour = Color.Gold, IsControl = true };
+            install.MouseClick += (o, e) =>
+            {
+                if (!available || GameScene.Game == null || GameScene.Game.Observer || CEnvir.Connection == null) return;
+                var cell = DXItemCell.SelectedCell;
+                if (cell == null || cell.GridType != GridType.Inventory || cell.Item?.Info == null)
+                {
+                    DXMessageBox.Show("Select a Soul Stone in your inventory first.", "Companion");
+                    return;
+                }
+                CEnvir.Enqueue(new C.TaoistSoulQuoteRequest { InventorySlot = cell.Slot, ItemIndex = cell.Item.Info.Index });
+            };
         }
 
         private void AddMode(int x, string text, PetMode mode)
@@ -87,7 +100,7 @@ namespace Client.Scenes.Views
             {
                 int required = p.RequiredLevels != null && i < p.RequiredLevels.Count ? p.RequiredLevels[i] : int.MaxValue;
                 int index = p.EquipmentIndices != null && i < p.EquipmentIndices.Count ? p.EquipmentIndices[i] : 0;
-                slots[i].Text = SlotNames[i] + ": " + (!p.Available ? "--" : p.Level < required ? $"Locked (Lv. {required})" : index == 0 ? "Empty" : $"Item #{index}");
+                slots[i].Text = SlotNames[i] + ": " + (!p.Available ? "--" : p.Level < required ? $"Locked (Lv. {required})" : index == 0 ? "Empty" : (Globals.ItemInfoList.Binding.FirstOrDefault(x => x.Index == index)?.ItemName ?? $"Item #{index}"));
                 slots[i].ForeColour = p.Available && p.Level >= required ? Color.Gold : Color.Gray;
             }
         }
