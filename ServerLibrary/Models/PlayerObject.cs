@@ -16470,7 +16470,11 @@ namespace Server.Models
                 return;
             }
 
+            int previousLevel = magic.UpgradeLevel;
+            int previousProtection = magic.UpgradeProtection;
             bool accepted = TryCommitSpellUpgrade(magicIndex, out bool success);
+            if (accepted)
+                SEnvir.Log($"[SPELL UPGRADE] Character={Character.Index} Spell={magic.Info.Magic} Result={(success ? "Success" : "Failure")} Level={3 + previousLevel}->{3 + magic.UpgradeLevel} Chance={spellUpgradeQuotedChance}% Gold={goldCost} Materials={string.Join(",", materials.Select(x => $"{x.Key}:{x.Value}"))} Protection={previousProtection}->{magic.UpgradeProtection}");
             Enqueue(new S.SpellUpgradeResult { MagicIndex = magicIndex, Accepted = accepted, Success = success,
                 UpgradeLevel = magic.UpgradeLevel, Protection = magic.UpgradeProtection, ObserverPacket = false });
         }
