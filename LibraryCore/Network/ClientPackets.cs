@@ -175,6 +175,14 @@ namespace Library.Network.ClientPackets
         public string Token { get; set; }
     }
 
+    public sealed class NativePetStatusRequest : Packet { public int Kind { get; set; } }
+    public sealed class NativePetSpend : Packet
+    {
+        public int Kind { get; set; }
+        public int Talent { get; set; }
+        public int ExpectedSpent { get; set; }
+    }
+
     public sealed class TaoistPetStatusRequest : Packet { }
 
     public sealed class SpellUpgradeQuoteRequest : Packet
