@@ -1965,10 +1965,28 @@ namespace Client.Envir
             lines.Add("Materials and gold are consumed even on failure.");
             lines.Add("Confirm within 30 seconds.");
             var box = new DXMessageBox(string.Join("\n", lines), "Spell Upgrade", DXMessageBoxButtons.YesNo);
-            box.YesButton.MouseClick += (_, _) => CEnvir.Enqueue(new C.SpellUpgradeAttempt
+            box.YesButton.Label.Text = "Upgrade";
+            box.NoButton.Label.Text = "Cancel";
+            var expires = CEnvir.Now.AddSeconds(30);
+            var scene = GameScene.Game;
+            bool submitted = false;
+            box.YesButton.MouseClick += (_, _) =>
             {
-                MagicIndex = p.MagicIndex, ConfirmationToken = p.ConfirmationToken
-            });
+                if (submitted) return;
+                submitted = true;
+                if (GameScene.Game != scene || GameScene.Game == null ||
+                    GameScene.Game.Observer || MapObject.User == null ||
+                    GameScene.Game.NPCID == 0 || CEnvir.Connection == null ||
+                    CEnvir.Now >= expires)
+                {
+                    DXMessageBox.Show("Upgrade confirmation expired. Request a new quote at the NPC.", "Spell Upgrade");
+                    return;
+                }
+                CEnvir.Enqueue(new C.SpellUpgradeAttempt
+                {
+                    MagicIndex = p.MagicIndex, ConfirmationToken = p.ConfirmationToken
+                });
+            };
         }
 
         public void Process(S.SpellUpgradeResult p)
