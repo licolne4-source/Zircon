@@ -3449,6 +3449,8 @@ namespace Server.Models
             {
                 ObjectID = ObjectID,
                 MonsterIndex = MonsterInfo.Index,
+                AppearanceMonsterIndex = PetOwner != null && NativePetFamily != NativePetKind.None
+                    ? NativePetProgression.AppearanceIndex(PetOwner.Character, NativePetFamily) : 0,
 
                 Location = CurrentLocation,
 
