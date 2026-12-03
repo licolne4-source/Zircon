@@ -37,7 +37,8 @@ namespace Server.Models.Magics
                     {
                         Value = (int)(((long)p.Value * Magic.Level + 1) / 10),
                         DamageSpell = MagicType.Infection,
-                        DamageMagic = Magic,
+                        // Do not enhance another player's copied poison with this caster's upgrade.
+                        DamageMagic = p.Owner == Player ? Magic : null,
                         CanKill = Config.SpellUpgradeInfectionCanKill && p.Type == PoisonType.Green && p.Owner == Player,
                         Owner = p.Owner,
                         TickCount = Magic.GetPower(),
