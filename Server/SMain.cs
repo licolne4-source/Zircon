@@ -42,6 +42,10 @@ namespace Server
             navBarControl1.Items.Add(spellBalanceButton);
             navBarGroup1.ItemLinks.Add(spellBalanceButton);
             spellBalanceButton.LinkClicked += (_, _) => ShowView(typeof(SpellBalanceView));
+            var spellUpgradeButton = new DevExpress.XtraNavBar.NavBarItem { Caption = "Spell Upgrade Manager", Name = "SpellUpgradeManagerButton" };
+            navBarControl1.Items.Add(spellUpgradeButton);
+            navBarGroup1.ItemLinks.Add(spellUpgradeButton);
+            spellUpgradeButton.LinkClicked += (_, _) => ShowView(typeof(SpellUpgradeManagerView));
         }
 
         private void SetupPlugin()
