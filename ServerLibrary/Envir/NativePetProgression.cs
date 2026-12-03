@@ -27,6 +27,31 @@ namespace Server.Envir
             NativePetKind.Shinsu => c.NativePetShinsuExperience,
             _ => 0
         };
+        public static int AppearanceIndex(CharacterInfo c, NativePetKind kind)
+        {
+            if (!Enabled(c)) return 0;
+            int stage = Stage(Level(c, kind));
+            int index = (kind, stage) switch
+            {
+                (NativePetKind.Skeleton, 2) => Config.TaoistPetSkeletonStage2MonsterIndex,
+                (NativePetKind.Skeleton, 3) => Config.TaoistPetSkeletonStage3MonsterIndex,
+                (NativePetKind.Skeleton, 4) => Config.TaoistPetSkeletonStage4MonsterIndex,
+                (NativePetKind.Dead, 2) => Config.TaoistPetDeadStage2MonsterIndex,
+                (NativePetKind.Dead, 3) => Config.TaoistPetDeadStage3MonsterIndex,
+                (NativePetKind.Dead, 4) => Config.TaoistPetDeadStage4MonsterIndex,
+                (NativePetKind.DemonicCreature, 2) => Config.TaoistPetDemonicCreatureStage2MonsterIndex,
+                (NativePetKind.DemonicCreature, 3) => Config.TaoistPetDemonicCreatureStage3MonsterIndex,
+                (NativePetKind.DemonicCreature, 4) => Config.TaoistPetDemonicCreatureStage4MonsterIndex,
+                (NativePetKind.JinSkeleton, 2) => Config.TaoistPetJinSkeletonStage2MonsterIndex,
+                (NativePetKind.JinSkeleton, 3) => Config.TaoistPetJinSkeletonStage3MonsterIndex,
+                (NativePetKind.JinSkeleton, 4) => Config.TaoistPetJinSkeletonStage4MonsterIndex,
+                (NativePetKind.Shinsu, 2) => Config.TaoistPetShinsuStage2MonsterIndex,
+                (NativePetKind.Shinsu, 3) => Config.TaoistPetShinsuStage3MonsterIndex,
+                (NativePetKind.Shinsu, 4) => Config.TaoistPetShinsuStage4MonsterIndex,
+                _ => 0
+            };
+            return Math.Max(0, index);
+        }
         public static int Stage(int level) => level >= 75 ? 4 : level >= 50 ? 3 : level >= 25 ? 2 : 1;
         public static bool AwardKill(CharacterInfo c, NativePetKind kind)
         {
