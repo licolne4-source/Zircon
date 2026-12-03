@@ -629,6 +629,17 @@ namespace Server.Envir
             Player.ConfirmTaoistSoul(p.Token);
         }
 
+        public void Process(C.NativePetStatusRequest p)
+        {
+            if (Stage != GameStage.Game || Player == null) return;
+            Player.SendNativePetStatus(p.Kind);
+        }
+        public void Process(C.NativePetSpend p)
+        {
+            if (Stage != GameStage.Game || Player == null) return;
+            Player.SpendNativePetTalent(p.Kind, p.Talent, p.ExpectedSpent);
+        }
+
         public void Process(C.TaoistPetStatusRequest p)
         {
             if (Stage != GameStage.Game || Player == null) return;
