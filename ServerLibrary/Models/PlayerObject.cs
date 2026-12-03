@@ -426,6 +426,41 @@ namespace Server.Models
             return true;
         }
 
+        private DateTime nativePetNextStatus, nativePetNextSpend;
+        public void SendNativePetStatus(int kind, bool force = false)
+        {
+            if (kind < 1 || kind > 5 || (!force && SEnvir.Now < nativePetNextStatus)) return;
+            nativePetNextStatus = SEnvir.Now.AddMilliseconds(250);
+            var family = (NativePetKind)kind;
+            bool available = NativePetProgression.Enabled(Character);
+            int level = available ? NativePetProgression.Level(Character, family) : 1;
+            Enqueue(new S.NativePetStatus
+            {
+                ObserverPacket = false, Kind = kind, Available = available,
+                SkillTreeEnabled = available && Config.TaoistPetSkillTreeEnabled,
+                Level = level, Stage = NativePetProgression.Stage(level),
+                ActiveCount = Pets.Count(x => x.NativePetFamily == family && x.PetOwner == this && !x.Dead && x.Node != null),
+                Experience = available ? NativePetProgression.Experience(Character, family) : 0,
+                RequiredExperience = TaoistPetRules.RequiredExperience(level),
+                Earned = available ? NativePetTalents.Earned(Character, family) : 0,
+                Destruction = available ? NativePetTalents.StoredRank(Character, family, TaoistPetTalent.Destruction) : 0,
+                Protection = available ? NativePetTalents.StoredRank(Character, family, TaoistPetTalent.Protection) : 0,
+                SoulMastery = available ? NativePetTalents.StoredRank(Character, family, TaoistPetTalent.SoulMastery) : 0
+            });
+        }
+
+        public void SpendNativePetTalent(int kind, int talent, int expectedSpent)
+        {
+            if (kind < 1 || kind > 5 || talent < 0 || talent > 2 || SEnvir.Now < nativePetNextSpend) return;
+            nativePetNextSpend = SEnvir.Now.AddMilliseconds(250);
+            var family = (NativePetKind)kind;
+            if (!Dead && Node != null && TradePartner == null &&
+                NativePetTalents.TrySpend(Character, family, (TaoistPetTalent)talent, expectedSpent))
+                foreach (var pet in Pets.Where(x => x.NativePetFamily == family && x.PetOwner == this && !x.Dead && x.Node != null).ToArray())
+                    pet.RefreshStats();
+            SendNativePetStatus(kind, true);
+        }
+
         private DateTime taoistPetStatusNextRequest;
         public void SendTaoistPetStatus()
         {
