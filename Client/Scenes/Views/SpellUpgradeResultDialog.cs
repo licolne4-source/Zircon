@@ -1,5 +1,7 @@
 using Client.Controls;
 using Client.Envir;
+using Client.Models;
+using C = Library.Network.ClientPackets;
 using Library;
 using System;
 using System.Drawing;
@@ -15,9 +17,12 @@ namespace Client.Scenes.Views
         private readonly DXLabel headline;
         private readonly DXControl glow;
         private readonly Color accent;
+        private DXButton nextButton;
+        private readonly GameScene scene;
 
-        public SpellUpgradeResultDialog(string spellName, int icon, bool success, int previousLevel, int level, int protection)
+        public SpellUpgradeResultDialog(string spellName, int icon, bool success, int previousLevel, int level, int protection, int magicIndex)
         {
+            scene = GameScene.Game;
             started = CEnvir.Now;
             accent = success ? Color.Gold : Color.OrangeRed;
             Size = new Size(380, 240);
@@ -35,14 +40,27 @@ namespace Client.Scenes.Views
             AddLabel(66, 106, $"Level {previousLevel} -> {level}", success ? Color.LimeGreen : Color.White);
             AddLabel(16, 142, $"Failure protection: {protection}", Color.Gold);
             AddLabel(16, 164, success ? "Your spell has been enhanced." : "Your spell level has been preserved.", Color.White);
-            var ok = new DXButton { Parent = this, Location = new Point(110, 195), Size = new Size(160, 28), LabelStyle = ButtonLabelStyle.Gold, Label = { Text = "OK" } };
+            var ok = new DXButton { Parent = this, Location = new Point(level < 6 ? 204 : 110, 195), Size = new Size(160, 28), LabelStyle = ButtonLabelStyle.Gold, Label = { Text = "OK" } };
             ok.MouseClick += (_, _) => Dispose();
+            if (level < 6)
+            {
+                nextButton = new DXButton { Parent = this, Location = new Point(16, 195), Size = new Size(180, 28), LabelStyle = ButtonLabelStyle.Gold, Label = { Text = success ? "Next Upgrade" : "Try Again" }, Enabled = CanRequest() };
+                nextButton.MouseClick += (_, _) =>
+                {
+                    if (!CanRequest()) return;
+                    Dispose();
+                    CEnvir.Enqueue(new C.SpellUpgradeQuoteRequest { MagicIndex = magicIndex });
+                };
+            }
         }
+
+        private bool CanRequest() => scene != null && GameScene.Game == scene && !scene.Observer && MapObject.User != null && scene.NPCID != 0 && CEnvir.Connection != null;
 
         public override void Process()
         {
             base.Process();
             if (IsDisposed || glow == null || headline == null) return;
+            if (nextButton != null) nextButton.Enabled = CanRequest();
             double elapsed = Math.Max(0, (CEnvir.Now - started).TotalSeconds);
             double intensity = elapsed >= 1.5 ? 1 : 0.65 + 0.35 * Math.Cos(elapsed * Math.PI * 4);
             var colour = Color.FromArgb((int)(accent.R * intensity), (int)(accent.G * intensity), (int)(accent.B * intensity));
