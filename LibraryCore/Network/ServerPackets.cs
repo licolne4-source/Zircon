@@ -473,6 +473,7 @@ namespace Library.Network.ServerPackets
     }
     public sealed class TaoistPetStatus : Packet
     {
+        public PetMode Mode { get; set; }
         public int CurrentHP { get; set; }
         public int MaxHP { get; set; }
         public int MinDC { get; set; }
