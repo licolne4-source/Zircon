@@ -63,7 +63,7 @@ namespace Server.Models.Magics
             if (ob == null) return;
 
             ob.PetOwner = Player;
-            ob.NativePetKind = NativePetKind.Skeleton;
+            ob.NativePetFamily = NativePetKind.Skeleton;
             Player.Pets.Add(ob);
 
             ob.Master?.MinionList.Remove(ob);
