@@ -32,12 +32,6 @@ namespace Server.Models.Magics
                 return response;
             }
 
-            if (TaoistPetRules.GetAvailableTier(Player.Character) != null)
-            {
-                response.Cast = false;
-                return response;
-            }
-
             if (!Player.UseAmulet(10, 1))
             {
                 response.Cast = false;
@@ -57,8 +51,6 @@ namespace Server.Models.Magics
 
         public override void MagicComplete(params object[] data)
         {
-            if (TaoistPetRules.GetAvailableTier(Player.Character) != null) return;
-
             var target = (MapObject)data[1];
             var info = (MonsterInfo)data[2];
 
