@@ -2837,8 +2837,22 @@ namespace Server.Models
                     x.PetOwner == EXPOwner && !x.Dead && x.Node != null && x.CurrentMap == CurrentMap &&
                     Functions.InRange(x.CurrentLocation, CurrentLocation, Config.MaxViewRange)).ToArray();
                 foreach (var group in pets.GroupBy(x => x.NativePetFamily))
-                    if (NativePetProgression.AwardKill(EXPOwner.Character, group.Key))
-                        foreach (var pet in group) pet.RefreshStats();
+                {
+                    int oldAppearance = NativePetProgression.AppearanceIndex(EXPOwner.Character, group.Key);
+                    if (!NativePetProgression.AwardKill(EXPOwner.Character, group.Key)) continue;
+                    int newAppearance = NativePetProgression.AppearanceIndex(EXPOwner.Character, group.Key);
+                    foreach (var pet in EXPOwner.Pets.Where(x => x.NativePetFamily == group.Key &&
+                        x.PetOwner == EXPOwner && !x.Dead && x.Node != null).ToArray())
+                    {
+                        pet.RefreshStats();
+                        if (oldAppearance == newAppearance) continue;
+                        foreach (var viewer in pet.SeenByPlayers.ToArray())
+                            viewer.Enqueue(new S.NativePetAppearanceChanged
+                            {
+                                ObjectID = pet.ObjectID, AppearanceMonsterIndex = newAppearance
+                            });
+                    }
+                }
             }
 
             decimal eRate = 1M + ExtraExperienceRate;
