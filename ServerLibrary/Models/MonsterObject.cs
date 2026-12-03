@@ -101,6 +101,7 @@ namespace Server.Models
 
         public PlayerObject PetOwner;
         public int TaoistEvolutionTier;
+        public NativePetKind NativePetFamily;
         private bool TaoistAwakened => Config.TaoistPetEnabled && Config.TaoistPetAwakeningEnabled && TaoistEvolutionTier > 0 && PetOwner?.Character?.TaoistPetLevel >= 100;
         public HashSet<UserMagic> Magics = new HashSet<UserMagic>();
         public int SummonLevel, GrowthLevel;
@@ -2794,10 +2795,17 @@ namespace Server.Models
         {
             if (EXPOwner == null || PetOwner != null) return;
 
-            if (EXPOwner.CurrentMap == CurrentMap &&
-                Functions.InRange(EXPOwner.CurrentLocation, CurrentLocation, Config.MaxViewRange) &&
-                EXPOwner.Pets.Any(x => x.TaoistEvolutionTier > 0 && !x.Dead && x.Node != null && x.CurrentMap == CurrentMap))
-                TaoistPetRules.AwardKillExperience(EXPOwner.Character);
+            if (NativePetProgression.Enabled(EXPOwner.Character) && !EXPOwner.Dead &&
+                EXPOwner.CurrentMap == CurrentMap && Master == null &&
+                Functions.InRange(EXPOwner.CurrentLocation, CurrentLocation, Config.MaxViewRange))
+            {
+                var pets = EXPOwner.Pets.Where(x => x.NativePetFamily != NativePetKind.None &&
+                    x.PetOwner == EXPOwner && !x.Dead && x.Node != null && x.CurrentMap == CurrentMap &&
+                    Functions.InRange(x.CurrentLocation, CurrentLocation, Config.MaxViewRange)).ToArray();
+                foreach (var group in pets.GroupBy(x => x.NativePetFamily))
+                    if (NativePetProgression.AwardKill(EXPOwner.Character, group.Key))
+                        foreach (var pet in group) pet.RefreshStats();
+            }
 
             decimal eRate = 1M + ExtraExperienceRate;
             decimal dRate = 1M;
