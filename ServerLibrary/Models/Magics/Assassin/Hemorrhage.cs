@@ -54,6 +54,8 @@ namespace Server.Models.Magics
                 target.ApplyPoison(new Poison
                 {
                     Type = PoisonType.Hemorrhage,
+                    DamageSpell = Type,
+                    DamageMagic = Magic,
                     Owner = Player,
                     TickCount = Magic.GetPower(),
                     TickFrequency = TimeSpan.FromSeconds(1),
