@@ -337,6 +337,7 @@ namespace Library.Network.ServerPackets
     }
     public sealed class ObjectMonster : Packet
     {
+        public int AppearanceMonsterIndex { get; set; }
         public uint ObjectID { get; set; }
         public int MonsterIndex { get; set; }
         public string CustomName { get; set; }
