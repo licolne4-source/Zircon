@@ -39,7 +39,13 @@ namespace Server.Envir
         {
             if (!Config.SpellUpgradeEnabled || magic?.Info == null || magic.Level != 3) return 0;
 
-            switch (magic.UpgradeLevel)
+            return GetDamageBonusPercent(magic.UpgradeLevel, playerVersusPlayer);
+        }
+
+        public static int GetDamageBonusPercent(int upgradeLevel, bool playerVersusPlayer)
+        {
+            if (!Config.SpellUpgradeEnabled) return 0;
+            switch (upgradeLevel)
             {
                 case 1:
                     return NonNegative(playerVersusPlayer ? Config.SpellUpgradePvPLevel1 : Config.SpellUpgradePvELevel1);
