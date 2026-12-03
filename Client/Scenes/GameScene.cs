@@ -1232,6 +1232,7 @@ namespace Client.Scenes
         public override void Process()
         {
             base.Process();
+            if (TaoistPetBox?.IsVisible == true && !Observer) TaoistPetBox.RequestStatus();
 
             if (CEnvir.Now >= MoveTime)
             {
