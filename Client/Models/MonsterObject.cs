@@ -134,6 +134,15 @@ namespace Client.Models
 
             UpdateQuests();
         }
+        public void ApplyNativePetAppearance(int index)
+        {
+            if (appearanceMonsterIndex == index) return;
+            appearanceMonsterIndex = index;
+            UpdateLibraries();
+            SetScale();
+            SetFrame(new ObjectAction(Dead ? MirAction.Dead : MirAction.Standing, Direction, CurrentLocation), 0);
+        }
+
         public void UpdateLibraries()
         {
             BodyLibrary = null;
