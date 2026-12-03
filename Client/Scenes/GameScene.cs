@@ -268,6 +268,7 @@ namespace Client.Scenes
         public MiniMapDialog MiniMapBox;
         public BigMapDialog BigMapBox;
         public MagicDialog MagicBox;
+        public TaoistPetDialog TaoistPetBox;
         public GroupDialog GroupBox;
         public GroupBagDialog GroupBagBox;
         public GroupLootVoteDialog GroupLootVoteBox;
@@ -680,6 +681,7 @@ namespace Client.Scenes
             {
                 Parent = this,
             };
+            TaoistPetBox = new TaoistPetDialog { Parent = this, Visible = false, Location = new Point(40, 80) };
             MagicBox = new MagicDialog()
             {
                 Parent = this,
@@ -1344,6 +1346,18 @@ namespace Client.Scenes
             base.OnKeyDown(e);
 
             if (e.Handled) return;
+
+            if (e.Shift && !e.Control && !e.Alt && e.KeyCode == Keys.P && !Observer && TaoistPetBox != null)
+            {
+                TaoistPetBox.Visible = !TaoistPetBox.Visible;
+                if (TaoistPetBox.Visible)
+                {
+                    TaoistPetBox.BringToFront();
+                    TaoistPetBox.RequestStatus();
+                }
+                e.Handled = true;
+                return;
+            }
 
             if (e.Control && e.Shift && e.KeyCode == Keys.F12)
             {
@@ -5048,6 +5062,12 @@ namespace Client.Scenes
                         BigMapBox.Dispose();
 
                     BigMapBox = null;
+                }
+
+                if (TaoistPetBox != null)
+                {
+                    if (!TaoistPetBox.IsDisposed) TaoistPetBox.Dispose();
+                    TaoistPetBox = null;
                 }
 
                 if (MagicBox != null)
