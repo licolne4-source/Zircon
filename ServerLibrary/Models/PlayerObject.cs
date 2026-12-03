@@ -394,11 +394,21 @@ namespace Server.Models
             var tier = TaoistPetRules.GetAvailableTier(Character);
             bool available = tier != null;
             var slots = Enum.GetValues<TaoistPetSlot>();
+            var pet = available && taoistEvolutionPet?.Node != null && !taoistEvolutionPet.Dead && taoistEvolutionPet.PetOwner == this ? taoistEvolutionPet : null;
             Enqueue(new S.TaoistPetStatus
             {
                 ObserverPacket = false,
                 Available = available,
-                Active = available && taoistEvolutionPet?.Node != null && !taoistEvolutionPet.Dead && taoistEvolutionPet.PetOwner == this,
+                Active = pet != null,
+                CurrentHP = pet?.CurrentHP ?? 0,
+                MaxHP = pet?.Stats[Stat.Health] ?? 0,
+                MinDC = pet?.Stats[Stat.MinDC] ?? 0,
+                MaxDC = pet?.Stats[Stat.MaxDC] ?? 0,
+                MinAC = pet?.Stats[Stat.MinAC] ?? 0,
+                MaxAC = pet?.Stats[Stat.MaxAC] ?? 0,
+                MinMR = pet?.Stats[Stat.MinMR] ?? 0,
+                MaxMR = pet?.Stats[Stat.MaxMR] ?? 0,
+                LifeSteal = pet?.Stats[Stat.LifeSteal] ?? 0,
                 Awakened = available && Config.TaoistPetAwakeningEnabled && Character.TaoistPetLevel >= 100,
                 Tier = tier?.Tier ?? 0,
                 Level = available ? Character.TaoistPetLevel : 0,
