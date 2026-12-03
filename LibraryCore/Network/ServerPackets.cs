@@ -482,6 +482,22 @@ namespace Library.Network.ServerPackets
         public bool Success { get; set; }
     }
 
+    public sealed class NativePetStatus : Packet
+    {
+        public int Kind { get; set; }
+        public bool Available { get; set; }
+        public bool SkillTreeEnabled { get; set; }
+        public int Level { get; set; }
+        public int Stage { get; set; }
+        public int ActiveCount { get; set; }
+        public long Experience { get; set; }
+        public long RequiredExperience { get; set; }
+        public int Earned { get; set; }
+        public int Destruction { get; set; }
+        public int Protection { get; set; }
+        public int SoulMastery { get; set; }
+    }
+
     public sealed class TaoistPetStatus : Packet
     {
         public PetMode Mode { get; set; }
