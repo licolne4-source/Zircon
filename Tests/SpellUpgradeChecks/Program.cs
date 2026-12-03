@@ -61,4 +61,43 @@ Config.SpellUpgradeChance56 = -1;
 Check(SpellUpgradeRules.GetAttemptChance(magic) == 0, "Negative chance clamped");
 Config.SpellUpgradePvELevel2 = -50;
 Check(SpellUpgradeRules.GetDamageBonusPercent(magic, false) == 0, "Negative damage bonus clamped");
+
+// Exercise rejected requests through the real player handlers without a live world.
+var player = (Server.Models.PlayerObject)System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(typeof(Server.Models.PlayerObject));
+var connection = (SConnection)System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(typeof(SConnection));
+connection.Observers = new();
+connection.SendList = new System.Collections.Concurrent.ConcurrentQueue<Library.Network.Packet>();
+connection.Connected = true;
+player.Connection = connection;
+connection.Player = player;
+var tokenField = typeof(Server.Models.PlayerObject).GetField("spellUpgradeToken", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
+    ?? throw new Exception("Missing token field");
+var expiryField = typeof(Server.Models.PlayerObject).GetField("spellUpgradeQuoteExpiry", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
+    ?? throw new Exception("Missing expiry field");
+var indexField = typeof(Server.Models.PlayerObject).GetField("spellUpgradeQuotedIndex", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
+    ?? throw new Exception("Missing index field");
+void SeedToken(DateTime expiry)
+{
+    tokenField.SetValue(player, "test-token");
+    expiryField.SetValue(player, expiry);
+    indexField.SetValue(player, magic.Index);
+}
+void Reject(string token, int index, string name)
+{
+    player.SpellUpgradeAttempt(index, token);
+    Check(connection.SendList.TryDequeue(out var packet) &&
+        packet is Library.Network.ServerPackets.SpellUpgradeResult result && !result.Accepted, name);
+}
+SeedToken(SEnvir.Now.AddSeconds(30));
+Reject("wrong-token", magic.Index, "Forged token rejected");
+Check((string)tokenField.GetValue(player) == "test-token", "Forged token does not consume valid quote");
+Reject("test-token", magic.Index + 1, "Wrong spell rejected");
+Check(tokenField.GetValue(player) == null, "Rejected matching token consumed");
+Reject("test-token", magic.Index, "Consumed token replay rejected");
+SeedToken(SEnvir.Now);
+Reject("test-token", magic.Index, "Expired token rejected");
+SeedToken(SEnvir.Now.AddSeconds(30));
+Reject("test-token", magic.Index, "Missing NPC rejected");
+Check(tokenField.GetValue(player) == null, "Missing NPC consumes matching token");
+
 Console.WriteLine($"{checks} checks passed.");
