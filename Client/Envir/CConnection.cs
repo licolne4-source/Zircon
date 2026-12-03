@@ -1944,6 +1944,7 @@ namespace Client.Envir
         }
 
         private SpellUpgradeDialog spellUpgradeDialog;
+        private SpellUpgradeResultDialog spellUpgradeResultDialog;
 
         public void Process(S.SpellUpgradeQuote p)
         {
@@ -1981,11 +1982,17 @@ namespace Client.Envir
             }
             var magic = MapObject.User.Magics.Values.FirstOrDefault(x => x.Index == p.MagicIndex);
             if (magic == null) return;
+            int previousLevel = magic.DisplayLevel;
             magic.UpgradeLevel = p.UpgradeLevel;
             magic.UpgradeProtection = p.Protection;
             GameScene.Game.MagicBox?.RefreshMagic(magic.Info);
-            DXMessageBox.Show(p.Success ? $"Upgrade successful! Level {magic.DisplayLevel}." :
-                $"Upgrade failed. Level unchanged. Protection: {p.Protection}.", "Spell Upgrade");
+            if (spellUpgradeResultDialog != null && !spellUpgradeResultDialog.IsDisposed)
+                spellUpgradeResultDialog.Dispose();
+            spellUpgradeResultDialog = new SpellUpgradeResultDialog(magic.Info.Name, magic.Info.Icon, p.Success, previousLevel, magic.DisplayLevel, p.Protection)
+            {
+                Parent = GameScene.Game, Visible = true, Location = new Point(70, 110)
+            };
+            spellUpgradeResultDialog.BringToFront();
         }
 
         public void Process(S.MagicLeveled p)
