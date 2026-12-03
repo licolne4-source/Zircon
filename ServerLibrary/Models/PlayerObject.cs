@@ -16437,6 +16437,10 @@ namespace Server.Models
             Enqueue(new S.SpellUpgradeQuote
             {
                 MagicIndex = magicIndex, UpgradeLevel = magic.UpgradeLevel, Chance = spellUpgradeQuotedChance,
+                CurrentPvEBonus = SpellUpgradeRules.GetDamageBonusPercent(magic, false),
+                NextPvEBonus = SpellUpgradeRules.GetDamageBonusPercent(magic.UpgradeLevel + 1, false),
+                CurrentPvPBonus = SpellUpgradeRules.GetDamageBonusPercent(magic, true),
+                NextPvPBonus = SpellUpgradeRules.GetDamageBonusPercent(magic.UpgradeLevel + 1, true),
                 GoldCost = goldCost, MaterialIndices = materials.Keys.ToList(), MaterialCounts = materials.Values.ToList(),
                 ConfirmationToken = spellUpgradeToken, ObserverPacket = false
             });
