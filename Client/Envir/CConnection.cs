@@ -1920,6 +1920,12 @@ namespace Client.Envir
             GameScene.Game.TaoistPetBox?.RequestStatus();
         }
 
+        public void Process(S.NativePetStatus p)
+        {
+            if (GameScene.Game == null || GameScene.Game.Observer) return;
+            GameScene.Game.TaoistPetBox?.ApplyStatus(p);
+        }
+
         public void Process(S.TaoistPetStatus p)
         {
             if (GameScene.Game == null || GameScene.Game.Observer) return;
