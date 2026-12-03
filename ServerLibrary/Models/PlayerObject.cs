@@ -16443,7 +16443,7 @@ namespace Server.Models
                 NextPvPBonus = SpellUpgradeRules.GetDamageBonusPercent(magic.UpgradeLevel + 1, true),
                 GoldCost = goldCost, MaterialIndices = materials.Keys.ToList(), MaterialCounts = materials.Values.ToList(),
                 AvailableGold = Gold.Amount,
-                AvailableMaterials = materials.Keys.Select(index => Inventory.Where(item => item?.Info != null && item.Info.Index == index && item.Count > 0 && (item.Flags & (UserItemFlags.Locked | UserItemFlags.Marriage)) == 0).Sum(item => (long)item.Count)).ToList(),
+                AvailableMaterials = materials.Keys.Select(index => Inventory.Where(item => item?.Info != null && item.Info.Index == index && item.Count > 0 && (item.Flags & (UserItemFlags.Locked | UserItemFlags.Marriage | UserItemFlags.QuestItem)) == 0).Sum(item => (long)item.Count)).ToList(),
                 ProtectionFailuresPerBonus = Config.SpellUpgradeProtectionFailuresPerBonus,
                 ProtectionChanceBonus = Config.SpellUpgradeProtectionChanceBonus,
                 ConfirmationToken = spellUpgradeToken, ObserverPacket = false
@@ -16533,7 +16533,7 @@ namespace Server.Models
                 foreach (UserItem item in Inventory)
                 {
                     if (item?.Info == null || item.Info.Index != requirement.Key ||
-                        item.Count <= 0 || (item.Flags & (UserItemFlags.Locked | UserItemFlags.Marriage)) != 0) continue;
+                        item.Count <= 0 || (item.Flags & (UserItemFlags.Locked | UserItemFlags.Marriage | UserItemFlags.QuestItem)) != 0) continue;
                     remaining -= Math.Min(remaining, item.Count);
                     if (remaining == 0) break;
                 }
@@ -16558,7 +16558,7 @@ namespace Server.Models
                 {
                     UserItem item = Inventory[i];
                     if (item?.Info == null || item.Info.Index != requirement.Key ||
-                        item.Count <= 0 || (item.Flags & (UserItemFlags.Locked | UserItemFlags.Marriage)) != 0) continue;
+                        item.Count <= 0 || (item.Flags & (UserItemFlags.Locked | UserItemFlags.Marriage | UserItemFlags.QuestItem)) != 0) continue;
                     long take = Math.Min(remaining, item.Count);
                     deductions.Add(i, take);
                     remaining -= take;
@@ -16589,7 +16589,7 @@ namespace Server.Models
                 magic.UpgradeProtection = 0;
             }
             else if (magic.UpgradeProtection < int.MaxValue)
-                magic.UpgradeProtection++;
+                magic.UpgradeProtection = Math.Max(0, magic.UpgradeProtection) + 1;
 
             foreach (var deduction in deductions)
                 Enqueue(new S.ItemChanged { Link = new CellLinkInfo { GridType = GridType.Inventory,
