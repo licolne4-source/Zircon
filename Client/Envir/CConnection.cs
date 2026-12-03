@@ -1895,6 +1895,31 @@ namespace Client.Envir
             GameScene.Game.MagicBox?.CreateTabs();
         }
 
+        public void Process(S.TaoistSoulQuote p)
+        {
+            var scene = GameScene.Game;
+            if (scene == null || scene.Observer || scene.TaoistPetBox?.IsVisible != true) return;
+            if (string.IsNullOrEmpty(p.Token))
+            {
+                DXMessageBox.Show(p.Error ?? "Soul installation rejected.", "Companion");
+                return;
+            }
+            var item = Globals.ItemInfoList.Binding.FirstOrDefault(x => x.Index == p.ItemIndex);
+            var box = new DXMessageBox($"Install {item?.ItemName ?? ("Item #" + p.ItemIndex)}?\\nOne item will be consumed.\\nConfirm within 30 seconds.", "Install Soul", DXMessageBoxButtons.YesNo);
+            box.YesButton.MouseClick += (_, _) =>
+            {
+                if (GameScene.Game != scene || scene.Observer || CEnvir.Connection != this) return;
+                CEnvir.Enqueue(new C.TaoistSoulConfirm { Token = p.Token });
+            };
+        }
+
+        public void Process(S.TaoistSoulResult p)
+        {
+            if (GameScene.Game == null || GameScene.Game.Observer) return;
+            DXMessageBox.Show(p.Success ? "Soul Stone installed." : "Installation rejected or expired.", "Companion");
+            GameScene.Game.TaoistPetBox?.RequestStatus();
+        }
+
         public void Process(S.TaoistPetStatus p)
         {
             if (GameScene.Game == null || GameScene.Game.Observer) return;
