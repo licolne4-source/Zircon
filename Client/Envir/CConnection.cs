@@ -1895,6 +1895,12 @@ namespace Client.Envir
             GameScene.Game.MagicBox?.CreateTabs();
         }
 
+        public void Process(S.TaoistPetStatus p)
+        {
+            if (GameScene.Game == null || GameScene.Game.Observer) return;
+            GameScene.Game.TaoistPetBox?.ApplyStatus(p);
+        }
+
         public void Process(S.SpellUpgradeQuote p)
         {
             if (GameScene.Game == null || MapObject.User == null || GameScene.Game.Observer) return;
