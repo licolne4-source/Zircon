@@ -618,6 +618,12 @@ namespace Server.Envir
 
             Player.NPCButton(p.ButtonID);
         }
+        public void Process(C.TaoistPetStatusRequest p)
+        {
+            if (Stage != GameStage.Game || Player == null) return;
+            Player.SendTaoistPetStatus();
+        }
+
         public void Process(C.SpellUpgradeQuoteRequest p)
         {
             if (Stage != GameStage.Game || Player == null) return;
