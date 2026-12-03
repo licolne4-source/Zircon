@@ -31,7 +31,7 @@ namespace Server.Envir
 
             if (failuresPerBonus <= 0 || chanceBonus <= 0) return baseChance;
 
-            long protectionBonus = (long)(magic.UpgradeProtection / failuresPerBonus) * chanceBonus;
+            long protectionBonus = (long)(System.Math.Max(0, magic.UpgradeProtection) / failuresPerBonus) * chanceBonus;
             return (int)System.Math.Clamp(baseChance + protectionBonus, 0L, 100L);
         }
 
