@@ -19,12 +19,17 @@ namespace Client.Scenes.Views
         private DateTime expires;
         private DXLabel countdown;
         private DXButton upgradeButton;
+        private bool hasResources;
 
         public SpellUpgradeDialog(S.SpellUpgradeQuote quote, string spellName, int protection, List<string> materials)
         {
             var scene = GameScene.Game;
             expires = CEnvir.Now.AddSeconds(30);
             bool submitted = false;
+            hasResources = quote.AvailableGold >= quote.GoldCost && quote.AvailableMaterials != null && quote.MaterialCounts != null && quote.AvailableMaterials.Count == quote.MaterialCounts.Count;
+            if (hasResources)
+                for (int i = 0; i < quote.MaterialCounts.Count; i++)
+                    if (quote.AvailableMaterials[i] < quote.MaterialCounts[i]) hasResources = false;
             Size = new Size(440, 396 + materials.Count * 24);
             Movable = true;
             Sort = true;
@@ -44,11 +49,12 @@ namespace Client.Scenes.Views
             if (pityEnabled) AddBar(16, 156, 400, (int)(100L * progress / interval));
             AddLabel(16, 178, $"PvE damage bonus: +{quote.CurrentPvEBonus}% -> +{quote.NextPvEBonus}%", Color.LimeGreen);
             AddLabel(16, 202, $"PvP damage bonus: +{quote.CurrentPvPBonus}% -> +{quote.NextPvPBonus}%", Color.LightSkyBlue);
-            AddLabel(16, 232, $"Gold: {quote.AvailableGold:N0} / {quote.GoldCost:N0}", Color.Gold);
+            AddLabel(16, 232, $"Gold: {quote.AvailableGold:N0} / {quote.GoldCost:N0}", quote.AvailableGold >= quote.GoldCost ? Color.LimeGreen : Color.OrangeRed);
             int y = 258;
-            foreach (string material in materials)
+            for (int i = 0; i < materials.Count; i++)
             {
-                AddLabel(16, y, material, Color.White);
+                bool enough = quote.AvailableMaterials != null && i < quote.AvailableMaterials.Count && i < quote.MaterialCounts.Count && quote.AvailableMaterials[i] >= quote.MaterialCounts[i];
+                AddLabel(16, y, materials[i], enough ? Color.LimeGreen : Color.OrangeRed);
                 y += 24;
             }
             AddLabel(16, y + 8, "Gold and materials are consumed even on failure.", Color.White);
@@ -58,7 +64,7 @@ namespace Client.Scenes.Views
             var upgrade = upgradeButton = new DXButton
             {
                 Parent = this, Location = new Point(16, y + 80), Size = new Size(190, 28),
-                LabelStyle = ButtonLabelStyle.Gold, Label = { Text = "Upgrade Spell" }
+                LabelStyle = ButtonLabelStyle.Gold, Enabled = hasResources, Label = { Text = hasResources ? "Upgrade Spell" : "Missing resources" }
             };
             var cancel = new DXButton
             {
@@ -68,7 +74,7 @@ namespace Client.Scenes.Views
             cancel.MouseClick += (_, _) => Dispose();
             upgrade.MouseClick += (_, _) =>
             {
-                if (submitted) return;
+                if (submitted || !hasResources) return;
                 submitted = true;
                 Dispose();
                 if (GameScene.Game != scene || GameScene.Game == null ||
@@ -92,7 +98,7 @@ namespace Client.Scenes.Views
             int seconds = (int)Math.Max(0, Math.Ceiling((expires - CEnvir.Now).TotalSeconds));
             countdown.Text = seconds == 0 ? "Confirmation expired. Request a new quote." : $"Confirmation expires in {seconds}s";
             countdown.ForeColour = seconds <= 5 ? Color.OrangeRed : Color.Gold;
-            upgradeButton.Enabled = seconds > 0 && GameScene.Game != null && !GameScene.Game.Observer && GameScene.Game.NPCID != 0 && CEnvir.Connection != null;
+            upgradeButton.Enabled = hasResources && seconds > 0 && GameScene.Game != null && !GameScene.Game.Observer && GameScene.Game.NPCID != 0 && CEnvir.Connection != null;
         }
 
         private void AddBar(int x, int y, int width, int chance)
