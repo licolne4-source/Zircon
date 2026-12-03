@@ -400,6 +400,7 @@ namespace Server.Models
                 ObserverPacket = false,
                 Available = available,
                 Active = pet != null,
+                Mode = PetMode,
                 CurrentHP = pet?.CurrentHP ?? 0,
                 MaxHP = pet?.Stats[Stat.Health] ?? 0,
                 MinDC = pet?.Stats[Stat.MinDC] ?? 0,
