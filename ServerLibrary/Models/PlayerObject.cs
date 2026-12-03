@@ -386,6 +386,29 @@ namespace Server.Models
             return true;
         }
 
+        private DateTime taoistPetStatusNextRequest;
+        public void SendTaoistPetStatus()
+        {
+            if (SEnvir.Now < taoistPetStatusNextRequest) return;
+            taoistPetStatusNextRequest = SEnvir.Now.AddMilliseconds(500);
+            var tier = TaoistPetRules.GetAvailableTier(Character);
+            bool available = tier != null;
+            var slots = Enum.GetValues<TaoistPetSlot>();
+            Enqueue(new S.TaoistPetStatus
+            {
+                ObserverPacket = false,
+                Available = available,
+                Active = available && taoistEvolutionPet?.Node != null && !taoistEvolutionPet.Dead && taoistEvolutionPet.PetOwner == this,
+                Awakened = available && Config.TaoistPetAwakeningEnabled && Character.TaoistPetLevel >= 100,
+                Tier = tier?.Tier ?? 0,
+                Level = available ? Character.TaoistPetLevel : 0,
+                Experience = available ? Character.TaoistPetExperience : 0,
+                RequiredExperience = available ? TaoistPetRules.RequiredExperience(Character.TaoistPetLevel) : 0,
+                EquipmentIndices = slots.Select(x => available ? TaoistPetEquipmentRules.GetIndex(Character, x) : 0).ToList(),
+                RequiredLevels = slots.Select(TaoistPetEquipmentRules.RequiredLevel).ToList()
+            });
+        }
+
         private DateTime taoistPetNextCheck;
         private DateTime taoistPetRespawnTime;
         private MonsterObject taoistEvolutionPet;
