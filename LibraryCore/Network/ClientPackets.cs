@@ -165,6 +165,8 @@ namespace Library.Network.ClientPackets
         public Point Location { get; set; }
     }
 
+    public sealed class TaoistPetStatusRequest : Packet { }
+
     public sealed class SpellUpgradeQuoteRequest : Packet
     {
         public int MagicIndex { get; set; }
