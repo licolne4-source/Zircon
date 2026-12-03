@@ -14,14 +14,15 @@ namespace Client.Scenes.Views
         public override bool CustomSize => false;
         public override bool AutomaticVisibility => false;
 
-        private readonly DXLabel status, experience, awakening;
+        private readonly DXLabel status, experience, awakening, health, damage, defence, lifeSteal;
+        private DateTime nextRefresh;
         private readonly DXLabel[] slots = new DXLabel[6];
         private static readonly string[] SlotNames = { "Weapon", "Armor", "Soul", "Skill I", "Skill II", "Skill III" };
         private static readonly string[] TierNames = { "None", "Bone Guardian", "Soul Knight", "Infernal Guardian", "Abyssal Overlord" };
 
         public TaoistPetDialog()
         {
-            Size = new Size(360, 290);
+            Size = new Size(400, 390);
             Movable = true;
             Sort = true;
             HasFooter = false;
@@ -32,7 +33,11 @@ namespace Client.Scenes.Views
             awakening = MakeLabel(16, 88, "");
             for (int i = 0; i < slots.Length; i++)
                 slots[i] = MakeLabel(16, 116 + i * 22, SlotNames[i] + ": --");
-            var refresh = new DXLabel { Parent = this, Location = new Point(16, 254), Text = "Refresh status", ForeColour = Color.Gold, IsControl = true };
+            health = MakeLabel(16, 252, "");
+            damage = MakeLabel(16, 274, "");
+            defence = MakeLabel(16, 296, "");
+            lifeSteal = MakeLabel(16, 318, "");
+            var refresh = new DXLabel { Parent = this, Location = new Point(16, 354), Text = "Refresh status", ForeColour = Color.Gold, IsControl = true };
             refresh.MouseClick += (o, e) => RequestStatus();
         }
 
@@ -44,11 +49,17 @@ namespace Client.Scenes.Views
         public void RequestStatus()
         {
             if (GameScene.Game == null || GameScene.Game.Observer || CEnvir.Connection == null) return;
+            if (CEnvir.Now < nextRefresh) return;
+            nextRefresh = CEnvir.Now.AddSeconds(2);
             CEnvir.Enqueue(new C.TaoistPetStatusRequest());
         }
 
         public void ApplyStatus(S.TaoistPetStatus p)
         {
+            health.Text = p.Active ? $"HP: {p.CurrentHP:N0} / {p.MaxHP:N0}" : "HP: --";
+            damage.Text = p.Active ? $"DC: {p.MinDC:N0} - {p.MaxDC:N0}" : "DC: --";
+            defence.Text = p.Active ? $"AC: {p.MinAC:N0}-{p.MaxAC:N0}   MR: {p.MinMR:N0}-{p.MaxMR:N0}" : "AC / MR: --";
+            lifeSteal.Text = p.Active ? $"Life Steal (stat): {p.LifeSteal}%" : "Life Steal: --";
             string tier = p.Tier >= 0 && p.Tier < TierNames.Length ? TierNames[p.Tier] : "Unknown";
             status.Text = p.Available ? $"{tier} - Lv. {p.Level} ({(p.Active ? "Active" : "Inactive")})" : "Companion unavailable";
             experience.Text = !p.Available ? "" : p.Level >= 100 ? "EXP: MAX" : $"EXP: {p.Experience:N0} / {p.RequiredExperience:N0}";
