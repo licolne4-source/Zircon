@@ -530,6 +530,10 @@ namespace Library.Network.ServerPackets
 
     public sealed class SpellUpgradeQuote : Packet
     {
+        public int CurrentPvEBonus { get; set; }
+        public int NextPvEBonus { get; set; }
+        public int CurrentPvPBonus { get; set; }
+        public int NextPvPBonus { get; set; }
         public int MagicIndex { get; set; }
         public int UpgradeLevel { get; set; }
         public int Chance { get; set; }
