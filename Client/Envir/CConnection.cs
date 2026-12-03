@@ -1952,16 +1952,18 @@ namespace Client.Envir
             if (magic == null || p.MaterialIndices == null || p.MaterialCounts == null ||
                 p.MaterialIndices.Count != p.MaterialCounts.Count || string.IsNullOrEmpty(p.ConfirmationToken)) return;
             var materials = new List<string>();
+            var materialIcons = new List<int>();
             for (int i = 0; i < p.MaterialIndices.Count; i++)
             {
                 int index = p.MaterialIndices[i];
                 var item = Globals.ItemInfoList.Binding.FirstOrDefault(x => x.Index == index);
                 string available = p.AvailableMaterials != null && p.AvailableMaterials.Count == p.MaterialCounts.Count ? p.AvailableMaterials[i].ToString("N0") : "?";
+                materialIcons.Add(item?.Image ?? -1);
                 materials.Add($"{item?.ItemName ?? ("Item #" + index)}: {available} / {p.MaterialCounts[i]:N0}");
             }
             if (spellUpgradeDialog != null && !spellUpgradeDialog.IsDisposed)
                 spellUpgradeDialog.Dispose();
-            var dialog = new SpellUpgradeDialog(p, magic.Info.Name, magic.UpgradeProtection, materials)
+            var dialog = new SpellUpgradeDialog(p, magic.Info.Name, magic.UpgradeProtection, materials, magic.Info.Icon, materialIcons)
             {
                 Parent = GameScene.Game, Visible = true, Location = new Point(40, 80)
             };
