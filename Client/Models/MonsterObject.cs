@@ -63,6 +63,7 @@ namespace Client.Models
         public ClientCompanionObject CompanionObject;
 
         public MonsterImage Image;
+        private int appearanceMonsterIndex;
 
         public MonsterObject(CompanionInfo info)
         {
@@ -85,6 +86,7 @@ namespace Client.Models
             ObjectID = info.ObjectID;
 
             MonsterInfo = Globals.MonsterInfoList.Binding.First(x => x.Index == info.MonsterIndex);
+            appearanceMonsterIndex = info.AppearanceMonsterIndex;
 
             CompanionObject = info.CompanionObject;
 
@@ -145,7 +147,9 @@ namespace Client.Models
             DieSound = SoundIndex.None;
             //OtherSounds
 
-            Image = MonsterInfo.Image;
+            Image = appearanceMonsterIndex > 0
+                ? (Globals.MonsterInfoList.Binding.FirstOrDefault(x => x.Index == appearanceMonsterIndex)?.Image ?? MonsterInfo.Image)
+                : MonsterInfo.Image;
 
             switch (Image)
             {
