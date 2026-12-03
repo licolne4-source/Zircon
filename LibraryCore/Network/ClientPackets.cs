@@ -165,6 +165,16 @@ namespace Library.Network.ClientPackets
         public Point Location { get; set; }
     }
 
+    public sealed class TaoistSoulQuoteRequest : Packet
+    {
+        public int InventorySlot { get; set; }
+        public int ItemIndex { get; set; }
+    }
+    public sealed class TaoistSoulConfirm : Packet
+    {
+        public string Token { get; set; }
+    }
+
     public sealed class TaoistPetStatusRequest : Packet { }
 
     public sealed class SpellUpgradeQuoteRequest : Packet
