@@ -15593,6 +15593,18 @@ namespace Server.Models
                     power -= power * res / 5;
             }
 
+            // Apply the same non-stacking enhancement policy as MagicAttack.
+            int upgradeBonus = 0;
+            foreach (MagicType type in types)
+            {
+                if (GetMagic(type, out MagicObject upgradedMagic))
+                    upgradeBonus = Math.Max(upgradeBonus,
+                        SpellUpgradeRules.GetDamageBonusPercent(upgradedMagic.Magic, ob.Race == ObjectType.Player));
+            }
+
+            if (power > 0 && upgradeBonus > 0)
+                power = (int)Math.Min(int.MaxValue, (long)power + (long)power * upgradeBonus / 100);
+
             if (power <= 0)
             {
                 ob.Blocked();
