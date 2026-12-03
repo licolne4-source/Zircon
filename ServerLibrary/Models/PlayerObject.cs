@@ -16420,9 +16420,9 @@ namespace Server.Models
                 return;
             }
             if (!TryPrepareSpellUpgrade(magicIndex, out UserMagic magic,
-                out long goldCost, out Dictionary<int, long> materials))
+                out long goldCost, out Dictionary<int, long> materials, false))
             {
-                Enqueue(new S.SpellUpgradeResult { MagicIndex = magicIndex, Error = "Requirements not met: check spell level, gold, materials and trade status.", ObserverPacket = false });
+                Enqueue(new S.SpellUpgradeResult { MagicIndex = magicIndex, Error = "Requirements not met: check spell level, configuration and trade status.", ObserverPacket = false });
                 return;
             }
 
@@ -16476,7 +16476,7 @@ namespace Server.Models
         }
 
         private bool TryPrepareSpellUpgrade(int magicIndex, out UserMagic magic,
-            out long goldCost, out Dictionary<int, long> materials)
+            out long goldCost, out Dictionary<int, long> materials, bool requireResources = true)
         {
             magic = Character.Magics.FirstOrDefault(x => x.Index == magicIndex);
             goldCost = 0;
@@ -16507,7 +16507,7 @@ namespace Server.Models
                     break;
             }
 
-            if (goldCost < 0 || Gold == null || Gold.Amount < goldCost) return false;
+            if (goldCost < 0 || Gold == null || (requireResources && Gold.Amount < goldCost)) return false;
             int[] indices = { Config.SpellUpgradeArcaneCrystalIndex, Config.SpellUpgradeMysticEssenceIndex, Config.SpellUpgradeAncientScrollIndex };
             int[] counts = { crystal, essence, scroll };
             for (int i = 0; i < counts.Length; i++)
@@ -16520,6 +16520,7 @@ namespace Server.Models
                 materials[indices[i]] = existing + counts[i];
             }
 
+            if (!requireResources) return true;
             foreach (var requirement in materials)
             {
                 long remaining = requirement.Value;
