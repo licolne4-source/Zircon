@@ -1956,7 +1956,8 @@ namespace Client.Envir
             {
                 int index = p.MaterialIndices[i];
                 var item = Globals.ItemInfoList.Binding.FirstOrDefault(x => x.Index == index);
-                materials.Add($"{item?.ItemName ?? ("Item #" + index)}: {p.MaterialCounts[i]:N0}");
+                string available = p.AvailableMaterials != null && p.AvailableMaterials.Count == p.MaterialCounts.Count ? p.AvailableMaterials[i].ToString("N0") : "?";
+                materials.Add($"{item?.ItemName ?? ("Item #" + index)}: {available} / {p.MaterialCounts[i]:N0}");
             }
             if (spellUpgradeDialog != null && !spellUpgradeDialog.IsDisposed)
                 spellUpgradeDialog.Dispose();
