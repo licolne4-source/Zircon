@@ -1,0 +1,21 @@
+name: Spell Upgrade Checks
+on:
+  push:
+    branches: [feature/spell-upgrade-3-6]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Spell upgrade regression checks
+        run: dotnet run --project Tests/SpellUpgradeChecks/SpellUpgradeChecks.csproj --configuration Release
+      - name: Build server and client
+        if: always()
+        run: dotnet build "Zircon Server.sln" --configuration Release
