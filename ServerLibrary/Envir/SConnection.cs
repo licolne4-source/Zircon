@@ -618,6 +618,17 @@ namespace Server.Envir
 
             Player.NPCButton(p.ButtonID);
         }
+        public void Process(C.TaoistSoulQuoteRequest p)
+        {
+            if (Stage != GameStage.Game || Player == null) return;
+            Player.QuoteTaoistSoul(p.InventorySlot, p.ItemIndex);
+        }
+        public void Process(C.TaoistSoulConfirm p)
+        {
+            if (Stage != GameStage.Game || Player == null) return;
+            Player.ConfirmTaoistSoul(p.Token);
+        }
+
         public void Process(C.TaoistPetStatusRequest p)
         {
             if (Stage != GameStage.Game || Player == null) return;
