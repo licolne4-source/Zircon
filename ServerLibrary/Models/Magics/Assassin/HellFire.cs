@@ -57,6 +57,8 @@ namespace Server.Models.Magics
             {
                 Value = power,
                 Type = PoisonType.HellFire,
+                    DamageSpell = Type,
+                    DamageMagic = Magic,
                 Owner = Player,
                 TickCount = duration / 2,
                 TickFrequency = TimeSpan.FromSeconds(2),
