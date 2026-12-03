@@ -100,4 +100,70 @@ SeedToken(SEnvir.Now.AddSeconds(30));
 Reject("test-token", magic.Index, "Missing NPC rejected");
 Check(tokenField.GetValue(player) == null, "Missing NPC consumes matching token");
 
+
+// Real economy commit, isolated from NPC authorization (tested separately above).
+foreach (var field in typeof(SEnvir).GetFields(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static))
+    if (field.FieldType.IsGenericType && field.FieldType.GetGenericTypeDefinition() == typeof(DBCollection<>))
+        field.SetValue(null, session.GetCollection(field.FieldType.GetGenericArguments()[0]));
+SEnvir.Session = session;
+SEnvir.Random = new Random(123);
+Library.Globals.CurrencyInfoList = SEnvir.CurrencyInfoList;
+foreach (var type in new[] { Library.CurrencyType.Gold, Library.CurrencyType.GameGold, Library.CurrencyType.HuntGold })
+    SEnvir.CurrencyInfoList.CreateNewObject().Type = type;
+var account = SEnvir.AccountInfoList.CreateNewObject();
+account.Password = Array.Empty<byte>();
+var character = SEnvir.CharacterInfoList.CreateNewObject();
+character.Account = account;
+character.CharacterName = "SpellCheck";
+player.Character = character;
+player.Inventory = new UserItem[Library.Globals.InventorySize];
+player.Equipment = new UserItem[Library.Globals.EquipmentSize];
+magic.Character = character;
+magic.Level = 3;
+magic.UpgradeLevel = 0;
+magic.UpgradeProtection = 0;
+var material = SEnvir.ItemInfoList.CreateNewObject();
+material.StackSize = 100;
+var stack = SEnvir.UserItemList.CreateNewObject();
+stack.Info = material;
+stack.Character = character;
+stack.Slot = 0;
+stack.Count = 30;
+player.Inventory[0] = stack;
+Config.SpellUpgradeArcaneCrystalIndex = material.Index;
+Config.SpellUpgradeArcaneCrystal34 = 10;
+Config.SpellUpgradeGold34 = 200;
+Config.SpellUpgradeChance34 = 0;
+player.Gold.Amount = 1000;
+var commit = typeof(Server.Models.PlayerObject).GetMethod("TryCommitSpellUpgrade", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
+    ?? throw new Exception("Missing commit handler");
+bool Commit(out bool success)
+{
+    object[] args = { magic.Index, false };
+    bool accepted = (bool)commit.Invoke(player, args);
+    success = (bool)args[1];
+    return accepted;
+}
+Check(Commit(out bool won) && !won && player.Gold.Amount == 800 && stack.Count == 20 &&
+    magic.UpgradeLevel == 0 && magic.UpgradeProtection == 1, "Failure consumes exact costs without downgrade");
+player.Gold.Amount = 199;
+Check(!Commit(out _) && stack.Count == 20 && player.Gold.Amount == 199, "Insufficient gold preserves resources");
+player.Gold.Amount = 800;
+foreach (var flag in new[] { Library.UserItemFlags.Locked, Library.UserItemFlags.Marriage, Library.UserItemFlags.QuestItem })
+{
+    stack.Flags = flag;
+    Check(!Commit(out _) && stack.Count == 20 && player.Gold.Amount == 800, $"Protected material rejected: {flag}");
+}
+stack.Flags = 0;
+Config.SpellUpgradeChance34 = 100;
+Check(Commit(out won) && won && player.Gold.Amount == 600 && stack.Count == 10 &&
+    magic.UpgradeLevel == 1 && magic.UpgradeProtection == 0, "Success consumes exact costs and resets protection");
+magic.UpgradeProtection = 7;
+int savedIndex = magic.Index;
+session.Save(true);
+var reload = new Session(SessionMode.System | SessionMode.Users, root + Path.DirectorySeparatorChar);
+reload.Initialize(typeof(MagicInfo).Assembly, typeof(UserMagic).Assembly);
+var saved = reload.GetCollection<UserMagic>().Binding.Single(x => x.Index == savedIndex);
+Check(saved.Level == 3 && saved.UpgradeLevel == 1 && saved.UpgradeProtection == 7, "Native rank, upgrade and protection survive database reload");
+
 Console.WriteLine($"{checks} checks passed.");
