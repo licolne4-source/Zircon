@@ -130,6 +130,49 @@ namespace Server.DBModels
         }
         private int _TaoistPetUnlockedTier;
 
+        public int TaoistPetDestructionRank
+        {
+            get => _TaoistPetDestructionRank;
+            set
+            {
+                value = Math.Clamp(value, 0, 20);
+                if (_TaoistPetDestructionRank == value) return;
+                var oldValue = _TaoistPetDestructionRank;
+                _TaoistPetDestructionRank = value;
+                OnChanged(oldValue, value, "TaoistPetDestructionRank");
+            }
+        }
+        private int _TaoistPetDestructionRank;
+
+        public int TaoistPetProtectionRank
+        {
+            get => _TaoistPetProtectionRank;
+            set
+            {
+                value = Math.Clamp(value, 0, 20);
+                if (_TaoistPetProtectionRank == value) return;
+                var oldValue = _TaoistPetProtectionRank;
+                _TaoistPetProtectionRank = value;
+                OnChanged(oldValue, value, "TaoistPetProtectionRank");
+            }
+        }
+        private int _TaoistPetProtectionRank;
+
+        public int TaoistPetSoulMasteryRank
+        {
+            get => _TaoistPetSoulMasteryRank;
+            set
+            {
+                value = Math.Clamp(value, 0, 20);
+                if (_TaoistPetSoulMasteryRank == value) return;
+                var oldValue = _TaoistPetSoulMasteryRank;
+                _TaoistPetSoulMasteryRank = value;
+                OnChanged(oldValue, value, "TaoistPetSoulMasteryRank");
+            }
+        }
+        private int _TaoistPetSoulMasteryRank;
+
+
         public int TaoistPetWeaponIndex
         {
             get => _TaoistPetWeaponIndex;
