@@ -335,6 +335,12 @@ namespace Library.Network.ServerPackets
 
         public bool HideHead;
     }
+    public sealed class NativePetAppearanceChanged : Packet
+    {
+        public uint ObjectID { get; set; }
+        public int AppearanceMonsterIndex { get; set; }
+    }
+
     public sealed class ObjectMonster : Packet
     {
         public int AppearanceMonsterIndex { get; set; }
