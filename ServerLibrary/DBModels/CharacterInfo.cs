@@ -102,6 +102,357 @@ namespace Server.DBModels
         }
         private int _TaoistPetLevel = 1;
 
+        public int NativePetSkeletonLevel
+        {
+            get => _NativePetSkeletonLevel;
+            set
+            {
+                value = Math.Clamp(value, 1, 100);
+                if (_NativePetSkeletonLevel == value) return;
+                var oldValue = _NativePetSkeletonLevel;
+                _NativePetSkeletonLevel = value;
+                OnChanged(oldValue, value, "NativePetSkeletonLevel");
+            }
+        }
+        private int _NativePetSkeletonLevel = 1;
+
+        public long NativePetSkeletonExperience
+        {
+            get => _NativePetSkeletonExperience;
+            set
+            {
+                value = Math.Max(0L, value);
+                if (_NativePetSkeletonExperience == value) return;
+                var oldValue = _NativePetSkeletonExperience;
+                _NativePetSkeletonExperience = value;
+                OnChanged(oldValue, value, "NativePetSkeletonExperience");
+            }
+        }
+        private long _NativePetSkeletonExperience;
+
+        public int NativePetSkeletonDestructionRank
+        {
+            get => _NativePetSkeletonDestructionRank;
+            set
+            {
+                value = Math.Clamp(value, 0, 20);
+                if (_NativePetSkeletonDestructionRank == value) return;
+                var oldValue = _NativePetSkeletonDestructionRank;
+                _NativePetSkeletonDestructionRank = value;
+                OnChanged(oldValue, value, "NativePetSkeletonDestructionRank");
+            }
+        }
+        private int _NativePetSkeletonDestructionRank;
+
+        public int NativePetSkeletonProtectionRank
+        {
+            get => _NativePetSkeletonProtectionRank;
+            set
+            {
+                value = Math.Clamp(value, 0, 20);
+                if (_NativePetSkeletonProtectionRank == value) return;
+                var oldValue = _NativePetSkeletonProtectionRank;
+                _NativePetSkeletonProtectionRank = value;
+                OnChanged(oldValue, value, "NativePetSkeletonProtectionRank");
+            }
+        }
+        private int _NativePetSkeletonProtectionRank;
+
+        public int NativePetSkeletonSoulMasteryRank
+        {
+            get => _NativePetSkeletonSoulMasteryRank;
+            set
+            {
+                value = Math.Clamp(value, 0, 20);
+                if (_NativePetSkeletonSoulMasteryRank == value) return;
+                var oldValue = _NativePetSkeletonSoulMasteryRank;
+                _NativePetSkeletonSoulMasteryRank = value;
+                OnChanged(oldValue, value, "NativePetSkeletonSoulMasteryRank");
+            }
+        }
+        private int _NativePetSkeletonSoulMasteryRank;
+
+        public int NativePetDeadLevel
+        {
+            get => _NativePetDeadLevel;
+            set
+            {
+                value = Math.Clamp(value, 1, 100);
+                if (_NativePetDeadLevel == value) return;
+                var oldValue = _NativePetDeadLevel;
+                _NativePetDeadLevel = value;
+                OnChanged(oldValue, value, "NativePetDeadLevel");
+            }
+        }
+        private int _NativePetDeadLevel = 1;
+
+        public long NativePetDeadExperience
+        {
+            get => _NativePetDeadExperience;
+            set
+            {
+                value = Math.Max(0L, value);
+                if (_NativePetDeadExperience == value) return;
+                var oldValue = _NativePetDeadExperience;
+                _NativePetDeadExperience = value;
+                OnChanged(oldValue, value, "NativePetDeadExperience");
+            }
+        }
+        private long _NativePetDeadExperience;
+
+        public int NativePetDeadDestructionRank
+        {
+            get => _NativePetDeadDestructionRank;
+            set
+            {
+                value = Math.Clamp(value, 0, 20);
+                if (_NativePetDeadDestructionRank == value) return;
+                var oldValue = _NativePetDeadDestructionRank;
+                _NativePetDeadDestructionRank = value;
+                OnChanged(oldValue, value, "NativePetDeadDestructionRank");
+            }
+        }
+        private int _NativePetDeadDestructionRank;
+
+        public int NativePetDeadProtectionRank
+        {
+            get => _NativePetDeadProtectionRank;
+            set
+            {
+                value = Math.Clamp(value, 0, 20);
+                if (_NativePetDeadProtectionRank == value) return;
+                var oldValue = _NativePetDeadProtectionRank;
+                _NativePetDeadProtectionRank = value;
+                OnChanged(oldValue, value, "NativePetDeadProtectionRank");
+            }
+        }
+        private int _NativePetDeadProtectionRank;
+
+        public int NativePetDeadSoulMasteryRank
+        {
+            get => _NativePetDeadSoulMasteryRank;
+            set
+            {
+                value = Math.Clamp(value, 0, 20);
+                if (_NativePetDeadSoulMasteryRank == value) return;
+                var oldValue = _NativePetDeadSoulMasteryRank;
+                _NativePetDeadSoulMasteryRank = value;
+                OnChanged(oldValue, value, "NativePetDeadSoulMasteryRank");
+            }
+        }
+        private int _NativePetDeadSoulMasteryRank;
+
+        public int NativePetDemonicCreatureLevel
+        {
+            get => _NativePetDemonicCreatureLevel;
+            set
+            {
+                value = Math.Clamp(value, 1, 100);
+                if (_NativePetDemonicCreatureLevel == value) return;
+                var oldValue = _NativePetDemonicCreatureLevel;
+                _NativePetDemonicCreatureLevel = value;
+                OnChanged(oldValue, value, "NativePetDemonicCreatureLevel");
+            }
+        }
+        private int _NativePetDemonicCreatureLevel = 1;
+
+        public long NativePetDemonicCreatureExperience
+        {
+            get => _NativePetDemonicCreatureExperience;
+            set
+            {
+                value = Math.Max(0L, value);
+                if (_NativePetDemonicCreatureExperience == value) return;
+                var oldValue = _NativePetDemonicCreatureExperience;
+                _NativePetDemonicCreatureExperience = value;
+                OnChanged(oldValue, value, "NativePetDemonicCreatureExperience");
+            }
+        }
+        private long _NativePetDemonicCreatureExperience;
+
+        public int NativePetDemonicCreatureDestructionRank
+        {
+            get => _NativePetDemonicCreatureDestructionRank;
+            set
+            {
+                value = Math.Clamp(value, 0, 20);
+                if (_NativePetDemonicCreatureDestructionRank == value) return;
+                var oldValue = _NativePetDemonicCreatureDestructionRank;
+                _NativePetDemonicCreatureDestructionRank = value;
+                OnChanged(oldValue, value, "NativePetDemonicCreatureDestructionRank");
+            }
+        }
+        private int _NativePetDemonicCreatureDestructionRank;
+
+        public int NativePetDemonicCreatureProtectionRank
+        {
+            get => _NativePetDemonicCreatureProtectionRank;
+            set
+            {
+                value = Math.Clamp(value, 0, 20);
+                if (_NativePetDemonicCreatureProtectionRank == value) return;
+                var oldValue = _NativePetDemonicCreatureProtectionRank;
+                _NativePetDemonicCreatureProtectionRank = value;
+                OnChanged(oldValue, value, "NativePetDemonicCreatureProtectionRank");
+            }
+        }
+        private int _NativePetDemonicCreatureProtectionRank;
+
+        public int NativePetDemonicCreatureSoulMasteryRank
+        {
+            get => _NativePetDemonicCreatureSoulMasteryRank;
+            set
+            {
+                value = Math.Clamp(value, 0, 20);
+                if (_NativePetDemonicCreatureSoulMasteryRank == value) return;
+                var oldValue = _NativePetDemonicCreatureSoulMasteryRank;
+                _NativePetDemonicCreatureSoulMasteryRank = value;
+                OnChanged(oldValue, value, "NativePetDemonicCreatureSoulMasteryRank");
+            }
+        }
+        private int _NativePetDemonicCreatureSoulMasteryRank;
+
+        public int NativePetJinSkeletonLevel
+        {
+            get => _NativePetJinSkeletonLevel;
+            set
+            {
+                value = Math.Clamp(value, 1, 100);
+                if (_NativePetJinSkeletonLevel == value) return;
+                var oldValue = _NativePetJinSkeletonLevel;
+                _NativePetJinSkeletonLevel = value;
+                OnChanged(oldValue, value, "NativePetJinSkeletonLevel");
+            }
+        }
+        private int _NativePetJinSkeletonLevel = 1;
+
+        public long NativePetJinSkeletonExperience
+        {
+            get => _NativePetJinSkeletonExperience;
+            set
+            {
+                value = Math.Max(0L, value);
+                if (_NativePetJinSkeletonExperience == value) return;
+                var oldValue = _NativePetJinSkeletonExperience;
+                _NativePetJinSkeletonExperience = value;
+                OnChanged(oldValue, value, "NativePetJinSkeletonExperience");
+            }
+        }
+        private long _NativePetJinSkeletonExperience;
+
+        public int NativePetJinSkeletonDestructionRank
+        {
+            get => _NativePetJinSkeletonDestructionRank;
+            set
+            {
+                value = Math.Clamp(value, 0, 20);
+                if (_NativePetJinSkeletonDestructionRank == value) return;
+                var oldValue = _NativePetJinSkeletonDestructionRank;
+                _NativePetJinSkeletonDestructionRank = value;
+                OnChanged(oldValue, value, "NativePetJinSkeletonDestructionRank");
+            }
+        }
+        private int _NativePetJinSkeletonDestructionRank;
+
+        public int NativePetJinSkeletonProtectionRank
+        {
+            get => _NativePetJinSkeletonProtectionRank;
+            set
+            {
+                value = Math.Clamp(value, 0, 20);
+                if (_NativePetJinSkeletonProtectionRank == value) return;
+                var oldValue = _NativePetJinSkeletonProtectionRank;
+                _NativePetJinSkeletonProtectionRank = value;
+                OnChanged(oldValue, value, "NativePetJinSkeletonProtectionRank");
+            }
+        }
+        private int _NativePetJinSkeletonProtectionRank;
+
+        public int NativePetJinSkeletonSoulMasteryRank
+        {
+            get => _NativePetJinSkeletonSoulMasteryRank;
+            set
+            {
+                value = Math.Clamp(value, 0, 20);
+                if (_NativePetJinSkeletonSoulMasteryRank == value) return;
+                var oldValue = _NativePetJinSkeletonSoulMasteryRank;
+                _NativePetJinSkeletonSoulMasteryRank = value;
+                OnChanged(oldValue, value, "NativePetJinSkeletonSoulMasteryRank");
+            }
+        }
+        private int _NativePetJinSkeletonSoulMasteryRank;
+
+        public int NativePetShinsuLevel
+        {
+            get => _NativePetShinsuLevel;
+            set
+            {
+                value = Math.Clamp(value, 1, 100);
+                if (_NativePetShinsuLevel == value) return;
+                var oldValue = _NativePetShinsuLevel;
+                _NativePetShinsuLevel = value;
+                OnChanged(oldValue, value, "NativePetShinsuLevel");
+            }
+        }
+        private int _NativePetShinsuLevel = 1;
+
+        public long NativePetShinsuExperience
+        {
+            get => _NativePetShinsuExperience;
+            set
+            {
+                value = Math.Max(0L, value);
+                if (_NativePetShinsuExperience == value) return;
+                var oldValue = _NativePetShinsuExperience;
+                _NativePetShinsuExperience = value;
+                OnChanged(oldValue, value, "NativePetShinsuExperience");
+            }
+        }
+        private long _NativePetShinsuExperience;
+
+        public int NativePetShinsuDestructionRank
+        {
+            get => _NativePetShinsuDestructionRank;
+            set
+            {
+                value = Math.Clamp(value, 0, 20);
+                if (_NativePetShinsuDestructionRank == value) return;
+                var oldValue = _NativePetShinsuDestructionRank;
+                _NativePetShinsuDestructionRank = value;
+                OnChanged(oldValue, value, "NativePetShinsuDestructionRank");
+            }
+        }
+        private int _NativePetShinsuDestructionRank;
+
+        public int NativePetShinsuProtectionRank
+        {
+            get => _NativePetShinsuProtectionRank;
+            set
+            {
+                value = Math.Clamp(value, 0, 20);
+                if (_NativePetShinsuProtectionRank == value) return;
+                var oldValue = _NativePetShinsuProtectionRank;
+                _NativePetShinsuProtectionRank = value;
+                OnChanged(oldValue, value, "NativePetShinsuProtectionRank");
+            }
+        }
+        private int _NativePetShinsuProtectionRank;
+
+        public int NativePetShinsuSoulMasteryRank
+        {
+            get => _NativePetShinsuSoulMasteryRank;
+            set
+            {
+                value = Math.Clamp(value, 0, 20);
+                if (_NativePetShinsuSoulMasteryRank == value) return;
+                var oldValue = _NativePetShinsuSoulMasteryRank;
+                _NativePetShinsuSoulMasteryRank = value;
+                OnChanged(oldValue, value, "NativePetShinsuSoulMasteryRank");
+            }
+        }
+        private int _NativePetShinsuSoulMasteryRank;
+
+
         public long TaoistPetExperience
         {
             get => _TaoistPetExperience;
