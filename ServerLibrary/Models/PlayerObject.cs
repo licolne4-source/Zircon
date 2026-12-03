@@ -16442,6 +16442,10 @@ namespace Server.Models
                 CurrentPvPBonus = SpellUpgradeRules.GetDamageBonusPercent(magic, true),
                 NextPvPBonus = SpellUpgradeRules.GetDamageBonusPercent(magic.UpgradeLevel + 1, true),
                 GoldCost = goldCost, MaterialIndices = materials.Keys.ToList(), MaterialCounts = materials.Values.ToList(),
+                AvailableGold = Gold.Amount,
+                AvailableMaterials = materials.Keys.Select(index => Inventory.Where(item => item?.Info != null && item.Info.Index == index && item.Count > 0 && (item.Flags & (UserItemFlags.Locked | UserItemFlags.Marriage)) == 0).Sum(item => (long)item.Count)).ToList(),
+                ProtectionFailuresPerBonus = Config.SpellUpgradeProtectionFailuresPerBonus,
+                ProtectionChanceBonus = Config.SpellUpgradeProtectionChanceBonus,
                 ConfirmationToken = spellUpgradeToken, ObserverPacket = false
             });
         }
