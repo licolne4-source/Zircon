@@ -1949,44 +1949,18 @@ namespace Client.Envir
             var magic = MapObject.User.Magics.Values.FirstOrDefault(x => x.Index == p.MagicIndex);
             if (magic == null || p.MaterialIndices == null || p.MaterialCounts == null ||
                 p.MaterialIndices.Count != p.MaterialCounts.Count || string.IsNullOrEmpty(p.ConfirmationToken)) return;
-            var lines = new List<string>
-            {
-                $"{magic.Info.Name}: Level {3 + p.UpgradeLevel} -> {4 + p.UpgradeLevel}",
-                $"Success chance: {p.Chance}%",
-                $"Protection: {magic.UpgradeProtection} failures",
-                $"Gold: {p.GoldCost:N0}"
-            };
+            var materials = new List<string>();
             for (int i = 0; i < p.MaterialIndices.Count; i++)
             {
                 int index = p.MaterialIndices[i];
                 var item = Globals.ItemInfoList.Binding.FirstOrDefault(x => x.Index == index);
-                lines.Add($"{item?.ItemName ?? ("Item #" + index)}: {p.MaterialCounts[i]:N0}");
+                materials.Add($"{item?.ItemName ?? ("Item #" + index)}: {p.MaterialCounts[i]:N0}");
             }
-            lines.Add("Materials and gold are consumed even on failure.");
-            lines.Add("Confirm within 30 seconds.");
-            var box = new DXMessageBox(string.Join("\n", lines), "Spell Upgrade", DXMessageBoxButtons.YesNo);
-            box.YesButton.Label.Text = "Upgrade";
-            box.NoButton.Label.Text = "Cancel";
-            var expires = CEnvir.Now.AddSeconds(30);
-            var scene = GameScene.Game;
-            bool submitted = false;
-            box.YesButton.MouseClick += (_, _) =>
+            var dialog = new SpellUpgradeDialog(p, magic.Info.Name, magic.UpgradeProtection, materials)
             {
-                if (submitted) return;
-                submitted = true;
-                if (GameScene.Game != scene || GameScene.Game == null ||
-                    GameScene.Game.Observer || MapObject.User == null ||
-                    GameScene.Game.NPCID == 0 || CEnvir.Connection == null ||
-                    CEnvir.Now >= expires)
-                {
-                    DXMessageBox.Show("Upgrade confirmation expired. Request a new quote at the NPC.", "Spell Upgrade");
-                    return;
-                }
-                CEnvir.Enqueue(new C.SpellUpgradeAttempt
-                {
-                    MagicIndex = p.MagicIndex, ConfirmationToken = p.ConfirmationToken
-                });
+                Parent = GameScene.Game, Visible = true, Location = new Point(40, 80)
             };
+            dialog.BringToFront();
         }
 
         public void Process(S.SpellUpgradeResult p)
