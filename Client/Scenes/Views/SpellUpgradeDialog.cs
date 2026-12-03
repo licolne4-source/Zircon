@@ -16,12 +16,16 @@ namespace Client.Scenes.Views
         public override bool CustomSize => false;
         public override bool AutomaticVisibility => false;
 
+        private DateTime expires;
+        private DXLabel countdown;
+        private DXButton upgradeButton;
+
         public SpellUpgradeDialog(S.SpellUpgradeQuote quote, string spellName, int protection, List<string> materials)
         {
             var scene = GameScene.Game;
-            var expires = CEnvir.Now.AddSeconds(30);
+            expires = CEnvir.Now.AddSeconds(30);
             bool submitted = false;
-            Size = new Size(440, 300 + materials.Count * 24);
+            Size = new Size(440, 330 + materials.Count * 24);
             Movable = true;
             Sort = true;
             HasFooter = false;
@@ -32,25 +36,27 @@ namespace Client.Scenes.Views
             AddLabel(16, 40, spellName, Color.Gold);
             AddLabel(16, 66, $"Level {3 + quote.UpgradeLevel}  ->  Level {4 + quote.UpgradeLevel}", Color.LimeGreen);
             AddLabel(16, 94, $"Success chance: {quote.Chance}%", quote.Chance >= 60 ? Color.LimeGreen : Color.Orange);
-            AddLabel(16, 120, $"Failure protection: {protection}", Color.Gold);
-            AddLabel(16, 150, $"Gold: {quote.GoldCost:N0}", Color.Gold);
-            int y = 176;
+            AddBar(16, 115, 400, quote.Chance);
+            AddLabel(16, 136, $"Failure protection: {protection}", Color.Gold);
+            AddLabel(16, 166, $"Gold: {quote.GoldCost:N0}", Color.Gold);
+            int y = 192;
             foreach (string material in materials)
             {
                 AddLabel(16, y, material, Color.White);
                 y += 24;
             }
             AddLabel(16, y + 8, "Gold and materials are consumed even on failure.", Color.White);
-            AddLabel(16, y + 30, "Spell level never decreases. Confirm within 30 seconds.", Color.White);
+            AddLabel(16, y + 30, "Spell level never decreases.", Color.White);
+            countdown = AddLabel(16, y + 52, "Confirmation expires in 30s", Color.Gold);
 
-            var upgrade = new DXButton
+            var upgrade = upgradeButton = new DXButton
             {
-                Parent = this, Location = new Point(16, y + 60), Size = new Size(190, 28),
+                Parent = this, Location = new Point(16, y + 80), Size = new Size(190, 28),
                 LabelStyle = ButtonLabelStyle.Gold, Label = { Text = "Upgrade Spell" }
             };
             var cancel = new DXButton
             {
-                Parent = this, Location = new Point(224, y + 60), Size = new Size(190, 28),
+                Parent = this, Location = new Point(224, y + 80), Size = new Size(190, 28),
                 LabelStyle = ButtonLabelStyle.Gold, Label = { Text = "Cancel" }
             };
             cancel.MouseClick += (_, _) => Dispose();
@@ -73,9 +79,27 @@ namespace Client.Scenes.Views
             };
         }
 
-        private void AddLabel(int x, int y, string text, Color colour)
+        public override void Process()
         {
-            new DXLabel { Parent = this, Location = new Point(x, y), Text = text, ForeColour = colour };
+            base.Process();
+            if (IsDisposed || countdown == null || upgradeButton == null) return;
+            int seconds = (int)Math.Max(0, Math.Ceiling((expires - CEnvir.Now).TotalSeconds));
+            countdown.Text = seconds == 0 ? "Confirmation expired. Request a new quote." : $"Confirmation expires in {seconds}s";
+            countdown.ForeColour = seconds <= 5 ? Color.OrangeRed : Color.Gold;
+            upgradeButton.Enabled = seconds > 0 && GameScene.Game != null && !GameScene.Game.Observer && GameScene.Game.NPCID != 0 && CEnvir.Connection != null;
+        }
+
+        private void AddBar(int x, int y, int width, int chance)
+        {
+            var background = new DXControl { Parent = this, Location = new Point(x, y), Size = new Size(width, 8), BackColour = Color.FromArgb(65, 55, 40), DrawTexture = true, IsControl = false };
+            int fill = width * Math.Clamp(chance, 0, 100) / 100;
+            if (fill > 0)
+                new DXControl { Parent = background, Location = Point.Empty, Size = new Size(fill, 8), BackColour = chance >= 60 ? Color.ForestGreen : Color.DarkOrange, DrawTexture = true, IsControl = false };
+        }
+
+        private DXLabel AddLabel(int x, int y, string text, Color colour)
+        {
+            return new DXLabel { Parent = this, Location = new Point(x, y), Text = text, ForeColour = colour };
         }
     }
 }
