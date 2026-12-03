@@ -471,6 +471,17 @@ namespace Library.Network.ServerPackets
     {
         public ClientUserMagic Magic { get; set; }
     }
+    public sealed class TaoistSoulQuote : Packet
+    {
+        public int ItemIndex { get; set; }
+        public string Token { get; set; }
+        public string Error { get; set; }
+    }
+    public sealed class TaoistSoulResult : Packet
+    {
+        public bool Success { get; set; }
+    }
+
     public sealed class TaoistPetStatus : Packet
     {
         public PetMode Mode { get; set; }
