@@ -1,0 +1,65 @@
+using Client.Controls;
+using Client.Envir;
+using Library;
+using System;
+using System.Drawing;
+using C = Library.Network.ClientPackets;
+using S = Library.Network.ServerPackets;
+
+namespace Client.Scenes.Views
+{
+    public sealed class TaoistPetDialog : DXWindow
+    {
+        public override WindowType Type => WindowType.None;
+        public override bool CustomSize => false;
+        public override bool AutomaticVisibility => false;
+
+        private readonly DXLabel status, experience, awakening;
+        private readonly DXLabel[] slots = new DXLabel[6];
+        private static readonly string[] SlotNames = { "Weapon", "Armor", "Soul", "Skill I", "Skill II", "Skill III" };
+        private static readonly string[] TierNames = { "None", "Bone Guardian", "Soul Knight", "Infernal Guardian", "Abyssal Overlord" };
+
+        public TaoistPetDialog()
+        {
+            Size = new Size(360, 290);
+            Movable = true;
+            Sort = true;
+            HasFooter = false;
+            DropShadow = true;
+            TitleLabel.Text = "Companion Evolution";
+            status = MakeLabel(16, 40, "Waiting for server...");
+            experience = MakeLabel(16, 64, "");
+            awakening = MakeLabel(16, 88, "");
+            for (int i = 0; i < slots.Length; i++)
+                slots[i] = MakeLabel(16, 116 + i * 22, SlotNames[i] + ": --");
+            var refresh = new DXLabel { Parent = this, Location = new Point(16, 254), Text = "Refresh status", ForeColour = Color.Gold, IsControl = true };
+            refresh.MouseClick += (o, e) => RequestStatus();
+        }
+
+        private DXLabel MakeLabel(int x, int y, string text) => new DXLabel
+        {
+            Parent = this, Location = new Point(x, y), Text = text, ForeColour = Color.White, IsControl = false
+        };
+
+        public void RequestStatus()
+        {
+            if (GameScene.Game == null || GameScene.Game.Observer || CEnvir.Connection == null) return;
+            CEnvir.Enqueue(new C.TaoistPetStatusRequest());
+        }
+
+        public void ApplyStatus(S.TaoistPetStatus p)
+        {
+            string tier = p.Tier >= 0 && p.Tier < TierNames.Length ? TierNames[p.Tier] : "Unknown";
+            status.Text = p.Available ? $"{tier} - Lv. {p.Level} ({(p.Active ? "Active" : "Inactive")})" : "Companion unavailable";
+            experience.Text = !p.Available ? "" : p.Level >= 100 ? "EXP: MAX" : $"EXP: {p.Experience:N0} / {p.RequiredExperience:N0}";
+            awakening.Text = p.Available ? (p.Awakened ? "Awakening: Active" : "Awakening: Locked / disabled") : "";
+            for (int i = 0; i < slots.Length; i++)
+            {
+                int required = p.RequiredLevels != null && i < p.RequiredLevels.Count ? p.RequiredLevels[i] : int.MaxValue;
+                int index = p.EquipmentIndices != null && i < p.EquipmentIndices.Count ? p.EquipmentIndices[i] : 0;
+                slots[i].Text = SlotNames[i] + ": " + (!p.Available ? "--" : p.Level < required ? $"Locked (Lv. {required})" : index == 0 ? "Empty" : $"Item #{index}");
+                slots[i].ForeColour = p.Available && p.Level >= required ? Color.Gold : Color.Gray;
+            }
+        }
+    }
+}
