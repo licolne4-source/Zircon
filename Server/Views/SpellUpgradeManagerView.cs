@@ -37,6 +37,14 @@ namespace Server.Views
                 var property = typeof(Config).GetProperty("SpellUpgrade" + key);
                 int row = grid.Rows.Add(key, property.GetValue(null));
                 grid.Rows[row].Tag = property;
+                if (key == "NPCPageIndex")
+                {
+                    var choices = SMain.Session.GetCollection<NPCPage>().Binding.OrderBy(x => x.Description).Select(x => new ItemChoice(x.Index, $"{x.Description} (#{x.Index})")).ToList();
+                    choices.Insert(0, new ItemChoice(0, "Not configured"));
+                    int current = (int)property.GetValue(null);
+                    if (!choices.Any(x => x.Index == current)) choices.Add(new ItemChoice(current, $"Missing NPC page (#{current})"));
+                    grid.Rows[row].Cells[1] = new DataGridViewComboBoxCell { DataSource = choices, DisplayMember = nameof(ItemChoice.Name), ValueMember = nameof(ItemChoice.Index), Value = current };
+                }
                 if (key == "ArcaneCrystalIndex" || key == "MysticEssenceIndex" || key == "AncientScrollIndex")
                 {
                     var choices = SMain.Session.GetCollection<ItemInfo>().Binding.OrderBy(x => x.ItemName).Select(x => new ItemChoice(x.Index, $"{x.ItemName} (#{x.Index})")).ToList();
@@ -87,6 +95,8 @@ namespace Server.Views
                     (numbers["MysticEssenceIndex"] == 0 && (numbers["MysticEssence45"] > 0 || numbers["MysticEssence56"] > 0)) ||
                     (numbers["AncientScrollIndex"] == 0 && numbers["AncientScroll56"] > 0)))
                     throw new InvalidOperationException("Configure the NPC page and all required material indices before enabling.");
+                if (numbers["NPCPageIndex"] != 0 && !SMain.Session.GetCollection<NPCPage>().Binding.Any(x => x.Index == numbers["NPCPageIndex"]))
+                    throw new InvalidOperationException("Unknown NPC page.");
                 var validItems = SMain.Session.GetCollection<ItemInfo>().Binding.Select(x => x.Index).ToHashSet();
                 foreach (string key in new[] { "ArcaneCrystalIndex", "MysticEssenceIndex", "AncientScrollIndex" })
                     if (numbers[key] != 0 && !validItems.Contains((int)numbers[key]))
