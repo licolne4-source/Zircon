@@ -21,7 +21,7 @@ namespace Client.Scenes.Views
         private DXButton upgradeButton;
         private bool hasResources;
 
-        public SpellUpgradeDialog(S.SpellUpgradeQuote quote, string spellName, int protection, List<string> materials)
+        public SpellUpgradeDialog(S.SpellUpgradeQuote quote, string spellName, int protection, List<string> materials, int spellIcon, List<int> materialIcons)
         {
             var scene = GameScene.Game;
             expires = CEnvir.Now.AddSeconds(30);
@@ -30,7 +30,7 @@ namespace Client.Scenes.Views
             if (hasResources)
                 for (int i = 0; i < quote.MaterialCounts.Count; i++)
                     if (quote.AvailableMaterials[i] < quote.MaterialCounts[i]) hasResources = false;
-            Size = new Size(440, 396 + materials.Count * 24);
+            Size = new Size(440, 396 + materials.Count * 40);
             Movable = true;
             Sort = true;
             HasFooter = false;
@@ -38,8 +38,9 @@ namespace Client.Scenes.Views
             TitleLabel.Text = "Spell Upgrade Master";
             CloseButton.MouseClick += (_, _) => Dispose();
 
-            AddLabel(16, 40, spellName, Color.Gold);
-            AddLabel(16, 66, $"Level {3 + quote.UpgradeLevel}  ->  Level {4 + quote.UpgradeLevel}", Color.LimeGreen);
+            AddIcon(16, 40, LibraryFile.MagicIcon, spellIcon);
+            AddLabel(66, 40, spellName, Color.Gold);
+            AddLabel(66, 66, $"Level {3 + quote.UpgradeLevel}  ->  Level {4 + quote.UpgradeLevel}", Color.LimeGreen);
             AddLabel(16, 94, $"Success chance: {quote.Chance}%", quote.Chance >= 60 ? Color.LimeGreen : Color.Orange);
             AddBar(16, 115, 400, quote.Chance);
             int interval = quote.ProtectionFailuresPerBonus;
@@ -54,8 +55,9 @@ namespace Client.Scenes.Views
             for (int i = 0; i < materials.Count; i++)
             {
                 bool enough = quote.AvailableMaterials != null && i < quote.AvailableMaterials.Count && i < quote.MaterialCounts.Count && quote.AvailableMaterials[i] >= quote.MaterialCounts[i];
-                AddLabel(16, y, materials[i], enough ? Color.LimeGreen : Color.OrangeRed);
-                y += 24;
+                if (i < materialIcons.Count) AddIcon(16, y, LibraryFile.StoreItem, materialIcons[i]);
+                AddLabel(66, y + 8, materials[i], enough ? Color.LimeGreen : Color.OrangeRed);
+                y += 40;
             }
             AddLabel(16, y + 8, "Gold and materials are consumed even on failure.", Color.White);
             AddLabel(16, y + 30, "Spell level never decreases.", Color.White);
@@ -107,6 +109,12 @@ namespace Client.Scenes.Views
             int fill = width * Math.Clamp(chance, 0, 100) / 100;
             if (fill > 0)
                 new DXControl { Parent = background, Location = Point.Empty, Size = new Size(fill, 8), BackColour = chance >= 60 ? Color.ForestGreen : Color.DarkOrange, DrawTexture = true, IsControl = false };
+        }
+
+        private void AddIcon(int x, int y, LibraryFile library, int index)
+        {
+            if (index < 0) return;
+            new DXImageControl { Parent = this, LibraryFile = library, Index = index, Location = new Point(x, y), IsControl = false };
         }
 
         private DXLabel AddLabel(int x, int y, string text, Color colour)
