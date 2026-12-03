@@ -325,7 +325,7 @@ namespace Server.Models
             ProcessRegen();
 
             ProcessExperience();
-            ProcessTaoistEvolutionPet();
+            // Native summon spells own pet creation; automatic evolution summons are retired.
 
             HashSet<MonsterObject> clearList = new HashSet<MonsterObject>();
 
