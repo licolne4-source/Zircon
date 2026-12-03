@@ -356,6 +356,46 @@ namespace Server.Models
 
             AutoPathService.Instance.Process(this);
         }
+        private string taoistSoulToken;
+        private DateTime taoistSoulExpiry, taoistSoulNextQuote;
+        private int taoistSoulSlot, taoistSoulIndex;
+        private UserItem taoistSoulItem;
+
+        public void QuoteTaoistSoul(int slot, int index)
+        {
+            if (SEnvir.Now < taoistSoulNextQuote) return;
+            taoistSoulNextQuote = SEnvir.Now.AddSeconds(1);
+            taoistSoulToken = null;
+            taoistSoulItem = null;
+            var item = slot >= 0 && slot < Inventory.Length ? Inventory[slot] : null;
+            if (Dead || Node == null || TradePartner != null || item?.Info == null ||
+                item.Info.Index != index || item.Count <= 0 || item.Flags != 0 ||
+                !TaoistPetEquipmentRules.CanInstall(Character, TaoistPetSlot.Soul, index))
+            {
+                Enqueue(new S.TaoistSoulQuote { ObserverPacket = false, Error = "Invalid soul stone or occupied slot." });
+                return;
+            }
+            taoistSoulSlot = slot;
+            taoistSoulIndex = index;
+            taoistSoulItem = item;
+            taoistSoulExpiry = SEnvir.Now.AddSeconds(30);
+            taoistSoulToken = Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(32));
+            Enqueue(new S.TaoistSoulQuote { ObserverPacket = false, ItemIndex = index, Token = taoistSoulToken });
+        }
+
+        public void ConfirmTaoistSoul(string token)
+        {
+            if (string.IsNullOrEmpty(taoistSoulToken) || token != taoistSoulToken) return;
+            taoistSoulToken = null;
+            var item = taoistSoulItem;
+            taoistSoulItem = null;
+            bool success = SEnvir.Now < taoistSoulExpiry && taoistSoulSlot >= 0 &&
+                taoistSoulSlot < Inventory.Length && Inventory[taoistSoulSlot] == item &&
+                item != null && item.Flags == 0 && TryInstallTaoistSoul(taoistSoulSlot, taoistSoulIndex);
+            Enqueue(new S.TaoistSoulResult { ObserverPacket = false, Success = success });
+            SendTaoistPetStatus();
+        }
+
         // Server-only installation entry point. No client packet is exposed yet.
         public bool TryInstallTaoistSoul(int inventorySlot, int expectedItemIndex)
         {
