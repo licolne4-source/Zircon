@@ -908,6 +908,40 @@ namespace Server.Models
                     Math.Min(100, Talent(TaoistPetTalent.SoulMastery, Config.TaoistPetSoulMasteryLifeStealPercent)));
             }
 
+            if (PetOwner != null && NativePetFamily != NativePetKind.None &&
+                NativePetProgression.Enabled(PetOwner.Character))
+            {
+                var character = PetOwner.Character;
+                int Talent(TaoistPetTalent talent, int perRank) => NativePetTalents.Bonus(character, NativePetFamily, talent, perRank);
+                int Increase(int value, int percent) => (int)Math.Clamp((long)value + (long)value * percent / 100, 0L, int.MaxValue);
+                int Add(int value, int bonus) => (int)Math.Clamp((long)value + bonus, 0L, int.MaxValue);
+                int level = NativePetProgression.Level(character, NativePetFamily) - 1;
+                Stats[Stat.Health] = Increase(Stats[Stat.Health], level * Math.Clamp(Config.TaoistPetLevelHealthBonusPercent, 0, 9));
+                Stats[Stat.MinDC] = Increase(Stats[Stat.MinDC], level * Math.Clamp(Config.TaoistPetLevelDamageBonusPercent, 0, 9));
+                Stats[Stat.MaxDC] = Increase(Stats[Stat.MaxDC], level * Math.Clamp(Config.TaoistPetLevelDamageBonusPercent, 0, 9));
+                if (Config.TaoistPetSoulLinkEnabled)
+                {
+                    int link = Talent(TaoistPetTalent.SoulMastery, Config.TaoistPetSoulMasteryLinkPercent);
+                    int Inherit(int value, int percent) => (int)Math.Clamp((long)Math.Max(0, value) *
+                        Math.Min(1000L, (long)Math.Clamp(percent, 0, 1000) * (100 + link) / 100) / 100, 0L, int.MaxValue);
+                    Stats[Stat.Health] = Add(Stats[Stat.Health], Inherit(PetOwner.Stats[Stat.Health], Config.TaoistPetSoulLinkHPPercent));
+                    Stats[Stat.MinDC] = Add(Stats[Stat.MinDC], Inherit(PetOwner.Stats[Stat.MinSC], Config.TaoistPetSoulLinkSCPercent));
+                    Stats[Stat.MaxDC] = Add(Stats[Stat.MaxDC], Inherit(PetOwner.Stats[Stat.MaxSC], Config.TaoistPetSoulLinkSCPercent));
+                }
+                int dc = Talent(TaoistPetTalent.Destruction, Config.TaoistPetDestructionDamagePercent);
+                int hp = Talent(TaoistPetTalent.Protection, Config.TaoistPetProtectionHealthPercent);
+                int defence = Talent(TaoistPetTalent.Protection, Config.TaoistPetProtectionDefencePercent);
+                Stats[Stat.MinDC] = Increase(Stats[Stat.MinDC], dc);
+                Stats[Stat.MaxDC] = Increase(Stats[Stat.MaxDC], dc);
+                Stats[Stat.Health] = Increase(Stats[Stat.Health], hp);
+                Stats[Stat.MinAC] = Increase(Stats[Stat.MinAC], defence);
+                Stats[Stat.MaxAC] = Increase(Stats[Stat.MaxAC], defence);
+                Stats[Stat.MinMR] = Increase(Stats[Stat.MinMR], defence);
+                Stats[Stat.MaxMR] = Increase(Stats[Stat.MaxMR], defence);
+                Stats[Stat.LifeSteal] = Add(Stats[Stat.LifeSteal], Math.Min(100,
+                    Talent(TaoistPetTalent.SoulMastery, Config.TaoistPetSoulMasteryLifeStealPercent)));
+            }
+
             Stats[Stat.Health] = Math.Max(1, Stats[Stat.Health]);
             Stats[Stat.Mana] = Math.Max(1, Stats[Stat.Mana]);
 
