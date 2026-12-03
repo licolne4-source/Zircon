@@ -1988,7 +1988,7 @@ namespace Client.Envir
             GameScene.Game.MagicBox?.RefreshMagic(magic.Info);
             if (spellUpgradeResultDialog != null && !spellUpgradeResultDialog.IsDisposed)
                 spellUpgradeResultDialog.Dispose();
-            spellUpgradeResultDialog = new SpellUpgradeResultDialog(magic.Info.Name, magic.Info.Icon, p.Success, previousLevel, magic.DisplayLevel, p.Protection)
+            spellUpgradeResultDialog = new SpellUpgradeResultDialog(magic.Info.Name, magic.Info.Icon, p.Success, previousLevel, magic.DisplayLevel, p.Protection, p.MagicIndex)
             {
                 Parent = GameScene.Game, Visible = true, Location = new Point(70, 110)
             };
