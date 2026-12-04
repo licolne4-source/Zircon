@@ -2363,7 +2363,7 @@ namespace Server.Models
             Stats[Stat.MinSC] += (Stats[Stat.MinSC] * Stats[Stat.SCPercent]) / 100;
             Stats[Stat.MaxSC] += (Stats[Stat.MaxSC] * Stats[Stat.SCPercent]) / 100;
 
-            Stats[Stat.Health] = Math.Max(10, Stats[Stat.Health]);
+            Stats[Stat.Health] = (int)Math.Clamp((long)Stats[Stat.Health] + RelicRules.BonusHP(RelicService.Active(Character), Character), 10L, int.MaxValue);
             Stats[Stat.Mana] = Math.Max(10, Stats[Stat.Mana]);
 
             if (Buffs.Any(x => x.Type == BuffType.MagicWeakness))
@@ -15406,6 +15406,7 @@ namespace Server.Models
                 return;
             }
 
+            power = RelicRules.ScaleDamage(Character, power, ob is PlayerObject || (ob is MonsterObject relicTarget && relicTarget.PetOwner != null));
             int damage = 0;
 
             if (types.Contains(MagicType.BladeStorm) && GetMagic(MagicType.BladeStorm, out BladeStorm _))
@@ -15604,6 +15605,7 @@ namespace Server.Models
                 return 0;
             }
 
+            power = RelicRules.ScaleDamage(Character, power, ob is PlayerObject || (ob is MonsterObject relicTarget && relicTarget.PetOwner != null));
             int damage = ob.Attacked(this, power, element, false, false, true, canStruck);
 
             if (damage <= 0) return damage;
