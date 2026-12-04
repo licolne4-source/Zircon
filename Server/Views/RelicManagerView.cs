@@ -21,6 +21,10 @@ namespace Server.Views
         private readonly NumericUpDown hp = Number(0, 10000, 15);
         private readonly NumericUpDown pve = Number(0, 3000, 30);
         private readonly NumericUpDown pvp = Number(0, 500, 6);
+        private readonly NumericUpDown rate = Number(0, 10000, 100);
+        private readonly NumericUpDown talentPve = Number(0, 3000, 50);
+        private readonly NumericUpDown talentPvp = Number(0, 500, 10);
+        private readonly NumericUpDown talentHp = Number(0, 10000, 50);
         private readonly Label preview = new Label { AutoSize = true };
         private readonly Button save = new Button { Text = "Apply and Save", AutoSize = true };
         private readonly Button add = new Button { Text = "New Relic", AutoSize = true };
@@ -54,13 +58,17 @@ namespace Server.Views
             Row("Minimum character level", minLevel); Row("Icon index", icon);
             Row("EXP per monster", kill); Row("EXP per boss", boss); Row("HP per relic level", hp);
             Row("PvE damage / level (0.01%)", pve); Row("PvP damage / level (0.01%)", pvp);
-            Row("Level 50 preview (base)", preview);
+            Row("EXP rate (%)", rate);
+            Row("Destruction PvE / rank (0.01%)", talentPve);
+            Row("Destruction PvP / rank (0.01%)", talentPvp);
+            Row("Protection HP / rank", talentHp);
+            Row("Level 50 preview (5+5 ranks)", preview);
             Row("Create", add); Row("Presets", defaults); Row("Save", save); Row("Status", status);
             list.SelectedIndexChanged += (_, _) => LoadSelection();
             add.Click += (_, _) => { if (!Offline) return; list.ClearSelected(); LoadSelection(); };
             save.Click += (_, _) => SaveSelected();
             defaults.Click += (_, _) => AddPresets();
-            foreach (var n in new[] { hp, pve, pvp }) n.ValueChanged += (_, _) => UpdatePreview();
+            foreach (var n in new[] { hp, pve, pvp, talentHp, talentPve, talentPvp }) n.ValueChanged += (_, _) => UpdatePreview();
             timer.Tick += (_, _) => UpdateStatus();
             timer.Start();
             Disposed += (_, _) => timer.Dispose();
@@ -106,12 +114,16 @@ namespace Server.Views
             Put(hp, selected?.HpPerLevel ?? 15);
             Put(pve, selected?.PvEDamageBasisPointsPerLevel ?? 30);
             Put(pvp, selected?.PvPDamageBasisPointsPerLevel ?? 6);
+            Put(rate, selected?.ExperienceRatePercent ?? 100);
+            Put(talentPve, selected?.DestructionPvEBasisPoints ?? 50);
+            Put(talentPvp, selected?.DestructionPvPBasisPoints ?? 10);
+            Put(talentHp, selected?.ProtectionHpPerRank ?? 50);
             UpdatePreview();
         }
 
         private void UpdatePreview()
         {
-            preview.Text = $"HP +{Math.Min(10000m, hp.Value * 50):N0} | PvE +{Math.Min(30m, pve.Value / 2):0.##}% | PvP +{Math.Min(5m, pvp.Value / 2):0.##}%";
+            preview.Text = $"HP +{Math.Min(10000m, hp.Value * 50 + talentHp.Value * 5):N0} | PvE +{Math.Min(30m, pve.Value / 2 + talentPve.Value / 20):0.##}% | PvP +{Math.Min(5m, pvp.Value / 2 + talentPvp.Value / 20):0.##}%";
         }
 
         private void SaveSelected()
@@ -136,6 +148,10 @@ namespace Server.Views
             relic.ExperiencePerKill = (int)kill.Value; relic.ExperiencePerBoss = (int)boss.Value;
             relic.HpPerLevel = (int)hp.Value; relic.PvEDamageBasisPointsPerLevel = (int)pve.Value;
             relic.PvPDamageBasisPointsPerLevel = (int)pvp.Value;
+            relic.ExperienceRatePercent = (int)rate.Value;
+            relic.DestructionPvEBasisPoints = (int)talentPve.Value;
+            relic.DestructionPvPBasisPoints = (int)talentPvp.Value;
+            relic.ProtectionHpPerRank = (int)talentHp.Value;
             SMain.Session.Save(true);
             Reload(relic);
             MessageBox.Show("Relic settings saved. They will be loaded when the server starts.");
