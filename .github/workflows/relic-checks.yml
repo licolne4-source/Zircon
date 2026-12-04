@@ -16,3 +16,4 @@ jobs:
         with:
           dotnet-version: '10.0.x'
       - run: dotnet run --project Tests/RelicChecks/RelicChecks.csproj --configuration Release
+      - run: dotnet build ServerLibrary/ServerLibrary.csproj --configuration Release
