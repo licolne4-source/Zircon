@@ -678,6 +678,9 @@ namespace Server.DBModels
         [Association("Magics", true)]
         public DBBindingList<UserMagic> Magics { get; set; }
 
+        [Association("Relics", true)]
+        public DBBindingList<UserRelic> Relics { get; set; }
+
         [Association("Buffs", true)]
         public DBBindingList<BuffInfo> Buffs { get; set; }
 
