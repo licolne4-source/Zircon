@@ -187,6 +187,46 @@ namespace Library.SystemModels
         }
         private int _ProtectionHpPerRank = 50;
 
+        public int MonsterUnlockBasisPoints
+        {
+            get => _MonsterUnlockBasisPoints;
+            set
+            {
+                if (_MonsterUnlockBasisPoints == value) return;
+                var oldValue = _MonsterUnlockBasisPoints;
+                _MonsterUnlockBasisPoints = value;
+                OnChanged(oldValue, value, "MonsterUnlockBasisPoints");
+            }
+        }
+        private int _MonsterUnlockBasisPoints = 0;
+
+        public int BossUnlockBasisPoints
+        {
+            get => _BossUnlockBasisPoints;
+            set
+            {
+                if (_BossUnlockBasisPoints == value) return;
+                var oldValue = _BossUnlockBasisPoints;
+                _BossUnlockBasisPoints = value;
+                OnChanged(oldValue, value, "BossUnlockBasisPoints");
+            }
+        }
+        private int _BossUnlockBasisPoints = 0;
+
+        public int MasteryBossBasisPointsPerRank
+        {
+            get => _MasteryBossBasisPointsPerRank;
+            set
+            {
+                if (_MasteryBossBasisPointsPerRank == value) return;
+                var oldValue = _MasteryBossBasisPointsPerRank;
+                _MasteryBossBasisPointsPerRank = value;
+                OnChanged(oldValue, value, "MasteryBossBasisPointsPerRank");
+            }
+        }
+        private int _MasteryBossBasisPointsPerRank = 50;
+
+
 
     }
 }
