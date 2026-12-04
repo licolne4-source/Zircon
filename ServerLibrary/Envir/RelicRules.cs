@@ -1,0 +1,48 @@
+using System;
+using Server.DBModels;
+
+namespace Server.Envir
+{
+    public static class RelicRules
+    {
+        public static bool IsEligible(UserRelic relic, CharacterInfo character) =>
+            relic != null && character != null && relic.Character == character &&
+            relic.Info != null && relic.Info.Enabled &&
+            relic.Info.Class == character.Class &&
+            character.Level >= Math.Max(1, relic.Info.MinimumCharacterLevel) &&
+            relic.Level >= 1 && relic.Level <= Library.RelicProgression.MaxLevel &&
+            relic.Experience >= 0 &&
+            (relic.Level == Library.RelicProgression.MaxLevel
+                ? relic.Experience == 0
+                : relic.Experience < Library.RelicProgression.RequiredExperience(relic.Level));
+
+        public static bool TryAwardKill(UserRelic relic, CharacterInfo character, bool boss)
+        {
+            if (!IsEligible(relic, character) || !relic.Active ||
+                relic.Level >= Library.RelicProgression.MaxLevel) return false;
+
+            int reward = Math.Clamp(boss ? relic.Info.ExperiencePerBoss :
+                relic.Info.ExperiencePerKill, 0, 1000000);
+            if (reward == 0) return false;
+
+            var result = Library.RelicProgression.Advance(relic.Level, relic.Experience, reward);
+            relic.Level = result.Level;
+            relic.Experience = result.Experience;
+            return true;
+        }
+
+        public static int DamageBasisPoints(UserRelic relic, CharacterInfo character, bool pvp)
+        {
+            if (!IsEligible(relic, character) || !relic.Active) return 0;
+            int rate = pvp ? relic.Info.PvPDamageBasisPointsPerLevel :
+                relic.Info.PvEDamageBasisPointsPerLevel;
+            return (int)Math.Clamp((long)Math.Max(0, rate) * relic.Level, 0L, pvp ? 500L : 3000L);
+        }
+
+        public static int BonusHP(UserRelic relic, CharacterInfo character)
+        {
+            if (!IsEligible(relic, character) || !relic.Active) return 0;
+            return (int)Math.Clamp((long)Math.Max(0, relic.Info.HpPerLevel) * relic.Level, 0L, 10000L);
+        }
+    }
+}
