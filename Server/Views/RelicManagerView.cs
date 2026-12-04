@@ -30,6 +30,10 @@ namespace Server.Views
         private readonly NumericUpDown masteryBoss = Number(0, 3000, 50);
         private readonly ComboBox[] evolutionItems = new ComboBox[5];
         private readonly NumericUpDown[] evolutionCounts = new NumericUpDown[5];
+        private readonly NumericUpDown evolutionHp = Number(0, 10000, 100);
+        private readonly NumericUpDown evolutionPve = Number(0, 3000, 50);
+        private readonly NumericUpDown ability = Number(0, 600, 50);
+        private readonly NumericUpDown abilityStage = Number(0, 5, 1);
         private readonly Label preview = new Label { AutoSize = true };
         private readonly Button save = new Button { Text = "Apply and Save", AutoSize = true };
         private readonly Button add = new Button { Text = "New Relic", AutoSize = true };
@@ -82,13 +86,17 @@ namespace Server.Views
                 Row($"{(RelicStage)(i + 1)} material", evolutionItems[i]);
                 Row("Required quantity", evolutionCounts[i]);
             }
-            Row("Level 50 preview (5+5 ranks)", preview);
+            Row("Evolution HP / stage", evolutionHp);
+            Row("Evolution PvE / stage (0.01%)", evolutionPve);
+            Row("Class ability / rank (0.01%)", ability);
+            Row("Class ability minimum stage (0-5)", abilityStage);
+            Row("Divine preview (5+5 ranks)", preview);
             Row("Create", add); Row("Presets", defaults); Row("Save", save); Row("Status", status);
             list.SelectedIndexChanged += (_, _) => LoadSelection();
             add.Click += (_, _) => { if (!Offline) return; list.ClearSelected(); LoadSelection(); };
             save.Click += (_, _) => SaveSelected();
             defaults.Click += (_, _) => AddPresets();
-            foreach (var n in new[] { hp, pve, pvp, talentHp, talentPve, talentPvp }) n.ValueChanged += (_, _) => UpdatePreview();
+            foreach (var n in new[] { hp, pve, pvp, talentHp, talentPve, talentPvp, evolutionHp, evolutionPve }) n.ValueChanged += (_, _) => UpdatePreview();
             timer.Tick += (_, _) => UpdateStatus();
             timer.Start();
             Disposed += (_, _) => timer.Dispose();
@@ -141,6 +149,10 @@ namespace Server.Views
             Put(monsterUnlock, selected?.MonsterUnlockBasisPoints ?? 0);
             Put(bossUnlock, selected?.BossUnlockBasisPoints ?? 0);
             Put(masteryBoss, selected?.MasteryBossBasisPointsPerRank ?? 50);
+            Put(evolutionHp, selected?.EvolutionHpPerStage ?? 100);
+            Put(evolutionPve, selected?.EvolutionPvEBasisPointsPerStage ?? 50);
+            Put(ability, selected?.ClassAbilityBasisPointsPerRank ?? 50);
+            Put(abilityStage, selected?.ClassAbilityMinimumStage ?? 1);
             for (int i = 0; i < 5; i++)
             {
                 evolutionItems[i].SelectedItem = (object)selected?.GetEvolutionItem(i + 1) ?? "(None)";
@@ -152,7 +164,7 @@ namespace Server.Views
 
         private void UpdatePreview()
         {
-            preview.Text = $"HP +{Math.Min(10000m, hp.Value * 50 + talentHp.Value * 5):N0} | PvE +{Math.Min(30m, pve.Value / 2 + talentPve.Value / 20):0.##}% | PvP +{Math.Min(5m, pvp.Value / 2 + talentPvp.Value / 20):0.##}%";
+            preview.Text = $"HP +{Math.Min(10000m, hp.Value * 50 + talentHp.Value * 5 + evolutionHp.Value * 5):N0} | PvE +{Math.Min(30m, pve.Value / 2 + talentPve.Value / 20 + evolutionPve.Value / 20):0.##}% | PvP +{Math.Min(5m, pvp.Value / 2 + talentPvp.Value / 20):0.##}%";
         }
 
         private void SaveSelected()
@@ -190,6 +202,10 @@ namespace Server.Views
             relic.MonsterUnlockBasisPoints = (int)monsterUnlock.Value;
             relic.BossUnlockBasisPoints = (int)bossUnlock.Value;
             relic.MasteryBossBasisPointsPerRank = (int)masteryBoss.Value;
+            relic.EvolutionHpPerStage = (int)evolutionHp.Value;
+            relic.EvolutionPvEBasisPointsPerStage = (int)evolutionPve.Value;
+            relic.ClassAbilityBasisPointsPerRank = (int)ability.Value;
+            relic.ClassAbilityMinimumStage = (int)abilityStage.Value;
             relic.EvolutionItem1 = evolutionItems[0].SelectedItem as ItemInfo;
             relic.EvolutionCount1 = (int)evolutionCounts[0].Value;
             relic.EvolutionItem2 = evolutionItems[1].SelectedItem as ItemInfo;
