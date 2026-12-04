@@ -1894,6 +1894,8 @@ namespace Server.Models
                 return 0;
             }
 
+            if (PetOwner != null && ob is MonsterObject relicTarget && relicTarget.PetOwner == null)
+                damage = RelicRules.ScalePetDamage(PetOwner.Character, damage);
             damage = ob.Attacked(this, damage, element, true, IgnoreShield);
 
             if (damage <= 0) return damage;
