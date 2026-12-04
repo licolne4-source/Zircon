@@ -2798,7 +2798,7 @@ namespace Server.Models
                     EXPOwner.GainExperience(exp, PlayerTagged, Level);
 
                     EXPOwner.LogMilestone(MilestoneType.MonsterKill, 1, monster: MonsterInfo);
-                    if (CanDropRewards && exp > 0) RelicService.TryAwardKill(EXPOwner.Character, MonsterInfo.IsBoss);
+                    if (CanDropRewards && exp > 0) RelicService.ProcessKill(EXPOwner, MonsterInfo.IsBoss);
 
                     if (GrowthLevel > 0)
                         EXPOwner.GainDisciplineExperience(GrowthLevel);
@@ -2819,7 +2819,7 @@ namespace Server.Models
                     player.GainExperience(expfinal, PlayerTagged, Level);
 
                     player.LogMilestone(MilestoneType.MonsterKill, 1, monster: MonsterInfo);
-                    if (CanDropRewards && expfinal > 0) RelicService.TryAwardKill(player.Character, MonsterInfo.IsBoss);
+                    if (CanDropRewards && expfinal > 0) RelicService.ProcessKill(player, MonsterInfo.IsBoss);
 
                     if (GrowthLevel > 0)
                         player.GainDisciplineExperience(GrowthLevel);
