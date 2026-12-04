@@ -1,4 +1,5 @@
 using System;
+using Library;
 using Server.DBModels;
 
 namespace Server.Envir
@@ -11,6 +12,7 @@ namespace Server.Envir
             relic.Info.Class == character.Class &&
             character.Level >= Math.Max(1, relic.Info.MinimumCharacterLevel) &&
             relic.Level >= 1 && relic.Level <= Library.RelicProgression.MaxLevel &&
+            relic.EvolutionStage >= 0 && relic.EvolutionStage <= Math.Min(5, relic.Level / 10) &&
             relic.Experience >= 0 &&
             (relic.Level == Library.RelicProgression.MaxLevel
                 ? relic.Experience == 0
@@ -37,7 +39,7 @@ namespace Server.Envir
             if (!IsEligible(relic, character) || !relic.Active) return 0;
             int rate = pvp ? relic.Info.PvPDamageBasisPointsPerLevel :
                 relic.Info.PvEDamageBasisPointsPerLevel;
-            return (int)Math.Clamp((long)Math.Max(0, rate) * relic.Level + ValidRank(relic, relic.OffenseRank) * (long)Math.Clamp(pvp ? relic.Info.DestructionPvPBasisPoints : relic.Info.DestructionPvEBasisPoints, 0, pvp ? 500 : 3000), 0L, pvp ? 500L : 3000L);
+            return (int)Math.Clamp((long)Math.Max(0, rate) * relic.Level + ValidRank(relic, relic.OffenseRank) * (long)Math.Clamp(pvp ? relic.Info.DestructionPvPBasisPoints : relic.Info.DestructionPvEBasisPoints, 0, pvp ? 500 : 3000) + (pvp ? 0L : (long)relic.EvolutionStage * Math.Clamp(relic.Info.EvolutionPvEBasisPointsPerStage, 0, 3000)), 0L, pvp ? 500L : 3000L);
         }
 
         private static int ValidRank(UserRelic relic, int rank)
@@ -50,7 +52,7 @@ namespace Server.Envir
             return rank;
         }
 
-        public static int ScaleDamage(CharacterInfo character, int power, bool pvp, bool boss = false)
+        public static int ScaleDamage(CharacterInfo character, int power, bool pvp, bool boss = false, bool magic = false, bool wounded = false)
         {
             if (power <= 0) return power;
             var relic = RelicService.Active(character);
@@ -58,13 +60,29 @@ namespace Server.Envir
             if (!pvp && boss && relic != null)
                 bonus = Math.Min(3000, bonus + ValidRank(relic, relic.MasteryRank) *
                     Math.Clamp(relic.Info.MasteryBossBasisPointsPerRank, 0, 3000));
+            if (!pvp && relic != null &&
+                ((character.Class == MirClass.Warrior && !magic) ||
+                 (character.Class == MirClass.Wizard && magic) ||
+                 (character.Class == MirClass.Assassin && wounded)))
+                bonus = Math.Min(3000, bonus + ClassAbility(relic));
             return (int)Math.Min(int.MaxValue, power + (long)power * bonus / 10000);
+        }
+
+        private static int ClassAbility(UserRelic relic) =>
+            relic.EvolutionStage >= Math.Clamp(relic.Info.ClassAbilityMinimumStage, 0, 5)
+                ? ValidRank(relic, relic.MasteryRank) * Math.Clamp(relic.Info.ClassAbilityBasisPointsPerRank, 0, 600) : 0;
+
+        public static int ScalePetDamage(CharacterInfo character, int power)
+        {
+            var relic = RelicService.Active(character);
+            if (power <= 0 || relic == null || character.Class != MirClass.Taoist) return power;
+            return (int)Math.Min(int.MaxValue, power + (long)power * Math.Min(3000, ClassAbility(relic)) / 10000);
         }
 
         public static int BonusHP(UserRelic relic, CharacterInfo character)
         {
             if (!IsEligible(relic, character) || !relic.Active) return 0;
-            return (int)Math.Clamp((long)Math.Max(0, relic.Info.HpPerLevel) * relic.Level + ValidRank(relic, relic.DefenseRank) * (long)Math.Clamp(relic.Info.ProtectionHpPerRank, 0, 10000), 0L, 10000L);
+            return (int)Math.Clamp((long)Math.Max(0, relic.Info.HpPerLevel) * relic.Level + ValidRank(relic, relic.DefenseRank) * (long)Math.Clamp(relic.Info.ProtectionHpPerRank, 0, 10000) + (long)relic.EvolutionStage * Math.Clamp(relic.Info.EvolutionHpPerStage, 0, 10000), 0L, 10000L);
         }
     }
 }
