@@ -23,6 +23,7 @@ namespace Server.Envir
 
             int reward = Math.Clamp(boss ? relic.Info.ExperiencePerBoss :
                 relic.Info.ExperiencePerKill, 0, 1000000);
+            reward = (int)Math.Min(1000000L, (long)reward * Math.Clamp(relic.Info.ExperienceRatePercent, 0, 10000) / 100);
             if (reward == 0) return false;
 
             var result = Library.RelicProgression.Advance(relic.Level, relic.Experience, reward);
@@ -36,7 +37,7 @@ namespace Server.Envir
             if (!IsEligible(relic, character) || !relic.Active) return 0;
             int rate = pvp ? relic.Info.PvPDamageBasisPointsPerLevel :
                 relic.Info.PvEDamageBasisPointsPerLevel;
-            return (int)Math.Clamp((long)Math.Max(0, rate) * relic.Level + ValidRank(relic, relic.OffenseRank) * (pvp ? 10L : 50L), 0L, pvp ? 500L : 3000L);
+            return (int)Math.Clamp((long)Math.Max(0, rate) * relic.Level + ValidRank(relic, relic.OffenseRank) * (long)Math.Clamp(pvp ? relic.Info.DestructionPvPBasisPoints : relic.Info.DestructionPvEBasisPoints, 0, pvp ? 500 : 3000), 0L, pvp ? 500L : 3000L);
         }
 
         private static int ValidRank(UserRelic relic, int rank)
@@ -59,7 +60,7 @@ namespace Server.Envir
         public static int BonusHP(UserRelic relic, CharacterInfo character)
         {
             if (!IsEligible(relic, character) || !relic.Active) return 0;
-            return (int)Math.Clamp((long)Math.Max(0, relic.Info.HpPerLevel) * relic.Level + ValidRank(relic, relic.DefenseRank) * 50L, 0L, 10000L);
+            return (int)Math.Clamp((long)Math.Max(0, relic.Info.HpPerLevel) * relic.Level + ValidRank(relic, relic.DefenseRank) * (long)Math.Clamp(relic.Info.ProtectionHpPerRank, 0, 10000), 0L, 10000L);
         }
     }
 }
