@@ -1619,6 +1619,9 @@ namespace Server.Envir
                 Destruction = relics.Select(x => x.OffenseRank).ToList(),
                 Protection = relics.Select(x => x.DefenseRank).ToList(),
                 Mastery = relics.Select(x => x.MasteryRank).ToList(),
+                Evolution = relics.Select(x => x.EvolutionStage).ToList(),
+                EvolutionMaterial = relics.Select(x => x.Info.GetEvolutionItem(x.EvolutionStage + 1)?.ItemName ?? "").ToList(),
+                EvolutionCount = relics.Select(x => x.Info.GetEvolutionCount(x.EvolutionStage + 1)).ToList(),
                 Hp = relics.Select(x => RelicRules.BonusHP(x, character)).ToList(),
                 PvE = relics.Select(x => RelicRules.DamageBasisPoints(x, character, false)).ToList(),
                 PvP = relics.Select(x => RelicRules.DamageBasisPoints(x, character, true)).ToList()
@@ -1636,6 +1639,14 @@ namespace Server.Envir
             var character = Player.Character;
             var relic = character.Relics.FirstOrDefault(x => x.Index == p.Index);
             if (!Player.Dead && RelicService.TryActivate(character, relic)) Player.RefreshStats();
+            SendRelicStatus();
+        }
+
+        public void Process(C.RelicEvolve p)
+        {
+            if (!CanRequestRelic()) return;
+            var relic = Player.Character.Relics.FirstOrDefault(x => x.Index == p.Index);
+            RelicService.TryEvolve(Player, relic, p.ExpectedStage);
             SendRelicStatus();
         }
 
