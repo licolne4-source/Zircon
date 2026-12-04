@@ -36,13 +36,30 @@ namespace Server.Envir
             if (!IsEligible(relic, character) || !relic.Active) return 0;
             int rate = pvp ? relic.Info.PvPDamageBasisPointsPerLevel :
                 relic.Info.PvEDamageBasisPointsPerLevel;
-            return (int)Math.Clamp((long)Math.Max(0, rate) * relic.Level, 0L, pvp ? 500L : 3000L);
+            return (int)Math.Clamp((long)Math.Max(0, rate) * relic.Level + ValidRank(relic, relic.OffenseRank) * (pvp ? 10L : 50L), 0L, pvp ? 500L : 3000L);
+        }
+
+        private static int ValidRank(UserRelic relic, int rank)
+        {
+            if (relic.OffenseRank < 0 || relic.OffenseRank > 5 ||
+                relic.DefenseRank < 0 || relic.DefenseRank > 5 ||
+                relic.MasteryRank < 0 || relic.MasteryRank > 5 ||
+                relic.OffenseRank + relic.DefenseRank + relic.MasteryRank >
+                    Library.RelicProgression.TalentPoints(relic.Level)) return 0;
+            return rank;
+        }
+
+        public static int ScaleDamage(CharacterInfo character, int power, bool pvp)
+        {
+            if (power <= 0) return power;
+            int bonus = DamageBasisPoints(RelicService.Active(character), character, pvp);
+            return (int)Math.Min(int.MaxValue, power + (long)power * bonus / 10000);
         }
 
         public static int BonusHP(UserRelic relic, CharacterInfo character)
         {
             if (!IsEligible(relic, character) || !relic.Active) return 0;
-            return (int)Math.Clamp((long)Math.Max(0, relic.Info.HpPerLevel) * relic.Level, 0L, 10000L);
+            return (int)Math.Clamp((long)Math.Max(0, relic.Info.HpPerLevel) * relic.Level + ValidRank(relic, relic.DefenseRank) * 50L, 0L, 10000L);
         }
     }
 }
