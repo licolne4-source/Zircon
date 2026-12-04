@@ -71,6 +71,23 @@ namespace Server.Envir
             return awarded;
         }
 
+        public static bool TryEvolve(Server.Models.PlayerObject player, UserRelic relic, int expectedStage)
+        {
+            var character = player?.Character;
+            if (player == null || player.Dead || player.TradePartner != null ||
+                !RelicRules.IsEligible(relic, character) || !character.Relics.Contains(relic) ||
+                relic.EvolutionStage != expectedStage || expectedStage < 0 || expectedStage >= 5 ||
+                relic.Level < (expectedStage + 1) * 10) return false;
+            int next = expectedStage + 1;
+            var item = relic.Info.GetEvolutionItem(next);
+            int count = relic.Info.GetEvolutionCount(next);
+            if (count < 0 || count > 1000000 || (count > 0 && item == null)) return false;
+            if (count > 0 && !player.TryConsumeRelicMaterial(item, count)) return false;
+            relic.EvolutionStage = next;
+            player.RefreshStats();
+            return true;
+        }
+
         public static bool TrySpend(CharacterInfo character, UserRelic relic, RelicTalent talent, int expectedSpent)
         {
             if (!RelicRules.IsEligible(relic, character) || character.Relics == null ||
