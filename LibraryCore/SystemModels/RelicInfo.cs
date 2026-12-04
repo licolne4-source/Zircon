@@ -226,6 +226,59 @@ namespace Library.SystemModels
         }
         private int _MasteryBossBasisPointsPerRank = 50;
 
+        public int EvolutionHpPerStage
+        {
+            get => _EvolutionHpPerStage;
+            set
+            {
+                if (_EvolutionHpPerStage == value) return;
+                var oldValue = _EvolutionHpPerStage;
+                _EvolutionHpPerStage = value;
+                OnChanged(oldValue, value, "EvolutionHpPerStage");
+            }
+        }
+        private int _EvolutionHpPerStage = 100;
+
+        public int EvolutionPvEBasisPointsPerStage
+        {
+            get => _EvolutionPvEBasisPointsPerStage;
+            set
+            {
+                if (_EvolutionPvEBasisPointsPerStage == value) return;
+                var oldValue = _EvolutionPvEBasisPointsPerStage;
+                _EvolutionPvEBasisPointsPerStage = value;
+                OnChanged(oldValue, value, "EvolutionPvEBasisPointsPerStage");
+            }
+        }
+        private int _EvolutionPvEBasisPointsPerStage = 50;
+
+        public int ClassAbilityBasisPointsPerRank
+        {
+            get => _ClassAbilityBasisPointsPerRank;
+            set
+            {
+                if (_ClassAbilityBasisPointsPerRank == value) return;
+                var oldValue = _ClassAbilityBasisPointsPerRank;
+                _ClassAbilityBasisPointsPerRank = value;
+                OnChanged(oldValue, value, "ClassAbilityBasisPointsPerRank");
+            }
+        }
+        private int _ClassAbilityBasisPointsPerRank = 50;
+
+        public int ClassAbilityMinimumStage
+        {
+            get => _ClassAbilityMinimumStage;
+            set
+            {
+                if (_ClassAbilityMinimumStage == value) return;
+                var oldValue = _ClassAbilityMinimumStage;
+                _ClassAbilityMinimumStage = value;
+                OnChanged(oldValue, value, "ClassAbilityMinimumStage");
+            }
+        }
+        private int _ClassAbilityMinimumStage = 1;
+
+
         public ItemInfo EvolutionItem1
         {
             get => _EvolutionItem1;
