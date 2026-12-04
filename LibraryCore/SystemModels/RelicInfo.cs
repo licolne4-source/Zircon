@@ -135,5 +135,58 @@ namespace Library.SystemModels
         }
         private int _PvPDamageBasisPointsPerLevel = 6;
 
+        public int ExperienceRatePercent
+        {
+            get => _ExperienceRatePercent;
+            set
+            {
+                if (_ExperienceRatePercent == value) return;
+                var oldValue = _ExperienceRatePercent;
+                _ExperienceRatePercent = value;
+                OnChanged(oldValue, value, "ExperienceRatePercent");
+            }
+        }
+        private int _ExperienceRatePercent = 100;
+
+        public int DestructionPvEBasisPoints
+        {
+            get => _DestructionPvEBasisPoints;
+            set
+            {
+                if (_DestructionPvEBasisPoints == value) return;
+                var oldValue = _DestructionPvEBasisPoints;
+                _DestructionPvEBasisPoints = value;
+                OnChanged(oldValue, value, "DestructionPvEBasisPoints");
+            }
+        }
+        private int _DestructionPvEBasisPoints = 50;
+
+        public int DestructionPvPBasisPoints
+        {
+            get => _DestructionPvPBasisPoints;
+            set
+            {
+                if (_DestructionPvPBasisPoints == value) return;
+                var oldValue = _DestructionPvPBasisPoints;
+                _DestructionPvPBasisPoints = value;
+                OnChanged(oldValue, value, "DestructionPvPBasisPoints");
+            }
+        }
+        private int _DestructionPvPBasisPoints = 10;
+
+        public int ProtectionHpPerRank
+        {
+            get => _ProtectionHpPerRank;
+            set
+            {
+                if (_ProtectionHpPerRank == value) return;
+                var oldValue = _ProtectionHpPerRank;
+                _ProtectionHpPerRank = value;
+                OnChanged(oldValue, value, "ProtectionHpPerRank");
+            }
+        }
+        private int _ProtectionHpPerRank = 50;
+
+
     }
 }
