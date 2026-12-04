@@ -112,5 +112,20 @@ namespace Server.DBModels
         }
         private int _MasteryRank;
 
+        public int EvolutionStage
+        {
+            get => _EvolutionStage;
+            set
+            {
+                if (_EvolutionStage == value) return;
+                var oldValue = _EvolutionStage;
+                _EvolutionStage = value;
+                OnChanged(oldValue, value, "EvolutionStage");
+            }
+        }
+        private int _EvolutionStage = 0;
+
+
+
     }
 }
