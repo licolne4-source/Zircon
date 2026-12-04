@@ -28,6 +28,8 @@ namespace Server.Views
         private readonly NumericUpDown monsterUnlock = Number(0, 10000, 0);
         private readonly NumericUpDown bossUnlock = Number(0, 10000, 0);
         private readonly NumericUpDown masteryBoss = Number(0, 3000, 50);
+        private readonly ComboBox[] evolutionItems = new ComboBox[5];
+        private readonly NumericUpDown[] evolutionCounts = new NumericUpDown[5];
         private readonly Label preview = new Label { AutoSize = true };
         private readonly Button save = new Button { Text = "Apply and Save", AutoSize = true };
         private readonly Button add = new Button { Text = "New Relic", AutoSize = true };
@@ -68,6 +70,18 @@ namespace Server.Views
             Row("Monster unlock (0.01%)", monsterUnlock);
             Row("Boss unlock (0.01%)", bossUnlock);
             Row("Mastery boss damage / rank (0.01%)", masteryBoss);
+            var items = SMain.Session.GetCollection<ItemInfo>().Binding.OrderBy(x => x.ItemName).ToList();
+            for (int i = 0; i < 5; i++)
+            {
+                evolutionItems[i] = new ComboBox { Width = 260, DropDownStyle = ComboBoxStyle.DropDownList };
+                evolutionItems[i].Items.Add("(None)");
+                foreach (var item in items) evolutionItems[i].Items.Add(item);
+                evolutionItems[i].DisplayMember = nameof(ItemInfo.ItemName);
+                evolutionItems[i].SelectedIndex = 0;
+                evolutionCounts[i] = Number(0, 1000000, (i + 1) * 10);
+                Row($"{(RelicStage)(i + 1)} material", evolutionItems[i]);
+                Row("Required quantity", evolutionCounts[i]);
+            }
             Row("Level 50 preview (5+5 ranks)", preview);
             Row("Create", add); Row("Presets", defaults); Row("Save", save); Row("Status", status);
             list.SelectedIndexChanged += (_, _) => LoadSelection();
@@ -127,6 +141,12 @@ namespace Server.Views
             Put(monsterUnlock, selected?.MonsterUnlockBasisPoints ?? 0);
             Put(bossUnlock, selected?.BossUnlockBasisPoints ?? 0);
             Put(masteryBoss, selected?.MasteryBossBasisPointsPerRank ?? 50);
+            for (int i = 0; i < 5; i++)
+            {
+                evolutionItems[i].SelectedItem = (object)selected?.GetEvolutionItem(i + 1) ?? "(None)";
+                if (evolutionItems[i].SelectedIndex < 0) evolutionItems[i].SelectedIndex = 0;
+                Put(evolutionCounts[i], selected?.GetEvolutionCount(i + 1) ?? (i + 1) * 10);
+            }
             UpdatePreview();
         }
 
@@ -151,6 +171,12 @@ namespace Server.Views
                 MessageBox.Show("Class is immutable after creation. Create a new relic instead.");
                 return;
             }
+            for (int i = 0; i < 5; i++)
+                if (evolutionCounts[i].Value > 0 && evolutionItems[i].SelectedItem is not ItemInfo)
+                {
+                    MessageBox.Show($"Choose material for {(RelicStage)(i + 1)} or set quantity to zero.");
+                    return;
+                }
             var relic = selected ?? collection.CreateNewObject();
             relic.Name = title; relic.Class = required; relic.Enabled = enabled.Checked;
             relic.MinimumCharacterLevel = (int)minLevel.Value; relic.Icon = (int)icon.Value;
@@ -164,6 +190,16 @@ namespace Server.Views
             relic.MonsterUnlockBasisPoints = (int)monsterUnlock.Value;
             relic.BossUnlockBasisPoints = (int)bossUnlock.Value;
             relic.MasteryBossBasisPointsPerRank = (int)masteryBoss.Value;
+            relic.EvolutionItem1 = evolutionItems[0].SelectedItem as ItemInfo;
+            relic.EvolutionCount1 = (int)evolutionCounts[0].Value;
+            relic.EvolutionItem2 = evolutionItems[1].SelectedItem as ItemInfo;
+            relic.EvolutionCount2 = (int)evolutionCounts[1].Value;
+            relic.EvolutionItem3 = evolutionItems[2].SelectedItem as ItemInfo;
+            relic.EvolutionCount3 = (int)evolutionCounts[2].Value;
+            relic.EvolutionItem4 = evolutionItems[3].SelectedItem as ItemInfo;
+            relic.EvolutionCount4 = (int)evolutionCounts[3].Value;
+            relic.EvolutionItem5 = evolutionItems[4].SelectedItem as ItemInfo;
+            relic.EvolutionCount5 = (int)evolutionCounts[4].Value;
             SMain.Session.Save(true);
             Reload(relic);
             MessageBox.Show("Relic settings saved. They will be loaded when the server starts.");
