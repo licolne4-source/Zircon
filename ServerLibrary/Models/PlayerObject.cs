@@ -15406,7 +15406,7 @@ namespace Server.Models
                 return;
             }
 
-            power = RelicRules.ScaleDamage(Character, power, ob is PlayerObject || (ob is MonsterObject relicTarget && relicTarget.PetOwner != null));
+            power = RelicRules.ScaleDamage(Character, power, ob is PlayerObject || (ob is MonsterObject relicTarget && relicTarget.PetOwner != null), ob is MonsterObject bossTarget && bossTarget.MonsterInfo.IsBoss);
             int damage = 0;
 
             if (types.Contains(MagicType.BladeStorm) && GetMagic(MagicType.BladeStorm, out BladeStorm _))
@@ -15605,7 +15605,7 @@ namespace Server.Models
                 return 0;
             }
 
-            power = RelicRules.ScaleDamage(Character, power, ob is PlayerObject || (ob is MonsterObject relicTarget && relicTarget.PetOwner != null));
+            power = RelicRules.ScaleDamage(Character, power, ob is PlayerObject || (ob is MonsterObject relicTarget && relicTarget.PetOwner != null), ob is MonsterObject bossTarget && bossTarget.MonsterInfo.IsBoss);
             int damage = ob.Attacked(this, power, element, false, false, true, canStruck);
 
             if (damage <= 0) return damage;
