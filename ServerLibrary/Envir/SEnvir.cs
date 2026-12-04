@@ -259,6 +259,8 @@ namespace Server.Envir
         public static DBCollection<UserItemStat> UserItemStatsList;
         public static DBCollection<UserItemSocket> UserItemSocketsList;
         public static DBCollection<UserMagic> UserMagicList;
+        public static DBCollection<RelicInfo> RelicInfoList;
+        public static DBCollection<UserRelic> UserRelicList;
         public static DBCollection<BuffInfo> BuffInfoList;
         public static DBCollection<MonsterInfo> MonsterInfoList;
         public static DBCollection<FishingInfo> FishingInfoList;
@@ -473,6 +475,8 @@ namespace Server.Envir
             UserItemSocketsList = Session.GetCollection<UserItemSocket>();
             RefineInfoList = Session.GetCollection<RefineInfo>();
             UserMagicList = Session.GetCollection<UserMagic>();
+            RelicInfoList = Session.GetCollection<RelicInfo>();
+            UserRelicList = Session.GetCollection<UserRelic>();
             BuffInfoList = Session.GetCollection<BuffInfo>();
             SetInfoList = Session.GetCollection<SetInfo>();
             AuctionInfoList = Session.GetCollection<AuctionInfo>();
