@@ -1,0 +1,139 @@
+using MirDB;
+
+namespace Library.SystemModels
+{
+    public sealed class RelicInfo : DBObject
+    {
+        [IsIdentity]
+        public string Name
+        {
+            get => _Name;
+            set
+            {
+                if (_Name == value) return;
+                var oldValue = _Name;
+                _Name = value;
+                OnChanged(oldValue, value, "Name");
+            }
+        }
+        private string _Name = "";
+
+        public MirClass Class
+        {
+            get => _Class;
+            set
+            {
+                if (_Class == value) return;
+                var oldValue = _Class;
+                _Class = value;
+                OnChanged(oldValue, value, "Class");
+            }
+        }
+        private MirClass _Class;
+
+        public bool Enabled
+        {
+            get => _Enabled;
+            set
+            {
+                if (_Enabled == value) return;
+                var oldValue = _Enabled;
+                _Enabled = value;
+                OnChanged(oldValue, value, "Enabled");
+            }
+        }
+        private bool _Enabled;
+
+        public int MinimumCharacterLevel
+        {
+            get => _MinimumCharacterLevel;
+            set
+            {
+                if (_MinimumCharacterLevel == value) return;
+                var oldValue = _MinimumCharacterLevel;
+                _MinimumCharacterLevel = value;
+                OnChanged(oldValue, value, "MinimumCharacterLevel");
+            }
+        }
+        private int _MinimumCharacterLevel = 1;
+
+        public int Icon
+        {
+            get => _Icon;
+            set
+            {
+                if (_Icon == value) return;
+                var oldValue = _Icon;
+                _Icon = value;
+                OnChanged(oldValue, value, "Icon");
+            }
+        }
+        private int _Icon;
+
+        public int ExperiencePerKill
+        {
+            get => _ExperiencePerKill;
+            set
+            {
+                if (_ExperiencePerKill == value) return;
+                var oldValue = _ExperiencePerKill;
+                _ExperiencePerKill = value;
+                OnChanged(oldValue, value, "ExperiencePerKill");
+            }
+        }
+        private int _ExperiencePerKill = 10;
+
+        public int ExperiencePerBoss
+        {
+            get => _ExperiencePerBoss;
+            set
+            {
+                if (_ExperiencePerBoss == value) return;
+                var oldValue = _ExperiencePerBoss;
+                _ExperiencePerBoss = value;
+                OnChanged(oldValue, value, "ExperiencePerBoss");
+            }
+        }
+        private int _ExperiencePerBoss = 100;
+
+        public int HpPerLevel
+        {
+            get => _HpPerLevel;
+            set
+            {
+                if (_HpPerLevel == value) return;
+                var oldValue = _HpPerLevel;
+                _HpPerLevel = value;
+                OnChanged(oldValue, value, "HpPerLevel");
+            }
+        }
+        private int _HpPerLevel = 15;
+
+        public int PvEDamageBasisPointsPerLevel
+        {
+            get => _PvEDamageBasisPointsPerLevel;
+            set
+            {
+                if (_PvEDamageBasisPointsPerLevel == value) return;
+                var oldValue = _PvEDamageBasisPointsPerLevel;
+                _PvEDamageBasisPointsPerLevel = value;
+                OnChanged(oldValue, value, "PvEDamageBasisPointsPerLevel");
+            }
+        }
+        private int _PvEDamageBasisPointsPerLevel = 30;
+
+        public int PvPDamageBasisPointsPerLevel
+        {
+            get => _PvPDamageBasisPointsPerLevel;
+            set
+            {
+                if (_PvPDamageBasisPointsPerLevel == value) return;
+                var oldValue = _PvPDamageBasisPointsPerLevel;
+                _PvPDamageBasisPointsPerLevel = value;
+                OnChanged(oldValue, value, "PvPDamageBasisPointsPerLevel");
+            }
+        }
+        private int _PvPDamageBasisPointsPerLevel = 6;
+
+    }
+}
