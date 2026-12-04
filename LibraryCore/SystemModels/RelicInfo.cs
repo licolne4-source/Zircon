@@ -226,6 +226,143 @@ namespace Library.SystemModels
         }
         private int _MasteryBossBasisPointsPerRank = 50;
 
+        public ItemInfo EvolutionItem1
+        {
+            get => _EvolutionItem1;
+            set
+            {
+                if (_EvolutionItem1 == value) return;
+                var oldValue = _EvolutionItem1;
+                _EvolutionItem1 = value;
+                OnChanged(oldValue, value, "EvolutionItem1");
+            }
+        }
+        private ItemInfo _EvolutionItem1;
+
+        public int EvolutionCount1
+        {
+            get => _EvolutionCount1;
+            set
+            {
+                if (_EvolutionCount1 == value) return;
+                var oldValue = _EvolutionCount1;
+                _EvolutionCount1 = value;
+                OnChanged(oldValue, value, "EvolutionCount1");
+            }
+        }
+        private int _EvolutionCount1 = 10;
+
+        public ItemInfo EvolutionItem2
+        {
+            get => _EvolutionItem2;
+            set
+            {
+                if (_EvolutionItem2 == value) return;
+                var oldValue = _EvolutionItem2;
+                _EvolutionItem2 = value;
+                OnChanged(oldValue, value, "EvolutionItem2");
+            }
+        }
+        private ItemInfo _EvolutionItem2;
+
+        public int EvolutionCount2
+        {
+            get => _EvolutionCount2;
+            set
+            {
+                if (_EvolutionCount2 == value) return;
+                var oldValue = _EvolutionCount2;
+                _EvolutionCount2 = value;
+                OnChanged(oldValue, value, "EvolutionCount2");
+            }
+        }
+        private int _EvolutionCount2 = 20;
+
+        public ItemInfo EvolutionItem3
+        {
+            get => _EvolutionItem3;
+            set
+            {
+                if (_EvolutionItem3 == value) return;
+                var oldValue = _EvolutionItem3;
+                _EvolutionItem3 = value;
+                OnChanged(oldValue, value, "EvolutionItem3");
+            }
+        }
+        private ItemInfo _EvolutionItem3;
+
+        public int EvolutionCount3
+        {
+            get => _EvolutionCount3;
+            set
+            {
+                if (_EvolutionCount3 == value) return;
+                var oldValue = _EvolutionCount3;
+                _EvolutionCount3 = value;
+                OnChanged(oldValue, value, "EvolutionCount3");
+            }
+        }
+        private int _EvolutionCount3 = 30;
+
+        public ItemInfo EvolutionItem4
+        {
+            get => _EvolutionItem4;
+            set
+            {
+                if (_EvolutionItem4 == value) return;
+                var oldValue = _EvolutionItem4;
+                _EvolutionItem4 = value;
+                OnChanged(oldValue, value, "EvolutionItem4");
+            }
+        }
+        private ItemInfo _EvolutionItem4;
+
+        public int EvolutionCount4
+        {
+            get => _EvolutionCount4;
+            set
+            {
+                if (_EvolutionCount4 == value) return;
+                var oldValue = _EvolutionCount4;
+                _EvolutionCount4 = value;
+                OnChanged(oldValue, value, "EvolutionCount4");
+            }
+        }
+        private int _EvolutionCount4 = 40;
+
+        public ItemInfo EvolutionItem5
+        {
+            get => _EvolutionItem5;
+            set
+            {
+                if (_EvolutionItem5 == value) return;
+                var oldValue = _EvolutionItem5;
+                _EvolutionItem5 = value;
+                OnChanged(oldValue, value, "EvolutionItem5");
+            }
+        }
+        private ItemInfo _EvolutionItem5;
+
+        public int EvolutionCount5
+        {
+            get => _EvolutionCount5;
+            set
+            {
+                if (_EvolutionCount5 == value) return;
+                var oldValue = _EvolutionCount5;
+                _EvolutionCount5 = value;
+                OnChanged(oldValue, value, "EvolutionCount5");
+            }
+        }
+        private int _EvolutionCount5 = 50;
+
+        public ItemInfo GetEvolutionItem(int stage) => stage switch
+        { 1 => EvolutionItem1, 2 => EvolutionItem2, 3 => EvolutionItem3, 4 => EvolutionItem4, 5 => EvolutionItem5, _ => null };
+
+        public int GetEvolutionCount(int stage) => stage switch
+        { 1 => EvolutionCount1, 2 => EvolutionCount2, 3 => EvolutionCount3, 4 => EvolutionCount4, 5 => EvolutionCount5, _ => 0 };
+
+
 
 
     }
