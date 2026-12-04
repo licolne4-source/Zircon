@@ -50,10 +50,14 @@ namespace Server.Envir
             return rank;
         }
 
-        public static int ScaleDamage(CharacterInfo character, int power, bool pvp)
+        public static int ScaleDamage(CharacterInfo character, int power, bool pvp, bool boss = false)
         {
             if (power <= 0) return power;
-            int bonus = DamageBasisPoints(RelicService.Active(character), character, pvp);
+            var relic = RelicService.Active(character);
+            int bonus = DamageBasisPoints(relic, character, pvp);
+            if (!pvp && boss && relic != null)
+                bonus = Math.Min(3000, bonus + ValidRank(relic, relic.MasteryRank) *
+                    Math.Clamp(relic.Info.MasteryBossBasisPointsPerRank, 0, 3000));
             return (int)Math.Min(int.MaxValue, power + (long)power * bonus / 10000);
         }
 
