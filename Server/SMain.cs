@@ -34,6 +34,10 @@ namespace Server
         public SMain()
         {
             InitializeComponent();
+            var relicButton = new DevExpress.XtraNavBar.NavBarItem { Caption = "Ancient Relic Manager", Name = "RelicManagerButton" };
+            navBarControl1.Items.Add(relicButton);
+            navBarGroup4.ItemLinks.Add(relicButton);
+            relicButton.LinkClicked += (_, _) => ShowView(typeof(RelicManagerView));
         }
 
         private void SetupPlugin()
