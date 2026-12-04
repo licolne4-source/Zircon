@@ -8172,6 +8172,38 @@ namespace Server.Models
 
             return count;
         }
+        public bool TryConsumeRelicMaterial(ItemInfo info, int count)
+        {
+            if (info == null || count <= 0 || Dead || TradePartner != null || Crafting) return false;
+            var eligible = Inventory.Select((item, slot) => (item, slot))
+                .Where(x => x.item != null && x.item.Info == info && x.item.Count > 0 &&
+                    (x.item.Flags & (UserItemFlags.Locked | UserItemFlags.Marriage)) == 0).ToArray();
+            long available = 0;
+            foreach (var entry in eligible)
+            {
+                available += Math.Min(entry.item.Count, count - available);
+                if (available >= count) break;
+            }
+            if (available < count) return false;
+            long remaining = count;
+            foreach (var entry in eligible)
+            {
+                long take = Math.Min(remaining, entry.item.Count);
+                entry.item.Count -= take;
+                remaining -= take;
+                if (entry.item.Count == 0)
+                {
+                    RemoveItem(entry.item);
+                    Inventory[entry.slot] = null;
+                    entry.item.Delete();
+                }
+                Enqueue(new S.ItemChanged { Link = new CellLinkInfo { GridType = GridType.Inventory,
+                    Slot = entry.slot, Count = Inventory[entry.slot]?.Count ?? 0 }, Success = true });
+                if (remaining == 0) return true;
+            }
+            return false;
+        }
+
         public void TakeItem(ItemInfo info, long count)
         {
             for (int i = 0; i < Inventory.Length; i++)
