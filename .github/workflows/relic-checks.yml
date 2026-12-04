@@ -4,7 +4,9 @@ on:
     branches: [feature/ancient-relic-system]
   pull_request:
     paths:
-      - 'LibraryCore/RelicProgression.cs'
+      - 'LibraryCore/**'
+      - 'ServerLibrary/**'
+      - 'Server/**'
       - 'Tests/RelicChecks/**'
       - '.github/workflows/relic-checks.yml'
 jobs:
@@ -17,3 +19,11 @@ jobs:
           dotnet-version: '10.0.x'
       - run: dotnet run --project Tests/RelicChecks/RelicChecks.csproj --configuration Release
       - run: dotnet build ServerLibrary/ServerLibrary.csproj --configuration Release
+  server-ui:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - run: dotnet build Server/Server.csproj --configuration Release
