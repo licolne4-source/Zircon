@@ -1339,11 +1339,23 @@ namespace Client.Scenes
             }
         }
 
+        public RelicDialog RelicBox;
+
         public override void OnKeyDown(KeyEventArgs e)
         {
             base.OnKeyDown(e);
 
             if (e.Handled) return;
+
+            if (e.Control && e.Shift && e.KeyCode == Keys.R && !Observer)
+            {
+                if (RelicBox == null || RelicBox.IsDisposed)
+                    RelicBox = new RelicDialog { Parent = this, Location = new Point(50, 80), Visible = false };
+                RelicBox.Visible = !RelicBox.Visible;
+                if (RelicBox.Visible) { RelicBox.BringToFront(); RelicBox.RequestStatus(); }
+                e.Handled = true;
+                return;
+            }
 
             if (e.Control && e.Shift && e.KeyCode == Keys.F12)
             {
