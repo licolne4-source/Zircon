@@ -1230,6 +1230,8 @@ namespace Client.Scenes
         public override void Process()
         {
             base.Process();
+            if (RelicBox != null && !RelicBox.IsDisposed && RelicBox.IsVisible)
+                RelicBox.PollStatus();
 
             if (CEnvir.Now >= MoveTime)
             {
