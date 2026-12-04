@@ -1595,6 +1595,61 @@ namespace Server.Envir
             Enqueue(new S.FriendRemove { Index = p.Index, ObserverPacket = false });
         }
 
+        private DateTime relicRequestTime;
+        private bool CanRequestRelic()
+        {
+            if (Stage != GameStage.Game || Player?.Character == null || SEnvir.Now < relicRequestTime) return false;
+            relicRequestTime = SEnvir.Now.AddMilliseconds(350);
+            return true;
+        }
+
+        private void SendRelicStatus()
+        {
+            var character = Player.Character;
+            var relics = character.Relics.Where(x => RelicRules.IsEligible(x, character)).Take(100).ToList();
+            var active = RelicService.Active(character);
+            Enqueue(new S.RelicStatus
+            {
+                ObserverPacket = false,
+                Indices = relics.Select(x => x.Index).ToList(),
+                Names = relics.Select(x => x.Info.Name).ToList(),
+                Levels = relics.Select(x => x.Level).ToList(),
+                Experience = relics.Select(x => x.Experience).ToList(),
+                Active = relics.Select(x => x == active).ToList(),
+                Destruction = relics.Select(x => x.OffenseRank).ToList(),
+                Protection = relics.Select(x => x.DefenseRank).ToList(),
+                Mastery = relics.Select(x => x.MasteryRank).ToList(),
+                Hp = relics.Select(x => RelicRules.BonusHP(x, character)).ToList(),
+                PvE = relics.Select(x => RelicRules.DamageBasisPoints(x, character, false)).ToList(),
+                PvP = relics.Select(x => RelicRules.DamageBasisPoints(x, character, true)).ToList()
+            });
+        }
+
+        public void Process(C.RelicStatusRequest p)
+        {
+            if (CanRequestRelic()) SendRelicStatus();
+        }
+
+        public void Process(C.RelicActivate p)
+        {
+            if (!CanRequestRelic()) return;
+            var character = Player.Character;
+            var relic = character.Relics.FirstOrDefault(x => x.Index == p.Index);
+            if (!Player.Dead && RelicService.TryActivate(character, relic)) Player.RefreshStats();
+            SendRelicStatus();
+        }
+
+        public void Process(C.RelicSpend p)
+        {
+            if (!CanRequestRelic()) return;
+            var character = Player.Character;
+            var relic = character.Relics.FirstOrDefault(x => x.Index == p.Index);
+            if (!Player.Dead && p.Talent >= 0 && p.Talent < 3 &&
+                RelicService.TrySpend(character, relic, (RelicTalent)p.Talent, p.ExpectedSpent))
+                Player.RefreshStats();
+            SendRelicStatus();
+        }
+
         public void Process(C.IncreaseDiscipline p)
         {
             if (Stage != GameStage.Game) return;
