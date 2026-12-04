@@ -44,6 +44,33 @@ namespace Server.Envir
         public static bool TryAwardKill(CharacterInfo character, bool boss) =>
             RelicRules.TryAwardKill(Active(character), character, boss);
 
+        public static bool ProcessKill(Server.Models.PlayerObject player, bool boss)
+        {
+            var character = player?.Character;
+            if (character?.Relics == null || player.Dead || SEnvir.RelicInfoList == null) return false;
+            var active = Active(character);
+            int oldLevel = active?.Level ?? 0;
+            bool awarded = RelicRules.TryAwardKill(active, character, boss);
+            // At most one new relic per eligible kill. The server owns the roll.
+            foreach (var info in SEnvir.RelicInfoList.Binding)
+            {
+                if (!info.Enabled || info.Class != character.Class ||
+                    character.Level < Math.Max(1, info.MinimumCharacterLevel) ||
+                    character.Relics.Any(x => x.Info == info)) continue;
+                int chance = Math.Clamp(boss ? info.BossUnlockBasisPoints : info.MonsterUnlockBasisPoints, 0, 10000);
+                if (chance == 0 || SEnvir.Random.Next(10000) >= chance) continue;
+                var unlocked = Unlock(character, info);
+                if (unlocked != null)
+                {
+                    if (!character.Relics.Any(x => x.Active)) TryActivate(character, unlocked);
+                    player.RefreshStats();
+                    return true;
+                }
+            }
+            if (awarded && active.Level != oldLevel) player.RefreshStats();
+            return awarded;
+        }
+
         public static bool TrySpend(CharacterInfo character, UserRelic relic, RelicTalent talent, int expectedSpent)
         {
             if (!RelicRules.IsEligible(relic, character) || character.Relics == null ||
