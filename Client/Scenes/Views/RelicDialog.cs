@@ -76,6 +76,15 @@ namespace Client.Scenes.Views
             return true;
         }
 
+        private DateTime nextPoll;
+
+        public void PollStatus()
+        {
+            if (CEnvir.Now < nextPoll || CEnvir.Now < nextRequest) return;
+            nextPoll = CEnvir.Now.AddSeconds(3);
+            RequestStatus();
+        }
+
         public void RequestStatus()
         {
             if (CanRequest()) CEnvir.Enqueue(new C.RelicStatusRequest());
