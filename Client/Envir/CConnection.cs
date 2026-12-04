@@ -5198,6 +5198,12 @@ namespace Client.Envir
             GameScene.Game.CraftingProgressBox.Start(recipe, p.Design, p.Duration);
         }
 
+        public void Process(S.RelicStatus p)
+        {
+            var dialog = GameScene.Game?.RelicBox;
+            if (dialog != null && !dialog.IsDisposed) dialog.ApplyStatus(p);
+        }
+
         public void Process(S.CraftingEnded p)
         {
             UserObject user = GameScene.Game?.User;
