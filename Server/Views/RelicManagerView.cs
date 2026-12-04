@@ -25,6 +25,9 @@ namespace Server.Views
         private readonly NumericUpDown talentPve = Number(0, 3000, 50);
         private readonly NumericUpDown talentPvp = Number(0, 500, 10);
         private readonly NumericUpDown talentHp = Number(0, 10000, 50);
+        private readonly NumericUpDown monsterUnlock = Number(0, 10000, 0);
+        private readonly NumericUpDown bossUnlock = Number(0, 10000, 0);
+        private readonly NumericUpDown masteryBoss = Number(0, 3000, 50);
         private readonly Label preview = new Label { AutoSize = true };
         private readonly Button save = new Button { Text = "Apply and Save", AutoSize = true };
         private readonly Button add = new Button { Text = "New Relic", AutoSize = true };
@@ -62,6 +65,9 @@ namespace Server.Views
             Row("Destruction PvE / rank (0.01%)", talentPve);
             Row("Destruction PvP / rank (0.01%)", talentPvp);
             Row("Protection HP / rank", talentHp);
+            Row("Monster unlock (0.01%)", monsterUnlock);
+            Row("Boss unlock (0.01%)", bossUnlock);
+            Row("Mastery boss damage / rank (0.01%)", masteryBoss);
             Row("Level 50 preview (5+5 ranks)", preview);
             Row("Create", add); Row("Presets", defaults); Row("Save", save); Row("Status", status);
             list.SelectedIndexChanged += (_, _) => LoadSelection();
@@ -118,6 +124,9 @@ namespace Server.Views
             Put(talentPve, selected?.DestructionPvEBasisPoints ?? 50);
             Put(talentPvp, selected?.DestructionPvPBasisPoints ?? 10);
             Put(talentHp, selected?.ProtectionHpPerRank ?? 50);
+            Put(monsterUnlock, selected?.MonsterUnlockBasisPoints ?? 0);
+            Put(bossUnlock, selected?.BossUnlockBasisPoints ?? 0);
+            Put(masteryBoss, selected?.MasteryBossBasisPointsPerRank ?? 50);
             UpdatePreview();
         }
 
@@ -152,6 +161,9 @@ namespace Server.Views
             relic.DestructionPvEBasisPoints = (int)talentPve.Value;
             relic.DestructionPvPBasisPoints = (int)talentPvp.Value;
             relic.ProtectionHpPerRank = (int)talentHp.Value;
+            relic.MonsterUnlockBasisPoints = (int)monsterUnlock.Value;
+            relic.BossUnlockBasisPoints = (int)bossUnlock.Value;
+            relic.MasteryBossBasisPointsPerRank = (int)masteryBoss.Value;
             SMain.Session.Save(true);
             Reload(relic);
             MessageBox.Show("Relic settings saved. They will be loaded when the server starts.");
