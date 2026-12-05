@@ -16,6 +16,7 @@ namespace Server.Envir
 
         // Hours between successful skill tree resets. Zero disables resets.
         public static int CodexSkillResetHours { get; set; } = 72;
+        public static bool CodexItemResetEnabled { get; set; } = true;
 
         // max rank:base CP cost:bonus percentage per rank
         public static string CodexSkillDamage { get; set; } = "5:25:1";
