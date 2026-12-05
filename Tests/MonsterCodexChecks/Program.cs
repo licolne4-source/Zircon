@@ -68,4 +68,16 @@ Check(MonsterCodexSkillTree.TryReset(restored, resetAt.AddHours(72), 72) == Code
 Check(MonsterCodexSkillTree.TryReset(restored, resetAt.AddHours(144), 72) == CodexResetResult.NothingToReset, "Empty reset rejected");
 Check(restored.NextSkillResetUtc == resetAt.AddHours(144), "Empty reset does not extend cooldown");
 
+var paidResetDeadline = restored.NextSkillResetUtc;
+Check(MonsterCodexSkillTree.TryPurchase(restored, "pve_damage", 0, nodes) == CodexPurchaseResult.Success, "New build during cooldown");
+Check(MonsterCodexSkillTree.TryResetWithItem(restored, false) == CodexResetResult.Disabled, "Item reset can be disabled");
+Check(restored.SpentPoints == 25 && restored.SkillRanks["pve_damage"] == 1, "Disabled item reset preserves build");
+Check(MonsterCodexSkillTree.TryResetWithItem(restored, true) == CodexResetResult.Success, "Item reset bypasses free cooldown");
+Check(restored.AvailablePoints == 200 && restored.SkillRanks.Count == 0, "Item reset refunds actual spent CP");
+Check(restored.NextSkillResetUtc == paidResetDeadline, "Item reset preserves free deadline");
+Check(MonsterCodexSkillTree.TryResetWithItem(restored, true) == CodexResetResult.NothingToReset, "Empty item reset fails");
+Check(MonsterCodexSkillTree.TryPurchase(restored, "pve_damage", 0, nodes) == CodexPurchaseResult.Success &&
+    MonsterCodexSkillTree.TryResetWithItem(restored, true) == CodexResetResult.Success, "Repeated item reset with a new build");
+Check(restored.Kills[1] == 100 && restored.AwardedRegionTiers["WOOMA"] == 1, "Item reset preserves collection progress");
+
 Console.WriteLine($"Passed {checks} Codex checks.");
