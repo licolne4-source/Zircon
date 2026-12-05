@@ -13,13 +13,15 @@ namespace Server.Models
         public Dictionary<int, int> Kills { get; set; } = new();
         public Dictionary<int, int> AwardedRanks { get; set; } = new();
         public Dictionary<string, int> AwardedRegionTiers { get; set; } = new();
+        public Dictionary<string, int> SkillRanks { get; set; } = new();
+        public long AvailablePoints => EarnedPoints - SpentPoints;
         public long EarnedPoints { get; set; }
         public long SpentPoints { get; set; }
 
-        public static bool TryRecord(CharacterInfo character, MonsterInfo monster)
+        public static bool TryLoad(CharacterInfo character, out MonsterCodexProgress progress)
         {
-            if (character == null || monster == null || monster.Index <= 0 || !monster.CodexEnabled) return false;
-            MonsterCodexProgress progress;
+            progress = null;
+            if (character == null) return false;
             try
             {
                 progress = string.IsNullOrEmpty(character.MonsterCodexData)
@@ -28,13 +30,24 @@ namespace Server.Models
             }
             catch (JsonException)
             {
-                // Preserve unreadable data instead of resetting progression.
                 return false;
             }
 
-            if (progress?.Kills == null || progress.AwardedRanks == null || progress.AwardedRegionTiers == null || progress.EarnedPoints < 0 ||
-                progress.SpentPoints < 0 || progress.SpentPoints > progress.EarnedPoints)
-                return false;
+            return progress?.Kills != null && progress.AwardedRanks != null &&
+                progress.AwardedRegionTiers != null && progress.SkillRanks != null &&
+                progress.EarnedPoints >= 0 && progress.SpentPoints >= 0 &&
+                progress.SpentPoints <= progress.EarnedPoints;
+        }
+
+        internal void Save(CharacterInfo character)
+        {
+            character.MonsterCodexData = JsonSerializer.Serialize(this);
+        }
+
+        public static bool TryRecord(CharacterInfo character, MonsterInfo monster)
+        {
+            if (monster == null || monster.Index <= 0 || !monster.CodexEnabled ||
+                !TryLoad(character, out var progress)) return false;
 
             var defaults = monster.IsBoss ? MonsterCodexRules.BossDefaults : MonsterCodexRules.MonsterDefaults;
             if (!MonsterCodexRegions.TryGetMilestones(monster, out var milestones))
@@ -81,7 +94,7 @@ namespace Server.Models
 
             if (!changed || progress.EarnedPoints > long.MaxValue - points) return false;
             progress.EarnedPoints += points;
-            character.MonsterCodexData = JsonSerializer.Serialize(progress);
+            progress.Save(character);
             return true;
         }
     }
