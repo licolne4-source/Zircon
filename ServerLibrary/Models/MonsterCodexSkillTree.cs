@@ -144,6 +144,35 @@ namespace Server.Models
             return CodexResetResult.Success;
         }
 
+        // Only called by the validated server-side consumable item-use path.
+        internal static CodexResetResult TryResetWithItem(CharacterInfo character)
+        {
+            if (!MonsterCodexProgress.TryLoad(character, out var progress))
+                return CodexResetResult.InvalidProgress;
+
+            var result = TryResetWithItem(progress, Config.CodexItemResetEnabled);
+            if (result == CodexResetResult.Success)
+                progress.Save(character);
+            return result;
+        }
+
+        // Pure state transition; the item-use handler must consume one item on success.
+        public static CodexResetResult TryResetWithItem(MonsterCodexProgress progress, bool enabled)
+        {
+            if (!enabled) return CodexResetResult.Disabled;
+            if (progress?.SkillRanks == null || progress.EarnedPoints < 0 ||
+                progress.SpentPoints < 0 || progress.SpentPoints > progress.EarnedPoints)
+                return CodexResetResult.InvalidProgress;
+
+            if (progress.SpentPoints == 0 || progress.SkillRanks.Count == 0)
+                return CodexResetResult.NothingToReset;
+
+            progress.SkillRanks.Clear();
+            progress.SpentPoints = 0;
+            // Do not change NextSkillResetUtc: paid and free resets are independent.
+            return CodexResetResult.Success;
+        }
+
         public static int BonusPercent(MonsterCodexProgress progress, string id, IReadOnlyList<CodexSkillNode> nodes)
         {
             if (progress?.SkillRanks == null || nodes == null || string.IsNullOrEmpty(id)) return 0;
