@@ -2799,6 +2799,9 @@ namespace Server.Models
 
                     EXPOwner.LogMilestone(MilestoneType.MonsterKill, 1, monster: MonsterInfo);
 
+                    if (CanDropRewards && Master == null && SpawnInfo != null && Experience > 0)
+                        MonsterCodexProgress.TryRecord(EXPOwner.Character, MonsterInfo);
+
                     if (GrowthLevel > 0)
                         EXPOwner.GainDisciplineExperience(GrowthLevel);
                 }
@@ -2818,6 +2821,9 @@ namespace Server.Models
                     player.GainExperience(expfinal, PlayerTagged, Level);
 
                     player.LogMilestone(MilestoneType.MonsterKill, 1, monster: MonsterInfo);
+
+                    if (CanDropRewards && Master == null && SpawnInfo != null && Experience > 0)
+                        MonsterCodexProgress.TryRecord(player.Character, MonsterInfo);
 
                     if (GrowthLevel > 0)
                         player.GainDisciplineExperience(GrowthLevel);
