@@ -14,6 +14,14 @@ namespace Server.Envir
         public static int CodexRegionReward75 { get; set; } = 100;
         public static int CodexRegionReward100 { get; set; } = 250;
 
+        // max rank:base CP cost:bonus percentage per rank
+        public static string CodexSkillDamage { get; set; } = "5:25:1";
+        public static string CodexSkillBossDamage { get; set; } = "5:50:1";
+        public static string CodexSkillResistance { get; set; } = "5:25:1";
+        public static string CodexSkillBossResistance { get; set; } = "5:50:1";
+        public static string CodexSkillExperience { get; set; } = "5:25:1";
+        public static string CodexSkillDropRate { get; set; } = "5:50:1";
+
         [ConfigSection("Network")]
         public static string IPAddress { get; set; } = "127.0.0.1";
         public static ushort Port { get; set; } = 7000;
