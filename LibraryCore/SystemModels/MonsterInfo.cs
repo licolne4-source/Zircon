@@ -203,6 +203,45 @@ namespace Library.SystemModels
         }
         private bool _IsBoss;
 
+        public bool CodexEnabled
+        {
+            get { return _CodexEnabled; }
+            set
+            {
+                if (_CodexEnabled == value) return;
+                var oldValue = _CodexEnabled;
+                _CodexEnabled = value;
+                OnChanged(oldValue, value, "CodexEnabled");
+            }
+        }
+        private bool _CodexEnabled = false;
+
+        public string CodexRegion
+        {
+            get { return _CodexRegion; }
+            set
+            {
+                if (_CodexRegion == value) return;
+                var oldValue = _CodexRegion;
+                _CodexRegion = value;
+                OnChanged(oldValue, value, "CodexRegion");
+            }
+        }
+        private string _CodexRegion = "";
+
+        public string CodexMilestones
+        {
+            get { return _CodexMilestones; }
+            set
+            {
+                if (_CodexMilestones == value) return;
+                var oldValue = _CodexMilestones;
+                _CodexMilestones = value;
+                OnChanged(oldValue, value, "CodexMilestones");
+            }
+        }
+        private string _CodexMilestones = "";
+
         public MonsterFlag Flag
         {
             get { return _Flag; }
