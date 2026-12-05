@@ -4,6 +4,7 @@ using System.Text.Json;
 using System.Linq;
 using Library.SystemModels;
 using Server.DBModels;
+using Server.Envir;
 
 namespace Server.Models
 {
@@ -11,6 +12,7 @@ namespace Server.Models
     {
         public Dictionary<int, int> Kills { get; set; } = new();
         public Dictionary<int, int> AwardedRanks { get; set; } = new();
+        public Dictionary<string, int> AwardedRegionTiers { get; set; } = new();
         public long EarnedPoints { get; set; }
         public long SpentPoints { get; set; }
 
@@ -30,17 +32,13 @@ namespace Server.Models
                 return false;
             }
 
-            if (progress?.Kills == null || progress.AwardedRanks == null || progress.EarnedPoints < 0 ||
+            if (progress?.Kills == null || progress.AwardedRanks == null || progress.AwardedRegionTiers == null || progress.EarnedPoints < 0 ||
                 progress.SpentPoints < 0 || progress.SpentPoints > progress.EarnedPoints)
                 return false;
 
             var defaults = monster.IsBoss ? MonsterCodexRules.BossDefaults : MonsterCodexRules.MonsterDefaults;
-            if (!CodexMilestoneConfig.TryParse(monster.CodexMilestones, out var custom))
+            if (!MonsterCodexRegions.TryGetMilestones(monster, out var milestones))
                 return false;
-
-            IReadOnlyList<CodexMilestone> milestones = custom.Count == 0
-                ? defaults
-                : custom.Select(x => new CodexMilestone(x.Kills, x.Points)).ToArray();
 
             progress.Kills.TryGetValue(monster.Index, out int previous);
             if (previous < 0) return false;
@@ -58,10 +56,30 @@ namespace Server.Models
             for (int i = awarded; i < reached; i++)
                 points += milestones[i].Points;
 
-            if (next == previous && reached <= awarded) return false;
-            if (progress.EarnedPoints > long.MaxValue - points) return false;
+            bool changed = next != previous || reached > awarded;
             progress.Kills[monster.Index] = next;
             progress.AwardedRanks[monster.Index] = Math.Max(awarded, reached);
+
+            string region = MonsterCodexRegions.Key(monster.CodexRegion);
+            // Completion can change at the last kill threshold or following an admin edit.
+            // Recheck on rank advancement and on kills of already mastered entries.
+            if (region.Length > 0 && SEnvir.MonsterInfoList != null &&
+                (reached > awarded || next >= milestones[milestones.Count - 1].RequiredKills))
+            {
+                var summary = MonsterCodexRegions.Summarize(region, SEnvir.MonsterInfoList.Binding, progress.Kills);
+                int tier = MonsterCodexRegions.ReachedTier(summary.Percent);
+                progress.AwardedRegionTiers.TryGetValue(region, out int paidTier);
+                int[] rewards = { Config.CodexRegionReward25, Config.CodexRegionReward50,
+                    Config.CodexRegionReward75, Config.CodexRegionReward100 };
+                if (tier > paidTier && paidTier >= 0 && rewards.All(x => x >= 0))
+                {
+                    points += MonsterCodexRegions.NewReward(paidTier, tier, rewards);
+                    progress.AwardedRegionTiers[region] = tier;
+                    changed = true;
+                }
+            }
+
+            if (!changed || progress.EarnedPoints > long.MaxValue - points) return false;
             progress.EarnedPoints += points;
             character.MonsterCodexData = JsonSerializer.Serialize(progress);
             return true;
