@@ -15,6 +15,11 @@ namespace Server.Models
         MaximumRank, PrerequisiteMissing, InsufficientPoints
     }
 
+    public enum CodexResetResult
+    {
+        Success, InvalidProgress, Disabled, InvalidConfiguration, Cooldown, NothingToReset
+    }
+
     public static class MonsterCodexSkillTree
     {
         public static IReadOnlyList<CodexSkillNode> Nodes => Array.AsReadOnly(new CodexSkillNode[]
@@ -91,6 +96,52 @@ namespace Server.Models
             if (result == CodexPurchaseResult.Success)
                 progress.Save(character);
             return result;
+        }
+
+        // This method is called only on the server game thread.
+        public static CodexResetResult TryReset(CharacterInfo character)
+        {
+            if (!MonsterCodexProgress.TryLoad(character, out var progress))
+                return CodexResetResult.InvalidProgress;
+
+            var result = TryReset(progress, DateTimeOffset.UtcNow, Config.CodexSkillResetHours);
+            if (result == CodexResetResult.Success)
+                progress.Save(character);
+            return result;
+        }
+
+        // Clock injection is reserved for tests; clients never supply a timestamp.
+        public static CodexResetResult TryReset(MonsterCodexProgress progress, DateTimeOffset now, int cooldownHours)
+        {
+            if (progress?.SkillRanks == null || progress.EarnedPoints < 0 ||
+                progress.SpentPoints < 0 || progress.SpentPoints > progress.EarnedPoints)
+                return CodexResetResult.InvalidProgress;
+
+            if (cooldownHours == 0) return CodexResetResult.Disabled;
+            if (cooldownHours < 0 || cooldownHours > 8760)
+                return CodexResetResult.InvalidConfiguration;
+
+            if (progress.NextSkillResetUtc.HasValue && now < progress.NextSkillResetUtc.Value)
+                return CodexResetResult.Cooldown;
+
+            if (progress.SpentPoints == 0 || progress.SkillRanks.Count == 0)
+                return CodexResetResult.NothingToReset;
+
+            DateTimeOffset nextReset;
+            try
+            {
+                nextReset = now.ToUniversalTime().AddHours(cooldownHours);
+            }
+            catch (ArgumentOutOfRangeException)
+            {
+                return CodexResetResult.InvalidConfiguration;
+            }
+
+            // EarnedPoints and all collection progress remain unchanged.
+            progress.SkillRanks.Clear();
+            progress.SpentPoints = 0;
+            progress.NextSkillResetUtc = nextReset;
+            return CodexResetResult.Success;
         }
 
         public static int BonusPercent(MonsterCodexProgress progress, string id, IReadOnlyList<CodexSkillNode> nodes)
