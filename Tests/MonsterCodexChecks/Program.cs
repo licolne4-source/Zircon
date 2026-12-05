@@ -48,4 +48,24 @@ Check(!MonsterCodexSkillTree.TryParse("5:0:1", out _), "Free purchases rejected"
 Check(!MonsterCodexSkillTree.TryParse("20:25:5", out _), "Excessive bonus rejected");
 Check(MonsterCodexSkillTree.TryParse("0:25:1", out _), "Disabled node accepted");
 
+var resetAt = new DateTimeOffset(2026, 12, 5, 12, 0, 0, TimeSpan.Zero);
+skillProgress.Kills[1] = 100;
+skillProgress.AwardedRanks[1] = 2;
+skillProgress.AwardedRegionTiers["WOOMA"] = 1;
+Check(MonsterCodexSkillTree.TryReset(skillProgress, resetAt, 0) == CodexResetResult.Disabled, "Reset can be disabled");
+Check(MonsterCodexSkillTree.TryReset(skillProgress, resetAt, -1) == CodexResetResult.InvalidConfiguration, "Invalid cooldown rejected");
+Check(skillProgress.AvailablePoints == 75 && skillProgress.SkillRanks.Count == 2, "Rejected resets do not change state");
+Check(MonsterCodexSkillTree.TryReset(skillProgress, resetAt, 72) == CodexResetResult.Success, "First reset succeeds");
+Check(skillProgress.AvailablePoints == 200 && skillProgress.SpentPoints == 0 && skillProgress.SkillRanks.Count == 0, "Full actual CP refund");
+Check(skillProgress.Kills[1] == 100 && skillProgress.AwardedRanks[1] == 2 && skillProgress.AwardedRegionTiers["WOOMA"] == 1, "Collection progress preserved");
+Check(skillProgress.NextSkillResetUtc == resetAt.AddHours(72), "Three-day cooldown persisted");
+var restored = System.Text.Json.JsonSerializer.Deserialize<MonsterCodexProgress>(System.Text.Json.JsonSerializer.Serialize(skillProgress));
+Check(restored.NextSkillResetUtc == resetAt.AddHours(72), "Cooldown survives serialization");
+Check(MonsterCodexSkillTree.TryPurchase(restored, "pve_damage", 0, nodes) == CodexPurchaseResult.Success, "Points can be redistributed immediately");
+Check(MonsterCodexSkillTree.TryReset(restored, resetAt.AddHours(72).AddTicks(-1), 72) == CodexResetResult.Cooldown, "Reset blocked before deadline");
+Check(restored.AvailablePoints == 175 && restored.SkillRanks["pve_damage"] == 1, "Cooldown preserves build");
+Check(MonsterCodexSkillTree.TryReset(restored, resetAt.AddHours(72), 72) == CodexResetResult.Success, "Reset allowed exactly at deadline");
+Check(MonsterCodexSkillTree.TryReset(restored, resetAt.AddHours(144), 72) == CodexResetResult.NothingToReset, "Empty reset rejected");
+Check(restored.NextSkillResetUtc == resetAt.AddHours(144), "Empty reset does not extend cooldown");
+
 Console.WriteLine($"Passed {checks} Codex checks.");
