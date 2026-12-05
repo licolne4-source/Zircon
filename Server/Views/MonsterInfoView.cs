@@ -12,6 +12,18 @@ namespace Server.Views
         {
             InitializeComponent();
 
+            MonsterInfoGridView.Columns.AddVisible(nameof(MonsterInfo.CodexEnabled), "Codex Enabled");
+            MonsterInfoGridView.Columns.AddVisible(nameof(MonsterInfo.CodexRegion), "Codex Region");
+            var milestonesColumn = MonsterInfoGridView.Columns.AddVisible(nameof(MonsterInfo.CodexMilestones), "Codex Milestones");
+            milestonesColumn.ToolTip = "Kills:Points, e.g. 1:1,100:5,500:10. Blank uses defaults.";
+            MonsterInfoGridView.ValidatingEditor += (sender, e) =>
+            {
+                if (MonsterInfoGridView.FocusedColumn != milestonesColumn) return;
+                if (CodexMilestoneConfig.TryParse(Convert.ToString(e.Value), out _)) return;
+                e.Valid = false;
+                e.ErrorText = "Enter increasing positive kill thresholds and nonnegative points (e.g. 1:1,100:5).";
+            };
+
             MonsterInfoGridControl.DataSource = SMain.Session.GetCollection<MonsterInfo>().Binding;
 
             RegionLookUpEdit.DataSource = SMain.Session.GetCollection<MapRegion>().Binding;
