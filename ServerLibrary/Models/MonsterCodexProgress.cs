@@ -14,6 +14,7 @@ namespace Server.Models
         public Dictionary<int, int> AwardedRanks { get; set; } = new();
         public Dictionary<string, int> AwardedRegionTiers { get; set; } = new();
         public Dictionary<string, int> SkillRanks { get; set; } = new();
+        public DateTimeOffset? NextSkillResetUtc { get; set; }
         public long AvailablePoints => EarnedPoints - SpentPoints;
         public long EarnedPoints { get; set; }
         public long SpentPoints { get; set; }
