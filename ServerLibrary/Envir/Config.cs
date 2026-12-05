@@ -8,6 +8,12 @@ namespace Server.Envir
     [ConfigPath(@".\Server.ini")]
     public static class Config
     {
+        [ConfigSection("MonsterCodex")]
+        public static int CodexRegionReward25 { get; set; } = 25;
+        public static int CodexRegionReward50 { get; set; } = 50;
+        public static int CodexRegionReward75 { get; set; } = 100;
+        public static int CodexRegionReward100 { get; set; } = 250;
+
         [ConfigSection("Network")]
         public static string IPAddress { get; set; } = "127.0.0.1";
         public static ushort Port { get; set; } = 7000;
