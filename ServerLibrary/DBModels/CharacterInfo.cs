@@ -865,6 +865,20 @@ namespace Server.DBModels
         }
         private string _FiltersItemType = "";
 
+        // One persisted snapshot keeps kill counts and earned points together.
+        public string MonsterCodexData
+        {
+            get { return _MonsterCodexData; }
+            set
+            {
+                if (_MonsterCodexData == value) return;
+                var oldValue = _MonsterCodexData;
+                _MonsterCodexData = value;
+                OnChanged(oldValue, value, "MonsterCodexData");
+            }
+        }
+        private string _MonsterCodexData = "";
+
         public Dictionary<RequiredClass, int> CurrentRank = new();
         public Dictionary<RequiredClass, int> RankChange = new();
 
