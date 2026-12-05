@@ -6409,6 +6409,21 @@ namespace Server.Models
                     ItemInfo extractorInfo;
                     switch (item.Info.Shape)
                     {
+                        case 23: //Codex Reset Scroll
+                            if (link.GridType != GridType.Inventory || item.Count < 1) return;
+
+                            var codexReset = MonsterCodexSkillTree.TryResetWithItem(Character);
+                            if (codexReset != CodexResetResult.Success)
+                            {
+                                Connection?.ReceiveChat(codexReset == CodexResetResult.NothingToReset
+                                    ? "No Collection Skill Tree points to reset."
+                                    : "Collection Skill Tree reset is unavailable.", MessageType.System);
+                                return;
+                            }
+
+                            // The common successful item-use path consumes exactly one scroll.
+                            Connection?.ReceiveChat("Collection Skill Tree reset. All spent CP refunded.", MessageType.System);
+                            break;
                         case 0: //Potion
 
                             int health = item.Info.Stats[Stat.Health];
