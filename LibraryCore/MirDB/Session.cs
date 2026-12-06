@@ -304,10 +304,9 @@ namespace MirDB
                         sourceStream.CopyTo(compress);
                 }
 
-                File.Delete(SystemPath);
             }
 
-            File.Move(SystemPath + TempExtension, SystemPath);
+            PublishSnapshot(SystemPath + TempExtension, SystemPath);
         }
         private void SaveUsers(bool usersChanged)
         {
@@ -343,10 +342,23 @@ namespace MirDB
                         sourceStream.CopyTo(compress);
                 }
 
-                File.Delete(UsersPath);
             }
 
-            File.Move(UsersPath + TempExtension, UsersPath);
+            PublishSnapshot(UsersPath + TempExtension, UsersPath);
+        }
+
+        // The temporary file is in the same directory as the database.
+        // Flush the completed (including encrypted) snapshot before replacing the old one.
+        // Never delete the only committed database before publishing its successor.
+        private static void PublishSnapshot(string temporaryPath, string destinationPath)
+        {
+            using (var stream = new FileStream(temporaryPath, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+                stream.Flush(flushToDisk: true);
+
+            if (File.Exists(destinationPath))
+                File.Replace(temporaryPath, destinationPath, null);
+            else
+                File.Move(temporaryPath, destinationPath);
         }
 
         public DBCollection<T> GetCollection<T>() where T : DBObject, new()
