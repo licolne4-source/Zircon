@@ -15,6 +15,8 @@ namespace Server.Models
         public Dictionary<string, int> AwardedRegionTiers { get; set; } = new();
         public Dictionary<string, int> SkillRanks { get; set; } = new();
         public DateTimeOffset? NextSkillResetUtc { get; set; }
+        public HashSet<string> ClaimedRewards { get; set; } = new();
+        public HashSet<string> UnlockedTitles { get; set; } = new();
         public long AvailablePoints => EarnedPoints - SpentPoints;
         public long EarnedPoints { get; set; }
         public long SpentPoints { get; set; }
@@ -36,6 +38,7 @@ namespace Server.Models
 
             return progress?.Kills != null && progress.AwardedRanks != null &&
                 progress.AwardedRegionTiers != null && progress.SkillRanks != null &&
+                progress.ClaimedRewards != null && progress.UnlockedTitles != null &&
                 progress.EarnedPoints >= 0 && progress.SpentPoints >= 0 &&
                 progress.SpentPoints <= progress.EarnedPoints;
         }
