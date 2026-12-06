@@ -281,6 +281,39 @@ for (int iteration = 0; iteration < 5000; iteration++)
 }
 Check(player.Inventory[1] == moved && moved.Count == 1 && swapped.Count == 2, "Random rejected packets conserve items");
 
+ // Exercise real Codex state transitions and mail against the disposable MirDB.
+var codexPlayer = Player();
+var codexMob = SEnvir.MonsterInfoList.CreateNewObject();
+codexMob.MonsterName = "Codex Test Monster";
+codexMob.CodexEnabled = true;
+codexMob.CodexRegion = "Codex Test Region";
+codexMob.CodexMilestones = "1:100,2:100";
+Check(MonsterCodexProgress.TryRecord(codexPlayer.Character, codexMob), "First Codex kill recorded");
+Check(MonsterCodexProgress.TryRecord(codexPlayer.Character, codexMob), "Second Codex kill recorded");
+Check(!MonsterCodexProgress.TryRecord(codexPlayer.Character, codexMob), "Completed collection cannot award CP twice");
+Check(MonsterCodexProgress.TryLoad(codexPlayer.Character, out var codexProgress) && codexProgress.Kills[codexMob.Index] == 2,
+    "Collection progress stored on character");
+long cpBeforePurchase = codexProgress.EarnedPoints;
+Check(MonsterCodexSkillTree.TryPurchase(codexPlayer.Character, "pve_damage", 0) == CodexPurchaseResult.Success,
+    "Skill purchase persisted");
+Check(MonsterCodexSkillTree.TryPurchase(codexPlayer.Character, "pve_damage", 0) == CodexPurchaseResult.StaleRank,
+    "Duplicate skill request rejected");
+Check(MonsterCodexSkillTree.TryReset(codexPlayer.Character) == CodexResetResult.Success, "Free reset persisted");
+Check(MonsterCodexProgress.TryLoad(codexPlayer.Character, out codexProgress) &&
+    codexProgress.AvailablePoints == cpBeforePurchase && codexProgress.NextSkillResetUtc.HasValue,
+    "Free reset refunds actual spent CP and stores cooldown");
+var originalRewardConfig = Config.CodexRewardDefinitions;
+Config.CodexRewardDefinitions = System.Text.Json.JsonSerializer.Serialize(new[]
+{
+    new CodexReward("integration_test", "Integration reward", "mastered", 1, 10, "Test title", stack.Index, 2)
+});
+Check(MonsterCodexRewards.TryClaim(codexPlayer, "integration_test") == CodexRewardResult.Success, "Codex item reward mailed");
+Check(MonsterCodexRewards.TryClaim(codexPlayer, "integration_test") == CodexRewardResult.AlreadyClaimed, "Codex mail reward cannot be replayed");
+Check(codexPlayer.Character.Account.Mail.Count == 1 &&
+    codexPlayer.Character.Account.Mail.Single().Items.Single().Count == 2, "Exactly one reward attachment created");
+Config.CodexRewardDefinitions = originalRewardConfig;
+int codexCharacterIndex = codexPlayer.Character.Index;
+
 session.Save(true);
 var reload = new Session(SessionMode.System | SessionMode.Users, root + Path.DirectorySeparatorChar);
 reload.Initialize(typeof(ItemInfo).Assembly, typeof(UserItem).Assembly);
@@ -288,6 +321,16 @@ var reloadedMove = reload.GetCollection<UserItem>().Binding.Single(x => x.Index 
 var reloadedSwap = reload.GetCollection<UserItem>().Binding.Single(x => x.Index == swappedIndex);
 Check(reloadedMove.Character?.Index == characterIndex && reloadedMove.Account == null && reloadedSwap.Character == null &&
     reloadedSwap.Account?.Index == accountIndex, "Exclusive ownership survives save and reload");
+
+var reloadedCodex = reload.GetCollection<CharacterInfo>().Binding.Single(x => x.Index == codexCharacterIndex);
+Check(MonsterCodexProgress.TryLoad(reloadedCodex, out var reloadedCodexProgress) &&
+    reloadedCodexProgress.ClaimedRewards.Contains("integration_test") &&
+    reloadedCodexProgress.UnlockedTitles.Contains("Test title") &&
+    reloadedCodexProgress.NextSkillResetUtc.HasValue &&
+    reloadedCodexProgress.AvailablePoints == cpBeforePurchase + 10,
+    "Codex claim, points, title and cooldown survive database reload");
+Check(reloadedCodex.Account.Mail.Count == 1 && reloadedCodex.Account.Mail.Single().Items.Single().Count == 2,
+    "Codex reward attachment survives database reload");
 
 Console.WriteLine($"Passed {checks} item packet regression checks. Disposable database: {root}");
 
