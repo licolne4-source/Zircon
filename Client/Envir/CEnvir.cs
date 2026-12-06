@@ -624,6 +624,16 @@ namespace Client.Envir
                     bind.Key1 = Keys.E;
                     bind.Control1 = true;
                     break;
+                case KeyBindAction.MonsterCodexWindow:
+                    bind.Category = "Windows";
+                    if (!KeyBinds.Binding.Any(x =>
+                        (x.Key1 == Keys.B && x.Shift1 && !x.Control1 && !x.Alt1) ||
+                        (x.Key2 == Keys.B && x.Shift2 && !x.Control2 && !x.Alt2)))
+                    {
+                        bind.Key1 = Keys.B;
+                        bind.Shift1 = true;
+                    }
+                    break;
                 case KeyBindAction.RankingWindow:
                     bind.Category = "Windows";
                     bind.Key1 = Keys.R;
