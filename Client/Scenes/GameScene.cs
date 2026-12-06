@@ -277,6 +277,7 @@ namespace Client.Scenes
         public AutoPotionDialog AutoPotionBox;
         public CharacterDialog InspectBox;
         public RankingDialog RankingBox;
+        public MonsterCodexDialog MonsterCodexBox;
         public GameStoreDialog GameStoreBox;
         public ConsignmentDialog ConsignmentBox;
         public DungeonFinderDialog DungeonFinderBox;
@@ -771,6 +772,11 @@ namespace Client.Scenes
                 Parent = this,
                 Visible = false
             };
+            MonsterCodexBox = new MonsterCodexDialog
+            {
+                Parent = this,
+                Visible = false
+            };
             RankingBox = new RankingDialog(true)
             {
                 Parent = this,
@@ -1057,6 +1063,8 @@ namespace Client.Scenes
             InspectBox.Location = new Point(CharacterBox.Size.Width, 0);
 
             RankingBox.Location = new Point((uiSize.Width - RankingBox.Size.Width) / 2, (uiSize.Height - RankingBox.Size.Height) / 2);
+            MonsterCodexBox.Location = new Point(Math.Max(0, (uiSize.Width - MonsterCodexBox.Size.Width) / 2),
+                Math.Max(0, (uiSize.Height - MonsterCodexBox.Size.Height) / 2));
 
             GameStoreBox.Location = new Point((uiSize.Width - GameStoreBox.Size.Width) / 2, (uiSize.Height - GameStoreBox.Size.Height) / 2);
 
@@ -1344,6 +1352,14 @@ namespace Client.Scenes
             base.OnKeyDown(e);
 
             if (e.Handled) return;
+
+            if (e.Shift && !e.Control && !e.Alt && e.KeyCode == Keys.B &&
+                DXTextBox.ActiveTextBox == null && !CEnvir.GetKeyAction(e.KeyCode).Any())
+            {
+                MonsterCodexBox?.Toggle();
+                e.Handled = true;
+                return;
+            }
 
             if (e.Control && e.Shift && e.KeyCode == Keys.F12)
             {
@@ -5120,6 +5136,13 @@ namespace Client.Scenes
                         InspectBox.Dispose();
 
                     InspectBox = null;
+                }
+
+                if (MonsterCodexBox != null)
+                {
+                    if (!MonsterCodexBox.IsDisposed)
+                        MonsterCodexBox.Dispose();
+                    MonsterCodexBox = null;
                 }
 
                 if (RankingBox != null)
