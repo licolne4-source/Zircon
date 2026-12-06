@@ -80,4 +80,18 @@ Check(MonsterCodexSkillTree.TryPurchase(restored, "pve_damage", 0, nodes) == Cod
     MonsterCodexSkillTree.TryResetWithItem(restored, true) == CodexResetResult.Success, "Repeated item reset with a new build");
 Check(restored.Kills[1] == 100 && restored.AwardedRegionTiers["WOOMA"] == 1, "Item reset preserves collection progress");
 
+Check(MonsterCodexBonuses.ScaleDamage(10000, 5) == 10500, "PvE damage increase");
+Check(MonsterCodexBonuses.ScaleDamage(10000, 10) == 11000, "Combined boss damage");
+Check(MonsterCodexBonuses.ScaleDamage(10000, -10) == 9000, "Combined boss resistance");
+Check(MonsterCodexBonuses.ScaleDamage(10000, 100) == 15000, "Damage bonus hard cap");
+Check(MonsterCodexBonuses.ScaleDamage(10000, -100) == 5000, "Resistance hard cap");
+Check(MonsterCodexBonuses.ScaleDamage(int.MaxValue, 50) == int.MaxValue, "Damage overflow prevented");
+Check(MonsterCodexBonuses.ScaleDamage(0, 5) == 0, "Zero damage unchanged");
+Check(MonsterCodexBonuses.ScaleDamage(-5, 5) == -5, "Negative damage unchanged");
+Check(!MonsterCodexBonuses.IsWildMonster(null), "Missing monster is ineligible");
+Check(MonsterCodexBonuses.OutgoingDamage(null, null, 1000) == 1000, "Ineligible outgoing damage unchanged");
+Check(MonsterCodexBonuses.IncomingDamage(null, null, 1000) == 1000, "Ineligible incoming damage unchanged");
+Check(MonsterCodexBonuses.Experience(null, null, 1000M) == 1000M, "Ineligible experience unchanged");
+Check(MonsterCodexBonuses.DropRate(null, null, 1M) == 1M, "Ineligible drop unchanged");
+
 Console.WriteLine($"Passed {checks} Codex checks.");
