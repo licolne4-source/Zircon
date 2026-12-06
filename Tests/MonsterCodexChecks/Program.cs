@@ -109,4 +109,30 @@ Check(!MonsterCodexRewards.TryGetDefinitions("not json", out _), "Invalid JSON r
 Check(!MonsterCodexRewards.TryGetDefinitions(System.Text.Json.JsonSerializer.Serialize(new[] { reward, reward }), out _), "Duplicate reward IDs rejected");
 Check(MonsterCodexRewards.Progress(rewardProgress, reward, Array.Empty<MonsterInfo>()) == 0, "Empty collection does not unlock reward");
 
+var rankingEntries = new CodexRankingEntry[]
+{
+    new(3, "Third", Library.MirClass.Warrior, 100, 500, 20, 10, 4, 1),
+    new(2, "Second", Library.MirClass.Wizard, 90, 500, 30, 5, 6, 2),
+    new(1, "First", Library.MirClass.Taoist, 80, 1000, 10, 8, 1, 0),
+    new(4, "Empty", Library.MirClass.Assassin, 50, 0, 0, 0, 0, 0)
+};
+var pointRanks = MonsterCodexRanking.Sort(rankingEntries, CodexRankingCategory.CollectionPoints);
+Check(pointRanks.Length == 3, "Zero scores excluded");
+Check(pointRanks[0].Entry.CharacterIndex == 1, "Highest lifetime CP leads");
+Check(pointRanks[1].Entry.CharacterIndex == 2 && pointRanks[2].Entry.CharacterIndex == 3, "Stable tie break");
+Check(MonsterCodexRanking.Sort(rankingEntries, CodexRankingCategory.Discovered)[0].Entry.CharacterIndex == 2, "Discovery ranking");
+Check(MonsterCodexRanking.Sort(rankingEntries, CodexRankingCategory.Mastered)[0].Entry.CharacterIndex == 3, "Mastery ranking");
+Check(MonsterCodexRanking.Sort(rankingEntries, CodexRankingCategory.Bosses)[0].Entry.CharacterIndex == 2, "Boss ranking");
+Check(MonsterCodexRanking.Sort(rankingEntries, CodexRankingCategory.Regions).Length == 2, "Region ranking excludes zero");
+Check(MonsterCodexRanking.Sort(rankingEntries, (CodexRankingCategory)999).Length == 0, "Invalid category rejected");
+var rankPage = MonsterCodexRanking.Page(pointRanks, 1, 1, 1, resetAt);
+Check(rankPage.Total == 3 && rankPage.Rows.Count == 1 && rankPage.Rows[0].Rank == 2, "Page keeps global rank");
+Check(rankPage.OwnRank == 1 && rankPage.UpdatedUtc == resetAt, "Own rank and update timestamp");
+Check(MonsterCodexRanking.Page(pointRanks, int.MaxValue, 50, 4, resetAt).Rows.Count == 0, "Extreme offset safe");
+Check(MonsterCodexRanking.Page(pointRanks, -1, 0, 4, resetAt).OwnRank == 0, "Unranked player and invalid page bounds");
+var manyRanks = MonsterCodexRanking.Sort(Enumerable.Range(1, 100).Select(i =>
+    new CodexRankingEntry(i, "Player" + i, Library.MirClass.Warrior, 100, i, 0, 0, 0, 0)),
+    CodexRankingCategory.CollectionPoints);
+Check(MonsterCodexRanking.Page(manyRanks, 0, int.MaxValue, 1, resetAt).Rows.Count == 50, "Maximum page size");
+
 Console.WriteLine($"Passed {checks} Codex checks.");
