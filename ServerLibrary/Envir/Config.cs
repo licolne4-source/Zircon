@@ -14,6 +14,9 @@ namespace Server.Envir
         public static int CodexRegionReward75 { get; set; } = 100;
         public static int CodexRegionReward100 { get; set; } = 250;
 
+        public static bool CodexRankingEnabled { get; set; } = true;
+        public static int CodexRankingRefreshSeconds { get; set; } = 300;
+
         // Blank uses defaults; JSON array overrides reward definitions.
         public static string CodexRewardDefinitions { get; set; } = "";
 
