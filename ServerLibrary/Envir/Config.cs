@@ -14,6 +14,9 @@ namespace Server.Envir
         public static int CodexRegionReward75 { get; set; } = 100;
         public static int CodexRegionReward100 { get; set; } = 250;
 
+        // Blank uses defaults; JSON array overrides reward definitions.
+        public static string CodexRewardDefinitions { get; set; } = "";
+
         // Hours between successful skill tree resets. Zero disables resets.
         public static int CodexSkillResetHours { get; set; } = 72;
         public static bool CodexItemResetEnabled { get; set; } = true;
