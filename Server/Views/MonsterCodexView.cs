@@ -62,6 +62,9 @@ namespace Server.Views
             skills.Columns.Add("Bonus", "Bonus / rank (%)");
             skills.Columns.Add("Requirement", "Requirement");
             skills.Columns[0].ReadOnly = skills.Columns[4].ReadOnly = true;
+            // The six rows map to fixed configuration properties; never reorder them.
+            foreach (DataGridViewColumn column in skills.Columns)
+                column.SortMode = DataGridViewColumnSortMode.NotSortable;
             skillPage.Controls.Add(skills);
             skillPage.Controls.Add(new Label { Dock = DockStyle.Top, Height = 32, Text = "Rank 0 disables a skill. Cost = base cost x next rank. Maximum combined combat bonus: 50%." });
 
@@ -197,6 +200,8 @@ namespace Server.Views
                 for (int i = 0; i < SkillProperties.Length; i++)
                 {
                     var row = skills.Rows[i];
+                    if (TextCell(row, 0) != MonsterCodexSkillTree.Nodes[i].Id)
+                        throw new InvalidOperationException("Unexpected skill row.");
                     string setting = $"{IntCell(row, 1)}:{IntCell(row, 2)}:{IntCell(row, 3)}";
                     if (!MonsterCodexSkillTree.TryParse(setting, out _))
                         throw new InvalidOperationException($"Invalid skill: {TextCell(row, 0)}");
