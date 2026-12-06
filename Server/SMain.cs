@@ -34,6 +34,15 @@ namespace Server
         public SMain()
         {
             InitializeComponent();
+
+            var codexButton = new DevExpress.XtraNavBar.NavBarItem
+            {
+                Caption = "Monster Codex",
+                Name = "MonsterCodexButton"
+            };
+            navBarControl1.Items.Add(codexButton);
+            navBarGroup6.ItemLinks.Add(codexButton);
+            codexButton.LinkClicked += (sender, args) => ShowView(typeof(MonsterCodexView));
         }
 
         private void SetupPlugin()
