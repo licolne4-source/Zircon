@@ -94,4 +94,19 @@ Check(MonsterCodexBonuses.IncomingDamage(null, null, 1000) == 1000, "Ineligible 
 Check(MonsterCodexBonuses.Experience(null, null, 1000M) == 1000M, "Ineligible experience unchanged");
 Check(MonsterCodexBonuses.DropRate(null, null, 1M) == 1M, "Ineligible drop unchanged");
 
+var rewardProgress = new MonsterCodexProgress { EarnedPoints = 100, SpentPoints = 25 };
+var reward = new CodexReward("explorer", "Explorer", "discovered", 10, 50, "Explorer");
+Check(MonsterCodexRewards.TryClaim(rewardProgress, reward, 9) == CodexRewardResult.Locked, "Locked reward not claimable");
+Check(rewardProgress.AvailablePoints == 75 && rewardProgress.ClaimedRewards.Count == 0, "Failed claim unchanged");
+Check(MonsterCodexRewards.TryClaim(rewardProgress, reward, 10) == CodexRewardResult.Success, "Achievement claim");
+Check(rewardProgress.AvailablePoints == 125 && rewardProgress.UnlockedTitles.Contains("Explorer"), "Points and title granted");
+Check(MonsterCodexRewards.TryClaim(rewardProgress, reward, 20) == CodexRewardResult.AlreadyClaimed, "Duplicate claim rejected");
+var reloadedRewards = System.Text.Json.JsonSerializer.Deserialize<MonsterCodexProgress>(System.Text.Json.JsonSerializer.Serialize(rewardProgress));
+Check(MonsterCodexRewards.TryClaim(reloadedRewards, reward, 20) == CodexRewardResult.AlreadyClaimed, "Claim survives persistence");
+Check(reloadedRewards.UnlockedTitles.Contains("Explorer"), "Title survives persistence");
+Check(MonsterCodexRewards.TryGetDefinitions("", out var defaultRewards) && defaultRewards.Count == 5, "Default achievements");
+Check(!MonsterCodexRewards.TryGetDefinitions("not json", out _), "Invalid JSON rejected");
+Check(!MonsterCodexRewards.TryGetDefinitions(System.Text.Json.JsonSerializer.Serialize(new[] { reward, reward }), out _), "Duplicate reward IDs rejected");
+Check(MonsterCodexRewards.Progress(rewardProgress, reward, Array.Empty<MonsterInfo>()) == 0, "Empty collection does not unlock reward");
+
 Console.WriteLine($"Passed {checks} Codex checks.");
