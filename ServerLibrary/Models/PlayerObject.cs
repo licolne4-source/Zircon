@@ -15838,6 +15838,9 @@ namespace Server.Models
                 Critical();
             }
 
+            if (attacker is MonsterObject codexMonster)
+                power = MonsterCodexBonuses.IncomingDamage(this, codexMonster, power);
+
             int psnRate = Globals.PhysicalPoisonRate;
 
             if (attacker.Level >= 250)
