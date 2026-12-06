@@ -332,6 +332,23 @@ Check(MonsterCodexProgress.TryLoad(reloadedCodex, out var reloadedCodexProgress)
 Check(reloadedCodex.Account.Mail.Count == 1 && reloadedCodex.Account.Mail.Single().Items.Single().Count == 2,
     "Codex reward attachment survives database reload");
 
+ // Publish a second database snapshot over an existing committed file.
+long priorPoints = reloadedCodexProgress.EarnedPoints;
+reloadedCodexProgress.EarnedPoints += 17;
+reloadedCodex.MonsterCodexData = System.Text.Json.JsonSerializer.Serialize(reloadedCodexProgress);
+reload.BackUp = false;
+reload.Save(true);
+Check(File.Exists(reload.UsersPath) && !File.Exists(reload.UsersPath + Session.TempExtension),
+    "Replacement publishes Users.db without a leftover temporary snapshot");
+var secondReload = new Session(SessionMode.System | SessionMode.Users, root + Path.DirectorySeparatorChar);
+secondReload.Initialize(typeof(ItemInfo).Assembly, typeof(UserItem).Assembly);
+var secondCodex = secondReload.GetCollection<CharacterInfo>().Binding.Single(x => x.Index == codexCharacterIndex);
+Check(MonsterCodexProgress.TryLoad(secondCodex, out var secondProgress) &&
+    secondProgress.EarnedPoints == priorPoints + 17 &&
+    secondProgress.ClaimedRewards.Contains("integration_test") &&
+    secondCodex.Account.Mail.Single().Items.Single().Count == 2,
+    "Replacement snapshot preserves both changed progress and existing reward mail");
+
 Console.WriteLine($"Passed {checks} item packet regression checks. Disposable database: {root}");
 
 // Stats and world broadcasts are outside these transaction checks; all item and MirDB code is production code.
