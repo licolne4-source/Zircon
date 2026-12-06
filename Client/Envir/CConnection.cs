@@ -5144,6 +5144,33 @@ namespace Client.Envir
             GameScene.Game.LootBoxBox.Close();
         }
 
+        public Library.Network.CodexPackets.CodexView LastCodexView { get; private set; }
+        public Library.Network.CodexPackets.CodexResponse LastCodexResponse { get; private set; }
+
+        public event Action<Library.Network.CodexPackets.CodexResponse, Library.Network.CodexPackets.CodexView> CodexUpdated;
+
+        public void Process(Library.Network.CodexPackets.CodexResponse p)
+        {
+            if (GameScene.Game?.User == null) return;
+
+            Library.Network.CodexPackets.CodexView view = null;
+            if (!string.IsNullOrEmpty(p.Data))
+            {
+                try
+                {
+                    view = System.Text.Json.JsonSerializer.Deserialize<Library.Network.CodexPackets.CodexView>(p.Data);
+                }
+                catch (System.Text.Json.JsonException)
+                {
+                    return;
+                }
+            }
+
+            LastCodexResponse = p;
+            LastCodexView = view;
+            CodexUpdated?.Invoke(p, view);
+        }
+
         public void Process(S.UserMilestones p)
         {
             foreach (var milestone in p.Milestones)
