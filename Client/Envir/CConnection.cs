@@ -5169,6 +5169,7 @@ namespace Client.Envir
             LastCodexResponse = p;
             LastCodexView = view;
             CodexUpdated?.Invoke(p, view);
+            GameScene.Game.MonsterCodexBox?.Receive(p, view);
         }
 
         public void Process(S.UserMilestones p)
