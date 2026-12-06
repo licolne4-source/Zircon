@@ -1,5 +1,6 @@
 using Client.Controls;
 using Client.Envir;
+using Client.UserModels;
 using Library;
 using Library.Network.CodexPackets;
 using System;
