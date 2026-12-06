@@ -1353,14 +1353,6 @@ namespace Client.Scenes
 
             if (e.Handled) return;
 
-            if (e.Shift && !e.Control && !e.Alt && e.KeyCode == Keys.B &&
-                DXTextBox.ActiveTextBox == null && !CEnvir.GetKeyAction(e.KeyCode).Any())
-            {
-                MonsterCodexBox?.Toggle();
-                e.Handled = true;
-                return;
-            }
-
             if (e.Control && e.Shift && e.KeyCode == Keys.F12)
             {
                 MapControl.ShadowPixelShaderEnabled = !MapControl.ShadowPixelShaderEnabled;
@@ -1398,6 +1390,9 @@ namespace Client.Scenes
                         break;
                     case KeyBindAction.ConfigWindow:
                         ConfigBox.Visible = !ConfigBox.Visible;
+                        break;
+                    case KeyBindAction.MonsterCodexWindow:
+                        MonsterCodexBox?.Toggle();
                         break;
                     case KeyBindAction.RankingWindow:
                         RankingBox.Visible = !RankingBox.Visible && CEnvir.Connection != null;
