@@ -135,4 +135,42 @@ var manyRanks = MonsterCodexRanking.Sort(Enumerable.Range(1, 100).Select(i =>
     CodexRankingCategory.CollectionPoints);
 Check(MonsterCodexRanking.Page(manyRanks, 0, int.MaxValue, 1, resetAt).Rows.Count == 50, "Maximum page size");
 
+var codexRequest = new Library.Network.CodexPackets.CodexRequest
+{
+    Action = Library.Network.CodexPackets.CodexAction.PurchaseSkill,
+    Id = "pve_damage", ExpectedRank = 2, RequestId = 42
+};
+var requestBytes = codexRequest.GetPacketBytes();
+var decodedRequest = Library.Network.Packet.ReceivePacket(requestBytes, out var requestExtra)
+    as Library.Network.CodexPackets.CodexRequest;
+Check(decodedRequest != null && decodedRequest.Action == codexRequest.Action &&
+    decodedRequest.Id == codexRequest.Id && decodedRequest.ExpectedRank == 2 &&
+    decodedRequest.RequestId == 42 && requestExtra.Length == 0, "Codex request wire round trip");
+var codexView = new Library.Network.CodexPackets.CodexView
+{
+    EarnedPoints = 200, SpentPoints = 25, AvailablePoints = 175,
+    NextFreeResetUnixSeconds = resetAt.ToUnixTimeSeconds()
+};
+codexView.Skills.Add(new("pve_damage", "Combat", 1, 5, 50, 1, null, 0, true));
+var codexResponse = new Library.Network.CodexPackets.CodexResponse
+{
+    Action = codexRequest.Action, RequestId = 42, Result = "Success",
+    Data = System.Text.Json.JsonSerializer.Serialize(codexView)
+};
+var decodedResponse = Library.Network.Packet.ReceivePacket(codexResponse.GetPacketBytes(), out var responseExtra)
+    as Library.Network.CodexPackets.CodexResponse;
+Check(decodedResponse != null && decodedResponse.RequestId == 42 && decodedResponse.Result == "Success" &&
+    responseExtra.Length == 0, "Codex response wire round trip");
+var decodedView = System.Text.Json.JsonSerializer.Deserialize<Library.Network.CodexPackets.CodexView>(decodedResponse.Data);
+Check(decodedView.AvailablePoints == 175 && decodedView.Skills.Count == 1 &&
+    decodedView.Skills[0].NextCost == 50, "Codex view JSON round trip");
+Check(decodedView.NextFreeResetUnixSeconds == resetAt.ToUnixTimeSeconds(), "Reset timestamp sent to client");
+var invalidCodex = MonsterCodexProtocol.Handle(null, codexRequest);
+Check(invalidCodex.Result == "InvalidRequest" && !invalidCodex.ObserverPacket, "Invalid player rejected and response private");
+var registry = (System.Collections.Generic.List<Type>)typeof(Library.Network.Packet)
+    .GetField("Packets", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)
+    .GetValue(null);
+Check(registry[^2] == typeof(Library.Network.CodexPackets.CodexRequest) &&
+    registry[^1] == typeof(Library.Network.CodexPackets.CodexResponse), "Codex packets appended to legacy registry");
+
 Console.WriteLine($"Passed {checks} Codex checks.");
