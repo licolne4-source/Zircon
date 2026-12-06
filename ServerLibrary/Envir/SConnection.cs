@@ -1659,7 +1659,15 @@ namespace Server.Envir
 
             // Limit expensive view generation and repeated mutation requests.
             long now = Environment.TickCount64;
-            if (now < nextCodexRequestTick) return;
+            if (now < nextCodexRequestTick)
+            {
+                Enqueue(new Library.Network.CodexPackets.CodexResponse
+                {
+                    Action = p.Action, RequestId = p.RequestId, Result = "RateLimited",
+                    Data = "", ObserverPacket = false
+                });
+                return;
+            }
             nextCodexRequestTick = now + 250;
 
             Enqueue(MonsterCodexProtocol.Handle(Player, p));
