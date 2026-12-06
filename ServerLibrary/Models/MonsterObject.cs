@@ -2605,6 +2605,9 @@ namespace Server.Models
                 Critical();
             }
 
+            if (attacker is PlayerObject codexAttacker)
+                power = MonsterCodexBonuses.OutgoingDamage(codexAttacker, this, power);
+
             buff = Buffs.FirstOrDefault(x => x.Type == BuffType.SuperiorMagicShield);
 
             if (buff != null)
@@ -2795,7 +2798,7 @@ namespace Server.Models
                     if (EXPOwner.Stats[Stat.Rebirth] > 0 && ExtraExperienceRate > 0)
                         exp /= ExtraExperienceRate;
 
-                    EXPOwner.GainExperience(exp, PlayerTagged, Level);
+                    EXPOwner.GainExperience(MonsterCodexBonuses.Experience(EXPOwner, this, exp), PlayerTagged, Level);
 
                     EXPOwner.LogMilestone(MilestoneType.MonsterKill, 1, monster: MonsterInfo);
 
@@ -2818,7 +2821,7 @@ namespace Server.Models
                     if (player.Stats[Stat.Rebirth] > 0 && ExtraExperienceRate > 0)
                         expfinal /= ExtraExperienceRate;
 
-                    player.GainExperience(expfinal, PlayerTagged, Level);
+                    player.GainExperience(MonsterCodexBonuses.Experience(player, this, expfinal), PlayerTagged, Level);
 
                     player.LogMilestone(MilestoneType.MonsterKill, 1, monster: MonsterInfo);
 
@@ -2870,6 +2873,7 @@ namespace Server.Models
             rate *= 1M + owner.Stats[Stat.DropRate] / 100M;
 
             rate *= 1M + owner.Stats[Stat.BaseDropRate] / 100M;
+            rate = MonsterCodexBonuses.DropRate(owner, this, rate);
 
             if (PetOwner == null && CurrentMap != null)
                 rate *= 1M + MapDropRate / 100M;
