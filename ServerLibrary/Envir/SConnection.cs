@@ -1651,6 +1651,20 @@ namespace Server.Envir
             Player.BundleConfirm(p);
         }
 
+        private long nextCodexRequestTick;
+
+        public void Process(Library.Network.CodexPackets.CodexRequest p)
+        {
+            if (Stage != GameStage.Game || Player?.Character == null) return;
+
+            // Limit expensive view generation and repeated mutation requests.
+            long now = Environment.TickCount64;
+            if (now < nextCodexRequestTick) return;
+            nextCodexRequestTick = now + 250;
+
+            Enqueue(MonsterCodexProtocol.Handle(Player, p));
+        }
+
         public void Process(C.MilestoneNotify p)
         {
             if (Stage != GameStage.Game) return;
