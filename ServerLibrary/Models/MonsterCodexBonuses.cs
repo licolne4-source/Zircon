@@ -1,4 +1,6 @@
 using System;
+using System.Linq;
+using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 using Server.DBModels;
 
@@ -10,6 +12,9 @@ namespace Server.Models
         {
             public string Snapshot;
             public MonsterCodexProgress Progress;
+            public (string, string, string, string, string, string) Configuration;
+            public int[] Ranks;
+            public int[] Bonuses;
         }
 
         private static readonly ConditionalWeakTable<CharacterInfo, Cache> Cached = new();
@@ -31,14 +36,32 @@ namespace Server.Models
             monster?.MonsterInfo != null && monster.PetOwner == null &&
             monster.Master == null && monster.SpawnInfo != null;
 
+        private static readonly string[] SkillIds =
+        {
+            "pve_damage", "boss_damage", "pve_resistance", "boss_resistance", "experience", "drop_rate"
+        };
+
+        // The game thread uses a cached bonus snapshot, invalidated on skill or config changes.
         private static int Combined(CharacterInfo character, string normal, string boss, bool isBoss)
         {
             var progress = GetProgress(character);
             if (progress?.SkillRanks == null || progress.SkillRanks.Count == 0) return 0;
-            var nodes = MonsterCodexSkillTree.Nodes;
-            int percent = MonsterCodexSkillTree.BonusPercent(progress, normal, nodes);
+            var cache = Cached.GetValue(character, _ => new Cache());
+            var current = (Server.Envir.Config.CodexSkillDamage, Server.Envir.Config.CodexSkillBossDamage,
+                Server.Envir.Config.CodexSkillResistance, Server.Envir.Config.CodexSkillBossResistance,
+                Server.Envir.Config.CodexSkillExperience, Server.Envir.Config.CodexSkillDropRate);
+            if (cache.Bonuses == null || cache.Configuration != current ||
+                SkillIds.Where((id, i) => cache.Ranks[i] != progress.SkillRanks.GetValueOrDefault(id)).Any())
+            {
+                var nodes = MonsterCodexSkillTree.Nodes;
+                cache.Configuration = current;
+                cache.Ranks = SkillIds.Select(id => progress.SkillRanks.GetValueOrDefault(id)).ToArray();
+                cache.Bonuses = SkillIds.Select(id => MonsterCodexSkillTree.BonusPercent(progress, id, nodes)).ToArray();
+            }
+
+            int percent = cache.Bonuses[Array.IndexOf(SkillIds, normal)];
             if (isBoss && boss != null)
-                percent += MonsterCodexSkillTree.BonusPercent(progress, boss, nodes);
+                percent += cache.Bonuses[Array.IndexOf(SkillIds, boss)];
             return Math.Clamp(percent, 0, 50);
         }
 
