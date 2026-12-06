@@ -32,6 +32,7 @@ namespace Client.Scenes.Views
         private CodexView view;
         private int category, serverOffset, localOffset, pendingId;
         private long nextRequest, deadline;
+        private bool openPreviousPage;
 
         public MonsterCodexDialog()
         {
@@ -146,8 +147,10 @@ namespace Client.Scenes.Views
             {
                 view = data;
                 serverOffset = data.Offset;
-                localOffset = Math.Min(localOffset, Math.Max(0, (RowCount() - 1) / VisibleRows * VisibleRows));
+                localOffset = openPreviousPage ? Math.Max(0, (RowCount() - 1) / VisibleRows * VisibleRows)
+                    : Math.Min(localOffset, Math.Max(0, (RowCount() - 1) / VisibleRows * VisibleRows));
             }
+            openPreviousPage = false;
             Render();
         }
 
@@ -158,6 +161,7 @@ namespace Client.Scenes.Views
             if (pendingId != 0 && Environment.TickCount64 >= deadline)
             {
                 pendingId = 0;
+                openPreviousPage = false;
                 status.Text = "Request timed out. Refresh before trying again.";
                 view = null;
                 Render();
@@ -193,7 +197,7 @@ namespace Client.Scenes.Views
             if (direction > 0 && (long)serverOffset + PageSize < view.Total)
                 Request(tab, serverOffset + PageSize, category);
             else if (direction < 0 && serverOffset > 0)
-                Request(tab, Math.Max(0, serverOffset - PageSize), category);
+                openPreviousPage = Request(tab, Math.Max(0, serverOffset - PageSize), category);
         }
 
         private void ConfirmReset()
