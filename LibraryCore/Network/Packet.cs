@@ -35,6 +35,11 @@ namespace Library.Network
 
             Packets.Sort((x1, x2) =>
             {
+                // Append Codex packets after the original registry; preserve all legacy IDs.
+                bool codex1 = x1.Namespace == "Library.Network.CodexPackets";
+                bool codex2 = x2.Namespace == "Library.Network.CodexPackets";
+                if (codex1 != codex2) return codex1 ? 1 : -1;
+
                 if (String.Compare(x1.Namespace, x2.Namespace, StringComparison.Ordinal) == 0)
                     return String.Compare(x1.Name, x2.Name, StringComparison.Ordinal);
 
