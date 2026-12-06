@@ -2,7 +2,10 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
+using Library;
 using Library.SystemModels;
+using Server.DBModels;
+using S = Library.Network.ServerPackets;
 using Server.Envir;
 
 namespace Server.Models
@@ -77,6 +80,57 @@ namespace Server.Models
                     .Count(key => MonsterCodexRegions.Summarize(key, eligible, progress.Kills).Percent == 100),
                 _ => 0
             };
+        }
+
+        // Invoke on the game thread, using only the reward ID supplied by the client.
+        public static CodexRewardResult TryClaim(PlayerObject player, string id)
+        {
+            if (player?.Character?.Account == null ||
+                !MonsterCodexProgress.TryLoad(player.Character, out var progress))
+                return CodexRewardResult.InvalidProgress;
+
+            if (!TryGetDefinitions(Config.CodexRewardDefinitions, out var definitions) ||
+                SEnvir.MonsterInfoList == null)
+                return CodexRewardResult.InvalidConfiguration;
+
+            var reward = definitions.FirstOrDefault(x => x.Id == id);
+            if (reward == null) return CodexRewardResult.UnknownReward;
+
+            var result = TryClaim(progress, reward, Progress(progress, reward, SEnvir.MonsterInfoList.Binding));
+            if (result != CodexRewardResult.Success) return result;
+
+            MailInfo mail = null;
+            if (reward.ItemIndex > 0)
+            {
+                var account = player.Character.Account;
+                var info = SEnvir.ItemInfoList?.Binding.FirstOrDefault(x => x.Index == reward.ItemIndex);
+                // One ordinary item stack per reward. Currency and XP are not mail rewards.
+                if (info == null || info.StackSize <= 0 || reward.ItemCount <= 0 ||
+                    reward.ItemCount > info.StackSize || SEnvir.IsCurrencyItem(info) ||
+                    info.ItemEffect == ItemEffect.Experience || SEnvir.MailInfoList == null)
+                    return CodexRewardResult.InvalidConfiguration;
+
+                if (account.Mail.Sum(x => x.Items.Count) >= Globals.MaxMailStorage)
+                    return CodexRewardResult.MailFull;
+
+                mail = SEnvir.MailInfoList.CreateNewObject();
+                mail.Account = account;
+                mail.Sender = "Monster Codex";
+                mail.Subject = reward.Name;
+                mail.Message = "Your Monster Codex achievement reward.";
+                mail.HasItem = true;
+
+                var item = SEnvir.CreateFreshItem(info);
+                item.Count = reward.ItemCount;
+                item.Mail = mail;
+                item.Slot = 0;
+            }
+
+            // Claim and attachment use the existing user DB save cycle.
+            progress.Save(player.Character);
+            if (mail != null)
+                player.Enqueue(new S.MailNew { Mail = mail.ToClientInfo(), ObserverPacket = false });
+            return CodexRewardResult.Success;
         }
 
         public static CodexRewardResult TryClaim(MonsterCodexProgress progress, CodexReward reward,
