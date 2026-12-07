@@ -34,6 +34,10 @@ namespace Server
         public SMain()
         {
             InitializeComponent();
+            var mythicRiftButton = new DevExpress.XtraNavBar.NavBarItem { Caption = "Mythic Rift Manager", Name = "MythicRiftManagerButton" };
+            navBarControl1.Items.Add(mythicRiftButton);
+            navBarGroup5.ItemLinks.Add(mythicRiftButton);
+            mythicRiftButton.LinkClicked += (_, _) => { if (Session != null) ShowView(typeof(MythicRiftManagerView)); };
         }
 
         private void SetupPlugin()
