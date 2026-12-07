@@ -166,6 +166,7 @@ namespace Server.Views
         private void UpdateStatus()
         {
             save.Enabled = add.Enabled = reload.Enabled = Offline;
+            shop.Enabled = Offline && selected != null;
             status.Text = !Offline ? "Stop the server to save changes." : invalidStoredNumbers
                 ? "Stored values were outside editor bounds. Review displayed values before saving."
                 : "Server stopped. Profiles are saved to System.db. Test entry and rewards require separate config flags.";
