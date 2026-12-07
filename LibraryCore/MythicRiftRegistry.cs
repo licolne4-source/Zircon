@@ -89,6 +89,10 @@ namespace Library
             Participants = Array.AsReadOnly(participants); this.run = run; Tier = tier; MaximumLevel = maximumLevel;
         }
 
+        public bool AllowsEntry(int character, bool duringStart, bool alreadyInside) =>
+            !Closed && Participants.Contains(character) &&
+            ((!Active && duringStart) || (Active && run.Status == MythicRiftStatus.Active && alreadyInside));
+
         // Both delegates are trusted server functions, never client-supplied results.
         // Consume must check the same key again and be non-reentrant and non-throwing after mutation.
         public bool TryActivate(Func<int, bool> isInside, Func<bool> consumeKey)
