@@ -217,6 +217,8 @@ namespace Server.Envir
             {
                 SaveCompletion(reservation, map);
                 var profile = SEnvir.MythicRiftInfoList.Binding.FirstOrDefault(x => x.Index == reservation.ProfileIndex);
+                try { MythicRiftWeeklyService.RecordCompletion(reservation, profile, map); }
+                catch (Exception ex) { SEnvir.Log("Rift ranking: " + ex); }
                 try { MythicRiftRewardService.QueueCompletion(reservation, profile, map); }
                 catch (Exception ex) { SEnvir.Log("Rift completion rewards: " + ex); }
             }
