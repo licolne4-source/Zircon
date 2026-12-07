@@ -101,7 +101,31 @@ namespace Server.Envir
             }
         }
 
-        // Text fallback until the dedicated client ranking window is added.
+        public static List<string> GetTopRows(MythicRiftInfo profile, bool party, bool previous, AccountInfo own, out string title)
+        {
+            DateTime week = MythicRiftRanking.WeekStartUtc(DateTime.UtcNow).AddDays(previous ? -7 : 0);
+            title = $"{(party ? "Party" : "Solo")} | {week:yyyy-MM-dd} UTC";
+            var result = new List<string>();
+            if (!Enabled || profile == null) return result;
+            var rows = Order(SEnvir.UserMythicRiftWeeklyRankList.Binding.Where(r => r.Profile == profile &&
+                r.Account != null && r.WeekTicks == week.Ticks && r.Party == party)).ToArray();
+            for (int i = 0; i < Math.Min(10, rows.Length); i++)
+            {
+                var row = rows[i];
+                int rank = row.Frozen ? row.FinalRank : i + 1;
+                TimeSpan time = TimeSpan.FromTicks(Math.Max(0, row.EffectiveTicks));
+                result.Add($"#{rank} {row.CharacterName} | +{row.Level} | {(int)time.TotalMinutes:00}:{time.Seconds:00} | deaths {row.Deaths}");
+            }
+            int ownIndex = Array.FindIndex(rows, r => r.Account == own);
+            if (ownIndex >= 10)
+            {
+                var row = rows[ownIndex];
+                result.Add($"Your rank: #{(row.Frozen ? row.FinalRank : ownIndex + 1)} | +{row.Level}");
+            }
+            return result;
+        }
+
+        // Text fallback for the chat command.
         public static void Show(PlayerObject player, int profileIndex, bool party, bool previous)
         {
             if (!Enabled || player?.Connection == null) return;
