@@ -121,6 +121,31 @@ namespace Library
             attachments <= capacity - occupied;
     }
 
+    public static class MythicRiftRanking
+    {
+        public static DateTime WeekStartUtc(DateTime utc)
+        {
+            if (utc.Kind != DateTimeKind.Utc) throw new ArgumentException("UTC required.", nameof(utc));
+            return utc.Date.AddDays(-(((int)utc.DayOfWeek + 6) % 7));
+        }
+
+        // Higher level first, then effective clear time (death penalties included), then deaths.
+        public static int Compare(int levelA, long ticksA, int deathsA, int levelB, long ticksB, int deathsB)
+        {
+            int result = levelB.CompareTo(levelA);
+            if (result != 0) return result;
+            result = ticksA.CompareTo(ticksB);
+            return result != 0 ? result : deathsA.CompareTo(deathsB);
+        }
+
+        public static int Award(int rank, int first, int second, int third) =>
+            rank switch { 1 => first, 2 => second, 3 => third, _ => 0 };
+
+        public static string AwardId(DateTime week, int profile, bool party) =>
+            "weekly:" + week.ToString("yyyyMMdd", CultureInfo.InvariantCulture) + ":" +
+            profile.ToString(CultureInfo.InvariantCulture) + ":" + (party ? "party" : "solo");
+    }
+
     public static class MythicRiftSettings
     {
         public const string DefaultTiers = "25,10,1;60,25,2;120,50,3;200,80,4;350,120,5;500,180,6";
