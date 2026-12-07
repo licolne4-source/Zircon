@@ -118,6 +118,8 @@ namespace Server.Views
             var reward = (item.SelectedItem as Choice)?.Value;
             int p = (int)price.Value, q = (int)quantity.Value, m = (int)minimum.Value;
             string error = MythicRiftShopOffer.ValidateDefinition(profile, reward, p, q, m);
+            if (error == null && SMain.Session.GetCollection<CurrencyInfo>().Binding.Any(c => c.DropItem == reward || c.DropItem == profile.TokenItem))
+                error = "Use ordinary items, not native currency definitions.";
             var collection = SMain.Session.GetCollection<MythicRiftShopOffer>();
             if (error == null && selected == null && collection.Binding.Count(x => x.Profile == profile) >= MythicRiftShopRules.MaximumOffers)
                 error = "Maximum 100 offers per Rift profile.";
