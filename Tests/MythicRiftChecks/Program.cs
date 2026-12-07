@@ -46,4 +46,23 @@ var clock = Run();
 clock.Tick(Sec(10));
 try { clock.Tick(Sec(9)); throw new Exception("Clock rollback accepted"); }
 catch (ArgumentOutOfRangeException) { checks++; }
+Check(MythicRiftSettings.TryParseTiers(MythicRiftSettings.DefaultTiers, out var tiers) && tiers.Length == 6, "Default tiers parse");
+for (int i = 0; i < tiers.Length; i++)
+{
+    var expected = MythicRiftTier.ForLevel(i * 5 + 1);
+    Check(tiers[i].HealthBonusPercent == expected.HealthBonusPercent &&
+        tiers[i].DamageBonusPercent == expected.DamageBonusPercent &&
+        tiers[i].AffixCount == expected.AffixCount, "Defaults match hardcoded rules");
+}
+Check(!MythicRiftSettings.TryParseTiers("1,2,3", out _), "Missing tiers rejected");
+Check(!MythicRiftSettings.TryParseTiers(MythicRiftSettings.DefaultTiers.Replace("500,180,6", "1001,180,6"), out _), "HP overflow rejected");
+Check(!MythicRiftSettings.TryParseTiers(MythicRiftSettings.DefaultTiers.Replace("25,10,1", "25,10,7"), out _), "Too many affixes rejected");
+Check(!MythicRiftSettings.TryParseTiers(MythicRiftSettings.DefaultTiers.Replace("25,10,1", "-25,10,1"), out _), "Negative HP rejected");
+string Valid(int min = 1, int max = 30, int mobs = 120, int bosses = 3, int minutes = 20, int penalty = 15, int count = 1) =>
+    MythicRiftSettings.Validate(min, max, mobs, bosses, minutes, penalty, count, MythicRiftSettings.DefaultTiers);
+Check(Valid() == null, "Default settings valid");
+Check(Valid(min: 0) != null && Valid(max: 31) != null, "Level limits");
+Check(Valid(mobs: 0, bosses: 0) != null && Valid(bosses: -1) != null, "Objective limits");
+Check(Valid(minutes: 0) != null && Valid(minutes: 1, penalty: 61) != null, "Time limits");
+Check(Valid(count: -1) != null, "Reward limits");
 Console.WriteLine($"Passed {checks} Mythic Rift checks.");
