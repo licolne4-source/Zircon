@@ -252,6 +252,7 @@ namespace Server.Envir
 
         public static DBCollection<AccountInfo> AccountInfoList;
         public static DBCollection<CharacterInfo> CharacterInfoList;
+        public static DBCollection<UserMythicRiftProgress> UserMythicRiftProgressList;
         public static DBCollection<CharacterBeltLink> BeltLinkList;
         public static DBCollection<AutoPotionLink> AutoPotionLinkList;
         public static DBCollection<UserItem> UserItemList;
@@ -467,6 +468,7 @@ namespace Server.Envir
 
             AccountInfoList = Session.GetCollection<AccountInfo>();
             CharacterInfoList = Session.GetCollection<CharacterInfo>();
+            UserMythicRiftProgressList = Session.GetCollection<UserMythicRiftProgress>();
             BeltLinkList = Session.GetCollection<CharacterBeltLink>();
             AutoPotionLinkList = Session.GetCollection<AutoPotionLink>();
             UserItemList = Session.GetCollection<UserItem>();
@@ -1275,6 +1277,7 @@ namespace Server.Envir
             SafeZoneInfoList = null;
             AccountInfoList = null;
             CharacterInfoList = null;
+            UserMythicRiftProgressList = null;
             CurrencyInfoList = null;
             Globals.CurrencyInfoList = null;
             InstanceMapInfoList = null;
