@@ -851,9 +851,17 @@ namespace Server.Models
             var riftTier = MythicRiftService.GetMonsterTier(this);
             if (riftTier != null)
             {
+                var affixes = MythicRiftService.GetMonsterAffixes(this);
                 Stats[Stat.Health] = MythicRiftScaling.Scale(Stats[Stat.Health], riftTier.HealthBonusPercent);
                 foreach (Stat stat in new[] { Stat.MinDC, Stat.MaxDC, Stat.MinMC, Stat.MaxMC, Stat.MinSC, Stat.MaxSC })
                     Stats[stat] = MythicRiftScaling.Scale(Stats[stat], riftTier.DamageBonusPercent);
+                if (MythicRiftAffixes.Has(affixes, MythicRiftAffix.Fortified))
+                    Stats[Stat.Health] = MythicRiftScaling.Scale(Stats[Stat.Health], 20);
+                if (MythicRiftAffixes.Has(affixes, MythicRiftAffix.Haste))
+                {
+                    MoveDelay = MythicRiftAffixes.HasteDelay(MoveDelay);
+                    AttackDelay = MythicRiftAffixes.HasteDelay(AttackDelay);
+                }
             }
 
             Stats[Stat.Health] = Math.Max(1, Stats[Stat.Health]);
@@ -1208,7 +1216,9 @@ namespace Server.Models
 
             int regen = (int)Math.Max(1, Stats[Stat.Health] * 0.02F); //2% every 10 seconds aprox
 
-            ChangeHP(regen);
+            if (MythicRiftAffixes.Has(MythicRiftService.GetMonsterAffixes(this), MythicRiftAffix.Regenerating))
+                regen = MythicRiftAffixes.Percent(Stats[Stat.Health], 5);
+            ChangeHP(Math.Min(Math.Max(1, regen), Math.Max(0, Stats[Stat.Health] - CurrentHP)));
         }
 
         public virtual void ProcessSearch()
@@ -1908,13 +1918,15 @@ namespace Server.Models
 
             if (damage <= 0) return damage;
 
-            LifeSteal += damage * Stats[Stat.LifeSteal] / 100M;
+            LifeSteal += damage * (decimal)Stats[Stat.LifeSteal] / 100M;
+            if (ob is PlayerObject && MythicRiftAffixes.Has(MythicRiftService.GetMonsterAffixes(this), MythicRiftAffix.Vampiric))
+                LifeSteal += damage * 0.10M;
 
             if (LifeSteal > 1)
             {
-                int heal = (int)Math.Floor(LifeSteal);
+                int heal = (int)Math.Min(int.MaxValue, Math.Floor(LifeSteal));
                 LifeSteal -= heal;
-                ChangeHP(heal);
+                ChangeHP(Math.Min(heal, Math.Max(0, Stats[Stat.Health] - CurrentHP)));
             }
 
             foreach (UserMagic magic in Magics)
