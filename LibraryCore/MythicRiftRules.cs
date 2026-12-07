@@ -167,6 +167,55 @@ namespace Library
         }
     }
 
+    public enum MythicChestRarity { Common = 0, Rare = 1, Epic = 2, Legendary = 3, Mythic = 4 }
+
+    public static class MythicChestRules
+    {
+        public const int MaximumEntries = 100;
+        public const int MaximumWeight = 1000000;
+        public const int MaximumPity = 10000;
+
+        public static bool IsGuaranteed(int misses, int threshold) => threshold > 0 && misses >= threshold - 1;
+
+        public static int TotalWeight(IReadOnlyList<int> weights, IReadOnlyList<int> rarities, int minimum)
+        {
+            if (weights == null || rarities == null || weights.Count != rarities.Count ||
+                weights.Count == 0 || weights.Count > MaximumEntries || minimum < 0 || minimum > 4)
+                throw new ArgumentException("Invalid chest pool.");
+            int total = 0;
+            for (int i = 0; i < weights.Count; i++)
+            {
+                if (weights[i] <= 0 || weights[i] > MaximumWeight || rarities[i] < 0 || rarities[i] > 4)
+                    throw new ArgumentException("Invalid chest entry.");
+                if (rarities[i] >= minimum) total += weights[i];
+            }
+            return total;
+        }
+
+        // Ticket is uniform over the eligible weights. Pity filters the same pool, not a second roll.
+        public static int Select(IReadOnlyList<int> weights, IReadOnlyList<int> rarities, int minimum, int ticket)
+        {
+            int total = TotalWeight(weights, rarities, minimum);
+            if (ticket < 0 || ticket >= total) throw new ArgumentOutOfRangeException(nameof(ticket));
+            for (int i = 0; i < weights.Count; i++)
+            {
+                if (rarities[i] < minimum) continue;
+                if (ticket < weights[i]) return i;
+                ticket -= weights[i];
+            }
+            throw new InvalidOperationException("No eligible chest entry.");
+        }
+
+        public static int NextMisses(int misses, int rarity, int target) =>
+            rarity >= target ? 0 : (int)Math.Min(MaximumPity, Math.Max(0L, (long)misses) + 1);
+
+        public static string OpenId(string nonce)
+        {
+            return nonce != null && nonce.Length == 32 && Guid.TryParseExact(nonce, "N", out var id) && id != Guid.Empty
+                ? "chest:" + id.ToString("N") : null;
+        }
+    }
+
     public static class MythicRiftRanking
     {
         public static DateTime WeekStartUtc(DateTime utc)
