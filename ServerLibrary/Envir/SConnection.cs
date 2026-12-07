@@ -1527,6 +1527,24 @@ namespace Server.Envir
             Player.NPCSocketCombine(p);
         }
 
+        private DateTime nextRiftViewRequest, nextRiftStartRequest;
+
+        public void Process(C.MythicRiftRequest p)
+        {
+            if (Stage != GameStage.Game || Player == null || p == null) return;
+            if (p.Action == 1)
+            {
+                if (SEnvir.Now < nextRiftStartRequest) return;
+                nextRiftStartRequest = SEnvir.Now.AddSeconds(3);
+            }
+            else
+            {
+                if (SEnvir.Now < nextRiftViewRequest) return;
+                nextRiftViewRequest = SEnvir.Now.AddMilliseconds(500);
+            }
+            MythicRiftClientService.Handle(Player, p);
+        }
+
         public void Process(C.JoinInstance p)
         {
             if (Stage != GameStage.Game) return;
