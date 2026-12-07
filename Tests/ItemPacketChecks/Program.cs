@@ -302,6 +302,41 @@ Check(MonsterCodexSkillTree.TryReset(codexPlayer.Character) == CodexResetResult.
 Check(MonsterCodexProgress.TryLoad(codexPlayer.Character, out codexProgress) &&
     codexProgress.AvailablePoints == cpBeforePurchase && codexProgress.NextSkillResetUtc.HasValue,
     "Free reset refunds actual spent CP and stores cooldown");
+// Exercise the real C.ItemUse handler, including inventory consumption.
+codexPlayer.Buffs = new();
+codexPlayer.MagicObjects = new();
+codexPlayer.Character.CurrentHP = 100;
+var resetDeadline = codexProgress.NextSkillResetUtc;
+var resetScroll = Definition(ItemType.Consumable, 100);
+resetScroll.ItemName = "Codex Reset Scroll";
+resetScroll.Shape = 23;
+resetScroll.RequiredClass = RequiredClass.All;
+resetScroll.RequiredGender = RequiredGender.Male | RequiredGender.Female;
+var scrollStack = Put(codexPlayer, 0, resetScroll, 2);
+int scrollIndex = scrollStack.Index;
+codexPlayer.Connection.Process(new C.ItemUse { Link = Link(0) });
+Check(scrollStack.Count == 2, "Empty build cannot consume a reset scroll");
+Check(MonsterCodexSkillTree.TryPurchase(codexPlayer.Character, "pve_damage", 0) == CodexPurchaseResult.Success,
+    "New build during free reset cooldown");
+bool itemResetSetting = Config.CodexItemResetEnabled;
+Config.CodexItemResetEnabled = false;
+codexPlayer.Connection.Process(new C.ItemUse { Link = Link(0) });
+Check(scrollStack.Count == 2 && MonsterCodexProgress.TryLoad(codexPlayer.Character, out codexProgress) &&
+    codexProgress.SpentPoints > 0, "Disabled reset preserves scroll and build");
+Config.CodexItemResetEnabled = true;
+codexPlayer.Connection.Process(new C.ItemUse { Link = Link(0) });
+Check(scrollStack.Count == 1 && MonsterCodexProgress.TryLoad(codexPlayer.Character, out codexProgress) &&
+    codexProgress.AvailablePoints == cpBeforePurchase && codexProgress.NextSkillResetUtc == resetDeadline,
+    "Real item use consumes exactly one scroll, refunds CP and preserves free cooldown");
+codexPlayer.Connection.Process(new C.ItemUse { Link = Link(0) });
+Check(scrollStack.Count == 1, "Repeated request without a build cannot consume another scroll");
+Check(MonsterCodexSkillTree.TryPurchase(codexPlayer.Character, "pve_damage", 0) == CodexPurchaseResult.Success,
+    "Rebuild after scroll reset");
+codexPlayer.Connection.Process(new C.ItemUse { Link = Link(0) });
+Check(codexPlayer.Inventory[0] == null && MonsterCodexProgress.TryLoad(codexPlayer.Character, out codexProgress) &&
+    codexProgress.AvailablePoints == cpBeforePurchase && codexProgress.NextSkillResetUtc == resetDeadline,
+    "Last scroll removed and points refunded");
+Config.CodexItemResetEnabled = itemResetSetting;
 var originalRewardConfig = Config.CodexRewardDefinitions;
 Config.CodexRewardDefinitions = System.Text.Json.JsonSerializer.Serialize(new[]
 {
@@ -323,6 +358,7 @@ Check(reloadedMove.Character?.Index == characterIndex && reloadedMove.Account ==
     reloadedSwap.Account?.Index == accountIndex, "Exclusive ownership survives save and reload");
 
 var reloadedCodex = reload.GetCollection<CharacterInfo>().Binding.Single(x => x.Index == codexCharacterIndex);
+Check(!reload.GetCollection<UserItem>().Binding.Any(x => x.Index == scrollIndex), "Consumed scroll stack stays removed after database reload");
 Check(MonsterCodexProgress.TryLoad(reloadedCodex, out var reloadedCodexProgress) &&
     reloadedCodexProgress.ClaimedRewards.Contains("integration_test") &&
     reloadedCodexProgress.UnlockedTitles.Contains("Test title") &&
