@@ -27,6 +27,7 @@ namespace Server.Views
         private readonly Button add = new() { Text = "New profile", AutoSize = true };
         private readonly Button reload = new() { Text = "Reload / discard edits", AutoSize = true };
         private readonly Button shop = new() { Text = "Rift Token Shop", AutoSize = true };
+        private readonly Button chests = new() { Text = "Mythic Chest Manager", AutoSize = true };
         private readonly Label status = new() { AutoSize = true, MaximumSize = new Size(420, 0) };
         private readonly System.Windows.Forms.Timer timer = new() { Interval = 500 };
         private MythicRiftInfo selected;
@@ -67,7 +68,7 @@ namespace Server.Views
             defaults.Click += (_, _) => tiers.Text = MythicRiftSettings.DefaultTiers;
             Row("Default balance", defaults);
             var actions = new FlowLayoutPanel { AutoSize = true, WrapContents = true, Width = 420 };
-            actions.Controls.AddRange(new Control[] { add, save, reload, shop });
+            actions.Controls.AddRange(new Control[] { add, save, reload, shop, chests });
             Row("Actions", actions); Row("Status", status);
             preview.Columns.Add("Level", "Rift level"); preview.Columns.Add("HP", "HP bonus %");
             preview.Columns.Add("Damage", "Damage bonus %"); preview.Columns.Add("Affix", "Affixes");
@@ -76,6 +77,12 @@ namespace Server.Views
             add.Click += (_, _) => { if (!Offline) return; profiles.ClearSelected(); LoadSelection(); };
             reload.Click += (_, _) => { if (Offline) Reload(selected); };
             save.Click += (_, _) => SaveSelected();
+            chests.Click += (_, _) =>
+            {
+                if (!Offline) return;
+                using var dialog = new MythicChestManagerView();
+                dialog.ShowDialog(this);
+            };
             shop.Click += (_, _) =>
             {
                 if (!Offline || selected == null) return;
@@ -167,6 +174,7 @@ namespace Server.Views
         {
             save.Enabled = add.Enabled = reload.Enabled = Offline;
             shop.Enabled = Offline && selected != null;
+            chests.Enabled = Offline;
             status.Text = !Offline ? "Stop the server to save changes." : invalidStoredNumbers
                 ? "Stored values were outside editor bounds. Review displayed values before saving."
                 : "Server stopped. Profiles are saved to System.db. Test entry and rewards require separate config flags.";
