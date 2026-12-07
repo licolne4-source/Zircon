@@ -576,6 +576,9 @@ namespace Server.DBModels
         [Association("MythicRiftRewards", true)]
         public DBBindingList<UserMythicRiftReward> MythicRiftRewards { get; set; }
 
+        [Association("MythicRiftWeeklyRanks", true)]
+        public DBBindingList<UserMythicRiftWeeklyRank> MythicRiftWeeklyRanks { get; set; }
+
         [Association("UserDrops")]
         public DBBindingList<UserDrop> UserDrops { get; set; }
 
