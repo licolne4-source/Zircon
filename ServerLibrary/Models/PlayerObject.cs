@@ -16274,6 +16274,7 @@ namespace Server.Models
 
         public override void Die()
         {
+            bool riftDeath = !Dead;
             RevivalTime = SEnvir.Now + Config.AutoReviveDelay;
 
             RemoveMount();
@@ -16288,6 +16289,7 @@ namespace Server.Models
             TaggedMonsters.Clear();
 
             base.Die();
+            if (riftDeath) MythicRiftService.RecordPlayerDeath(this);
 
             for (int i = SpellList.Count - 1; i >= 0; i--)
                 SpellList[i].Despawn();
