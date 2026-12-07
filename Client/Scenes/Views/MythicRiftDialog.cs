@@ -26,7 +26,7 @@ namespace Client.Scenes.Views
         private List<int> profileIds = new();
         private List<string> profileNames = new();
         private int profile, level, unlocked;
-        private bool rankParty, rankPrevious, active, requested;
+        private bool rankParty, rankPrevious, active, requested, refreshAfterRun;
         private DateTime nextRequest, nextPoll, deadline;
         private string activeRun = "";
 
@@ -196,12 +196,14 @@ namespace Client.Scenes.Views
         {
             if (!p.HasRun)
             {
+                bool hadRun = !string.IsNullOrEmpty(activeRun);
                 bool wasActive = active;
                 active = false; activeRun = "";
-                if (wasActive)
+                if (hadRun)
                 {
-                    timeLabel.Text = "Run ended";
-                    Request(0);
+                    if (wasActive) timeLabel.Text = "Run ended";
+                    nextRequest = CEnvir.Now.AddMilliseconds(600);
+                    refreshAfterRun = true;
                 }
                 return;
             }
@@ -240,6 +242,13 @@ namespace Client.Scenes.Views
             {
                 requested = false;
                 messageLabel.Text = "Request timed out. Refresh.";
+            }
+            if (refreshAfterRun && !requested && CEnvir.Now >= nextRequest)
+            {
+                refreshAfterRun = false;
+                level = 0;
+                Request(0);
+                return;
             }
             if (CEnvir.Now >= nextPoll && !requested && CEnvir.Now >= nextRequest)
             {
