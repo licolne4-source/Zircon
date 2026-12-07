@@ -17,7 +17,8 @@ namespace Server.Views
         private readonly NumericUpDown minLevel = Number(1, 255, 1), maxRift = Number(1, 30, 30),
             monsters = Number(0, 10000, 120), bosses = Number(0, 1000, 3),
             minutes = Number(1, 1440, 20), deathSeconds = Number(0, 86400, 15), rewardCount = Number(0, 10000, 1),
-            rewardBonus = Number(0, 10000, 0), tokensPerLevel = Number(0, 1000, 0);
+            rewardBonus = Number(0, 10000, 0), tokensPerLevel = Number(0, 1000, 0), weeklyFirst = Number(0, 30000, 0),
+            weeklySecond = Number(0, 30000, 0), weeklyThird = Number(0, 30000, 0);
         private readonly TextBox tiers = new() { Width = 420 };
         private readonly DataGridView preview = new() { Width = 420, Height = 190, ReadOnly = true,
             AllowUserToAddRows = false, AllowUserToDeleteRows = false, RowHeadersVisible = false,
@@ -58,6 +59,7 @@ namespace Server.Views
             Row("Specific boss (optional)", boss); Row("Time limit (minutes)", minutes);
             Row("Death penalty (seconds)", deathSeconds); Row("Reward item", reward); Row("Base reward quantity", rewardCount);
             Row("Extra reward per 5-level band", rewardBonus); Row("Rift token item", token); Row("Tokens per Rift level", tokensPerLevel);
+            Row("Weekly #1 tokens", weeklyFirst); Row("Weekly #2 tokens", weeklySecond); Row("Weekly #3 tokens", weeklyThird);
             Row("Tier table: HP%, damage%, affixes", tiers);
             Row("Difficulty preview", preview);
             var defaults = new Button { Text = "Restore default tiers", AutoSize = true };
@@ -142,6 +144,7 @@ namespace Server.Views
             Put(minutes, selected?.TimeLimitMinutes ?? 20); Put(deathSeconds, selected?.DeathPenaltySeconds ?? 15);
             Put(rewardCount, selected?.RewardCount ?? 1);
             Put(rewardBonus, selected?.RewardBonusPerBand ?? 0); Put(tokensPerLevel, selected?.TokensPerLevel ?? 0);
+            Put(weeklyFirst, selected?.WeeklyFirstTokens ?? 0); Put(weeklySecond, selected?.WeeklySecondTokens ?? 0); Put(weeklyThird, selected?.WeeklyThirdTokens ?? 0);
             tiers.Text = selected?.TierTable ?? MythicRiftSettings.DefaultTiers;
             UpdatePreview();
             UpdateStatus();
@@ -170,7 +173,7 @@ namespace Server.Views
             int min = (int)minLevel.Value, max = (int)maxRift.Value, mob = (int)monsters.Value, bs = (int)bosses.Value,
                 time = (int)minutes.Value, death = (int)deathSeconds.Value, count = (int)rewardCount.Value;
             string table = tiers.Text.Trim();
-            string error = MythicRiftInfo.ValidateDefinition(title, enabled.Checked, inst, k, r, b, min, max, mob, bs, time, death, count, table, (int)rewardBonus.Value, t, (int)tokensPerLevel.Value);
+            string error = MythicRiftInfo.ValidateDefinition(title, enabled.Checked, inst, k, r, b, min, max, mob, bs, time, death, count, table, (int)rewardBonus.Value, t, (int)tokensPerLevel.Value, (int)weeklyFirst.Value, (int)weeklySecond.Value, (int)weeklyThird.Value);
             var collection = SMain.Session.GetCollection<MythicRiftInfo>();
             if (error == null && collection.Binding.Any(x => x != selected && string.Equals(x.Name, title, StringComparison.OrdinalIgnoreCase)))
                 error = "Profile name must be unique.";
@@ -186,6 +189,7 @@ namespace Server.Views
             profile.MonsterTarget = mob; profile.BossTarget = bs; profile.TimeLimitMinutes = time;
             profile.DeathPenaltySeconds = death; profile.RewardCount = count; profile.TierTable = table;
             profile.RewardBonusPerBand = (int)rewardBonus.Value; profile.TokenItem = t; profile.TokensPerLevel = (int)tokensPerLevel.Value;
+            profile.WeeklyFirstTokens = (int)weeklyFirst.Value; profile.WeeklySecondTokens = (int)weeklySecond.Value; profile.WeeklyThirdTokens = (int)weeklyThird.Value;
             SMain.Session.Save(true);
             Reload(profile);
             MessageBox.Show("Rift profile saved. Test entry and rewards require separate config flags.");
