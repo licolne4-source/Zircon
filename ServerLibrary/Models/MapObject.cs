@@ -1731,10 +1731,20 @@ namespace Server.Models
             return ob?.GroupMembers != null && ob.GroupMembers == GroupMembers;
         }
 
+        private void ApplyRiftEnrage(ref int min, ref int max)
+        {
+            if (this is not MonsterObject monster || monster.RiftRunId == Guid.Empty ||
+                !MythicRiftAffixes.IsEnraged(CurrentHP, Stats[Stat.Health]) ||
+                !MythicRiftAffixes.Has(MythicRiftService.GetMonsterAffixes(monster), MythicRiftAffix.Enraged)) return;
+            min = MythicRiftScaling.Scale(min, 25);
+            max = MythicRiftScaling.Scale(max, 25);
+        }
+
         public int GetDC()
         {
             int min = Stats[Stat.MinDC];
             int max = Stats[Stat.MaxDC];
+            ApplyRiftEnrage(ref min, ref max);
             int luck = Stats[Stat.Luck];
 
             if (min < 0) min = 0;
@@ -1751,12 +1761,13 @@ namespace Server.Models
                 if (luck < -SEnvir.Random.Next(10)) return min;
             }
 
-            return SEnvir.Random.Next(min, max + 1);
+            return max == int.MaxValue ? (int)SEnvir.Random.NextInt64(min, (long)max + 1) : SEnvir.Random.Next(min, max + 1);
         }
         public int GetMC()
         {
             int min = Stats[Stat.MinMC];
             int max = Stats[Stat.MaxMC];
+            ApplyRiftEnrage(ref min, ref max);
             int luck = Stats[Stat.Luck];
 
             if (min < 0) min = 0;
@@ -1773,12 +1784,13 @@ namespace Server.Models
                 if (luck < -SEnvir.Random.Next(10)) return min;
             }
 
-            return SEnvir.Random.Next(min, max + 1);
+            return max == int.MaxValue ? (int)SEnvir.Random.NextInt64(min, (long)max + 1) : SEnvir.Random.Next(min, max + 1);
         }
         public int GetSC()
         {
             int min = Stats[Stat.MinSC];
             int max = Stats[Stat.MaxSC];
+            ApplyRiftEnrage(ref min, ref max);
             int luck = Stats[Stat.Luck];
 
             if (min < 0) min = 0;
@@ -1795,7 +1807,7 @@ namespace Server.Models
                 if (luck < -SEnvir.Random.Next(10)) return min;
             }
 
-            return SEnvir.Random.Next(min, max + 1);
+            return max == int.MaxValue ? (int)SEnvir.Random.NextInt64(min, (long)max + 1) : SEnvir.Random.Next(min, max + 1);
         }
         public int GetSP()
         {
@@ -1817,7 +1829,7 @@ namespace Server.Models
                 if (luck < -SEnvir.Random.Next(10)) return min;
             }
 
-            return SEnvir.Random.Next(min, max + 1);
+            return max == int.MaxValue ? (int)SEnvir.Random.NextInt64(min, (long)max + 1) : SEnvir.Random.Next(min, max + 1);
         }
         public int GetAC()
         {
@@ -1835,7 +1847,7 @@ namespace Server.Models
                 if (SEnvir.Random.Next(10) < defensiveMastery) return max;
             }
 
-            return SEnvir.Random.Next(min, max + 1);
+            return max == int.MaxValue ? (int)SEnvir.Random.NextInt64(min, (long)max + 1) : SEnvir.Random.Next(min, max + 1);
         }
         public int GetMR()
         {
@@ -1845,7 +1857,7 @@ namespace Server.Models
             if (min < 0) min = 0;
             if (min >= max) return max;
 
-            return SEnvir.Random.Next(min, max + 1);
+            return max == int.MaxValue ? (int)SEnvir.Random.NextInt64(min, (long)max + 1) : SEnvir.Random.Next(min, max + 1);
         }
     }
 
