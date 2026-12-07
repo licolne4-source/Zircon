@@ -71,6 +71,7 @@ MythicRiftReservation Reserve(int instance = 1, byte seq = 0, int leader = 10, i
         MythicRiftSettings.DefaultTiers);
 var first = Reserve();
 Check(first != null && first.Run == null && first.Elapsed == TimeSpan.Zero, "Pending reservation does not run");
+Check(first.AllowsEntry(10, true, false) && !first.AllowsEntry(99, true, false) && !first.AllowsEntry(10, false, false), "Only roster may enter during synchronous start");
 Check(Reserve() == null && Reserve(seq: 1) == null, "Duplicate slot and participant rejected");
 Check(Reserve(instance: 2, leader: 12, ids: new[] { 12, 12 }) == null, "Duplicate roster rejected");
 Check(Reserve(instance: 2, leader: 12, ids: new[] { 13 }) == null, "Leader must belong to roster");
@@ -83,11 +84,13 @@ Check(!first.TryActivate(id => id == 10, Consume) && deductions == 0, "Partial t
 Check(!first.TryActivate(_ => true, () => false) && first.Run == null, "Missing key leaves reservation pending");
 Check(first.TryActivate(_ => true, Consume) && deductions == 1 && first.Run != null, "Full roster activates exactly once");
 Check(!first.TryActivate(_ => true, Consume) && deductions == 1, "Repeated activation cannot charge");
+Check(first.AllowsEntry(11, false, true) && !first.AllowsEntry(11, false, false) && !first.AllowsEntry(99, true, true), "Active roster only; no external rejoin");
 Check(registry.FindPlayer(11) == first && registry.FindPlayer(12) == second, "Participant membership is isolated");
 Check(registry.Release(1, 0, first.Id) && first.Closed && registry.FindPlayer(10) == null, "Unload releases all participants");
 var reused = Reserve();
 Check(reused != null && reused.Id != first.Id && !registry.Release(1, 0, first.Id), "Stale run cannot release reused slot");
 Check(!first.TryActivate(_ => true, Consume), "Closed reservation cannot reactivate");
+Check(!first.AllowsEntry(10, true, true), "Closed run denies admission");
 registry.Clear();
 Check(reused.Closed && second.Closed && registry.FindPlayer(12) == null, "Shutdown clears all reservations");
 Check(MythicRiftKeyPolicy.CanConsume(5, 5, 1, false, false, true), "Valid owned key");
