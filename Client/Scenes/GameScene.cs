@@ -281,6 +281,7 @@ namespace Client.Scenes
         public ConsignmentDialog ConsignmentBox;
         public DungeonFinderDialog DungeonFinderBox;
         public MythicRiftDialog MythicRiftBox;
+        public MythicRiftShopDialog MythicRiftShopBox;
         public CommunicationDialog CommunicationBox;
         public TradeDialog TradeBox;
         public GuildDialog GuildBox;
@@ -797,6 +798,12 @@ namespace Client.Scenes
                 Parent = this,
                 Visible = false,
                 Location = new Point(50, 50),
+            };
+            MythicRiftShopBox = new MythicRiftShopDialog
+            {
+                Parent = this,
+                Visible = false,
+                Location = new Point(85, 85),
             };
             EditCharacterBox = new EditCharacterDialog
             {
