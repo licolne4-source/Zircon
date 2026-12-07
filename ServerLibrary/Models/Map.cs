@@ -621,6 +621,7 @@ namespace Server.Models
                 }
 
                 if (map == null) break;
+                if (ob.Race == ObjectType.Player && !MythicRiftService.CanEnter((PlayerObject)ob, map)) break;
 
                 Point destination = movement.DestinationRegion.PointList[SEnvir.Random.Next(movement.DestinationRegion.PointList.Count)];
 
