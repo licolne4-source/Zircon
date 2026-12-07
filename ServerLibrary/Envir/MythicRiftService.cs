@@ -30,12 +30,9 @@ namespace Server.Envir
             if (destination == null) return false;
             var reservation = Find(destination.Instance, destination.InstanceSequence);
             if (reservation == null) return !IsDedicated(destination.Instance);
-            if (player?.Character == null || !reservation.Participants.Contains(player.Character.Index)) return false;
-            // Pending entry is permitted only during the synchronous start operation.
-            if (reservation == entering && !reservation.Active) return true;
-            return reservation.Active && reservation.Run?.Status == MythicRiftStatus.Active &&
-                player.CurrentMap?.Instance == destination.Instance &&
-                player.CurrentMap.InstanceSequence == destination.InstanceSequence;
+            if (player?.Character == null) return false;
+            return reservation.AllowsEntry(player.Character.Index, reservation == entering,
+                player.CurrentMap?.Instance == destination.Instance && player.CurrentMap.InstanceSequence == destination.InstanceSequence);
         }
 
         public static InstanceResult TryStart(InstanceInfo instance, PlayerObject leader)
@@ -120,8 +117,12 @@ namespace Server.Envir
                             instance.UserRecord.Remove(origin.Player.Name);
                     }
                     // Native unload is guarded against dropping occupied Rift maps. Pending runs are retried.
-                    if (maps[sequence] != null) SEnvir.UnloadInstance(instance, sequence);
-                    else Release(instance, sequence, reservation.Id);
+                    try
+                    {
+                        if (maps[sequence] != null) SEnvir.UnloadInstance(instance, sequence);
+                        else Release(instance, sequence, reservation.Id);
+                    }
+                    catch (Exception ex) { SEnvir.Log("Mythic Rift cleanup will retry: " + ex.Message); }
                 }
             }
         }
@@ -147,6 +148,27 @@ namespace Server.Envir
             if (!reservation.Active) return reservation != entering;
             reservation.Run.Tick(reservation.Elapsed);
             return reservation.Run.Status != MythicRiftStatus.Active;
+        }
+
+        public static void RecordPlayerDeath(PlayerObject player)
+        {
+            var map = player?.CurrentMap;
+            if (map?.Instance == null || player.Character == null) return;
+            var reservation = Find(map.Instance, map.InstanceSequence);
+            if (reservation?.Run == null || !reservation.Participants.Contains(player.Character.Index)) return;
+            if (!reservation.Run.RecordDeath(reservation.Elapsed)) return;
+            var maps = SEnvir.GetInstance(map.Instance);
+            if (maps == null || maps[map.InstanceSequence] == null) return;
+            DateTime expiry = SEnvir.Now.Add(reservation.Run.Remaining);
+            foreach (var room in maps[map.InstanceSequence].Values)
+            {
+                room.InstanceExpiry = expiry;
+                foreach (var member in room.Players)
+                {
+                    if (member.Character == null || !reservation.Participants.Contains(member.Character.Index)) continue;
+                    member.SetTimer("Map", expiry);
+                }
+            }
         }
 
         private static bool IsLive(PlayerObject player) =>
