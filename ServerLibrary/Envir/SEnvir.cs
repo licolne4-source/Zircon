@@ -254,6 +254,7 @@ namespace Server.Envir
         public static DBCollection<CharacterInfo> CharacterInfoList;
         public static DBCollection<UserMythicRiftProgress> UserMythicRiftProgressList;
         public static DBCollection<UserMythicRiftReward> UserMythicRiftRewardList;
+        public static DBCollection<UserMythicRiftWeeklyRank> UserMythicRiftWeeklyRankList;
         public static DBCollection<CharacterBeltLink> BeltLinkList;
         public static DBCollection<AutoPotionLink> AutoPotionLinkList;
         public static DBCollection<UserItem> UserItemList;
@@ -471,6 +472,7 @@ namespace Server.Envir
             CharacterInfoList = Session.GetCollection<CharacterInfo>();
             UserMythicRiftProgressList = Session.GetCollection<UserMythicRiftProgress>();
             UserMythicRiftRewardList = Session.GetCollection<UserMythicRiftReward>();
+            UserMythicRiftWeeklyRankList = Session.GetCollection<UserMythicRiftWeeklyRank>();
             BeltLinkList = Session.GetCollection<CharacterBeltLink>();
             AutoPotionLinkList = Session.GetCollection<AutoPotionLink>();
             UserItemList = Session.GetCollection<UserItem>();
@@ -1281,6 +1283,7 @@ namespace Server.Envir
             CharacterInfoList = null;
             UserMythicRiftProgressList = null;
             UserMythicRiftRewardList = null;
+            UserMythicRiftWeeklyRankList = null;
             CurrencyInfoList = null;
             Globals.CurrencyInfoList = null;
             InstanceMapInfoList = null;
@@ -1543,6 +1546,7 @@ namespace Server.Envir
                         if (Now >= EventTimerTime)
                         {
                             EventTimerTime = Now.AddMinutes(1);
+                            MythicRiftWeeklyService.ProcessClosedWeeks();
                             MythicRiftRewardService.ProcessPending();
 
                             foreach (var timer in EventTimer.Timers)
