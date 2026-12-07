@@ -129,9 +129,12 @@ namespace Server.Envir
                             current = SEnvir.MailInfoList.CreateNewObject();
                             mails.Add(current);
                             current.Sender = "Mythic Rift";
-                            current.Subject = receipt.RunId.StartsWith("shop:", StringComparison.Ordinal) ? "Rift shop purchase" :
+                            current.Subject = receipt.RunId.StartsWith("chest:", StringComparison.Ordinal) ? "Mythic Chest reward" :
+                                receipt.RunId.StartsWith("shop:", StringComparison.Ordinal) ? "Rift shop purchase" :
                                 receipt.RunId.StartsWith("weekly:", StringComparison.Ordinal) ? "Weekly Rift reward" : $"Rift +{receipt.Level} reward";
-                            current.Message = receipt.RunId.StartsWith("shop:", StringComparison.Ordinal)
+                            current.Message = receipt.RunId.StartsWith("chest:", StringComparison.Ordinal)
+                                ? $"Mythic Chest reward: {(MythicChestRarity)receipt.ChestRarity}. Receipt: {receipt.RunId}."
+                                : receipt.RunId.StartsWith("shop:", StringComparison.Ordinal)
                                 ? $"Rift Token Shop purchase. Paid {receipt.ShopTokenCost} tokens. Receipt: {receipt.RunId}."
                                 : receipt.RunId.StartsWith("weekly:", StringComparison.Ordinal)
                                 ? $"Weekly Mythic Rift ranking prize. Period: {receipt.RunId}."
