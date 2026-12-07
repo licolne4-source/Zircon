@@ -95,7 +95,7 @@ namespace Server.Envir
                     try
                     {
                         origin.Player.SetTimer("Map", expiry);
-                        origin.Player.Connection.ReceiveChatWithObservers(_ => "Mythic Rift +1 started (test mode).", MessageType.System);
+                        origin.Player.Connection.ReceiveChatWithObservers(_ => $"Mythic Rift +{reservation.Run.Level} started (test mode). Affixes: {reservation.Affixes}", MessageType.System);
                     }
                     catch (Exception ex) { SEnvir.Log("Mythic Rift start notification: " + ex.Message); }
                 }
@@ -201,8 +201,9 @@ namespace Server.Envir
                 !reservation.RecordPopulationKill(monster.RiftSpawnToken, owner.Character.Index, reservation.Elapsed)) return;
 
             var run = reservation.Run;
+            if (run.Status == MythicRiftStatus.Completed) SaveCompletion(reservation, map);
             string message = run.Status == MythicRiftStatus.Completed
-                ? $"Mythic Rift completed! Next key level: +{reservation.NextKeyLevel} (preview only)."
+                ? $"Mythic Rift completed! Unlock up to +{reservation.NextKeyLevel} for eligible participants."
                 : $"Rift progress: Monsters {run.MonstersKilled}/{run.MonsterTarget} | Bosses {run.BossesKilled}/{run.BossTarget}";
             foreach (var member in SEnvir.Players.Where(p => p.Character != null && reservation.Participants.Contains(p.Character.Index) &&
                 p.CurrentMap?.Instance == map.Instance && p.CurrentMap.InstanceSequence == map.InstanceSequence))
@@ -211,7 +212,50 @@ namespace Server.Envir
                 catch (Exception ex) { SEnvir.Log("Mythic Rift progress notification: " + ex.Message); }
             }
             if (run.Status == MythicRiftStatus.Completed)
-                SEnvir.Log($"Mythic Rift {reservation.Id} completed at +{run.Level}, proposed next level +{reservation.NextKeyLevel}.");
+                SEnvir.Log($"Mythic Rift {reservation.Id} completed at +{run.Level}, completion unlock +{reservation.NextKeyLevel}.");
+        }
+
+        private static int GetEntryLevel(CharacterInfo character, MythicRiftInfo profile)
+        {
+            var progress = character.MythicRiftProgress?.FirstOrDefault(p => p.Profile == profile);
+            return MythicRiftProgression.EntryLevel(progress?.UnlockedLevel ?? 1, profile.MaximumRiftLevel);
+        }
+
+        // Completion is credited only to original participants still in this instance.
+        // MirDB persists through its normal user database save cycle.
+        private static void SaveCompletion(MythicRiftReservation reservation, Map map)
+        {
+            var run = reservation.Run;
+            if (run?.Status != MythicRiftStatus.Completed || SEnvir.UserMythicRiftProgressList == null) return;
+            var profile = SEnvir.MythicRiftInfoList.Binding.FirstOrDefault(x => x.Index == reservation.ProfileIndex);
+            if (profile == null) return;
+            var runId = reservation.Id.ToString("N");
+            foreach (var member in SEnvir.Players.Where(p => p.Character != null &&
+                reservation.Participants.Contains(p.Character.Index) &&
+                p.CurrentMap?.Instance == map.Instance && p.CurrentMap.InstanceSequence == map.InstanceSequence).ToArray())
+            {
+                try
+                {
+                    var progress = member.Character.MythicRiftProgress.FirstOrDefault(p => p.Profile == profile);
+                    if (progress?.LastCompletedRun == runId) continue;
+                    if (progress == null)
+                    {
+                        progress = SEnvir.UserMythicRiftProgressList.CreateNewObject();
+                        progress.Character = member.Character;
+                        progress.Profile = profile;
+                    }
+                    progress.UnlockedLevel = MythicRiftProgression.Unlock(progress.UnlockedLevel, run.Level, reservation.NextKeyLevel, reservation.MaximumLevel);
+                    progress.HighestCompletedLevel = Math.Max(progress.HighestCompletedLevel, run.Level);
+                    progress.LastCompletedRun = runId;
+                }
+                catch (Exception ex) { SEnvir.Log("Mythic Rift progression failed: " + ex.Message); }
+            }
+        }
+
+        public static MythicRiftAffix GetMonsterAffixes(MonsterObject monster)
+        {
+            if (GetMonsterTier(monster) == null) return MythicRiftAffix.None;
+            return Find(monster.CurrentMap.Instance, monster.CurrentMap.InstanceSequence).Affixes;
         }
 
         private static bool CanEnterMapLevel(PlayerObject player, Map map)
@@ -264,7 +308,7 @@ namespace Server.Envir
             player.CurrentMap != null && !player.Dead;
 
         // Snapshot the actual native group; the client cannot supply a roster or a difficulty.
-        // Entry tokens are ordinary configured items; only level 1 is supported until persistent key progression is added.
+        // Entry tokens are ordinary configured items; difficulty is the leader's persistent unlock.
         public static MythicRiftReservation TryReserve(MythicRiftInfo profile, PlayerObject leader, byte sequence)
         {
             if (profile == null || !profile.Enabled || profile.Validate() != null || !IsLive(leader)) return null;
@@ -296,7 +340,7 @@ namespace Server.Envir
 
             if (!TryFindKey(leader, profile, out _, out _)) return null;
             return registry.Reserve(profile.Index, instance.Index, sequence, leader.Character.Index,
-                members.Select(x => x.Character.Index), 1, profile.MaximumRiftLevel, profile.MonsterTarget, profile.BossTarget,
+                members.Select(x => x.Character.Index), GetEntryLevel(leader.Character, profile), profile.MaximumRiftLevel, profile.MonsterTarget, profile.BossTarget,
                 TimeSpan.FromMinutes(profile.TimeLimitMinutes), TimeSpan.FromSeconds(profile.DeathPenaltySeconds), profile.TierTable);
         }
 
