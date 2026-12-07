@@ -99,4 +99,23 @@ Check(!MythicRiftKeyPolicy.CanConsume(5, 5, 0, false, false, true), "Empty stack
 Check(!MythicRiftKeyPolicy.CanConsume(5, 5, 1, true, false, true), "Locked key");
 Check(!MythicRiftKeyPolicy.CanConsume(5, 5, 1, false, true, true), "Expired key");
 Check(!MythicRiftKeyPolicy.CanConsume(5, 5, 1, false, false, false), "Foreign key");
+Check(MythicRiftScaling.Scale(1000, 25) == 1250, "Rift health scaling");
+Check(MythicRiftScaling.Scale(100, 180) == 280, "Rift attack scaling");
+Check(MythicRiftScaling.Scale(int.MaxValue, 500) == int.MaxValue, "Scaling saturates instead of overflowing");
+Check(MythicRiftScaling.Scale(0, 25) == 0 && MythicRiftScaling.Scale(-1, 25) == 0, "Nonpositive stats stay zero");
+var population = Reserve();
+var mobId = Guid.NewGuid(); var bossId = Guid.NewGuid();
+Check(population != null && !population.ObjectivesReachable, "Empty population cannot satisfy objectives");
+Check(population.RegisterSpawn(mobId, false) && !population.RegisterSpawn(mobId, true), "Spawn token cannot change category");
+Check(!population.ObjectivesReachable && population.RegisterSpawn(bossId, true) && population.ObjectivesReachable, "Both objective pools required");
+Check(!population.RecordPopulationKill(mobId, 10, Sec(1)), "Pending kill rejected");
+Check(population.TryActivate(_ => true, () => true), "Population activates");
+Check(!population.RegisterSpawn(Guid.NewGuid(), false), "Late respawns not registered");
+Check(!population.RecordPopulationKill(Guid.NewGuid(), 10, Sec(1)), "Unregistered summon rejected");
+Check(!population.RecordPopulationKill(mobId, 99, Sec(1)), "Outsider cannot credit");
+Check(population.RecordPopulationKill(mobId, 10, Sec(2)) && !population.RecordPopulationKill(mobId, 11, Sec(3)), "Only one credit across party");
+Check(population.RecordPopulationKill(bossId, 11, Sec(4)) && population.Run.Status == MythicRiftStatus.Completed &&
+    population.NextKeyLevel == 4, "Both objectives complete and calculate next key");
+Check(!population.RecordPopulationKill(bossId, 10, Sec(5)), "Completion immutable");
+registry.Clear();
 Console.WriteLine($"Passed {checks} Mythic Rift checks.");
