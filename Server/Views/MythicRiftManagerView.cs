@@ -13,10 +13,11 @@ namespace Server.Views
         private readonly ListBox profiles = new() { Dock = DockStyle.Fill };
         private readonly TextBox name = new() { Width = 260 };
         private readonly CheckBox enabled = new() { Text = "Enabled (configuration only)", AutoSize = true };
-        private readonly ComboBox instance = Choice(), key = Choice(), reward = Choice(), boss = Choice();
+        private readonly ComboBox instance = Choice(), key = Choice(), reward = Choice(), boss = Choice(), token = Choice();
         private readonly NumericUpDown minLevel = Number(1, 255, 1), maxRift = Number(1, 30, 30),
             monsters = Number(0, 10000, 120), bosses = Number(0, 1000, 3),
-            minutes = Number(1, 1440, 20), deathSeconds = Number(0, 86400, 15), rewardCount = Number(0, 10000, 1);
+            minutes = Number(1, 1440, 20), deathSeconds = Number(0, 86400, 15), rewardCount = Number(0, 10000, 1),
+            rewardBonus = Number(0, 10000, 0), tokensPerLevel = Number(0, 1000, 0);
         private readonly TextBox tiers = new() { Width = 420 };
         private readonly DataGridView preview = new() { Width = 420, Height = 190, ReadOnly = true,
             AllowUserToAddRows = false, AllowUserToDeleteRows = false, RowHeadersVisible = false,
@@ -55,7 +56,8 @@ namespace Server.Views
             Row("Minimum character level", minLevel); Row("Maximum Rift level", maxRift);
             Row("Normal monsters required", monsters); Row("Bosses required", bosses);
             Row("Specific boss (optional)", boss); Row("Time limit (minutes)", minutes);
-            Row("Death penalty (seconds)", deathSeconds); Row("Reward item", reward); Row("Reward quantity", rewardCount);
+            Row("Death penalty (seconds)", deathSeconds); Row("Reward item", reward); Row("Base reward quantity", rewardCount);
+            Row("Extra reward per 5-level band", rewardBonus); Row("Rift token item", token); Row("Tokens per Rift level", tokensPerLevel);
             Row("Tier table: HP%, damage%, affixes", tiers);
             Row("Difficulty preview", preview);
             var defaults = new Button { Text = "Restore default tiers", AutoSize = true };
@@ -110,7 +112,7 @@ namespace Server.Views
                 .Select(x => new ChoiceItem(x, $"{x.Name} (#{x.Index})")));
             var items = SMain.Session.GetCollection<ItemInfo>().Binding.OrderBy(x => x.ItemName)
                 .Select(x => new ChoiceItem(x, $"{x.ItemName} (#{x.Index})")).ToArray();
-            Fill(key, items); Fill(reward, items);
+            Fill(key, items); Fill(reward, items); Fill(token, items);
             Fill(boss, SMain.Session.GetCollection<MonsterInfo>().Binding.Where(x => x.IsBoss).OrderBy(x => x.MonsterName)
                 .Select(x => new ChoiceItem(x, $"{x.MonsterName} (#{x.Index})")));
             profiles.DataSource = null;
@@ -134,11 +136,12 @@ namespace Server.Views
             name.Text = selected?.Name ?? "";
             enabled.Checked = selected?.Enabled ?? false;
             Select(instance, selected?.Instance); Select(key, selected?.KeyItem);
-            Select(reward, selected?.RewardItem); Select(boss, selected?.RequiredBoss);
+            Select(reward, selected?.RewardItem); Select(boss, selected?.RequiredBoss); Select(token, selected?.TokenItem);
             Put(minLevel, selected?.MinimumCharacterLevel ?? 1); Put(maxRift, selected?.MaximumRiftLevel ?? 30);
             Put(monsters, selected?.MonsterTarget ?? 120); Put(bosses, selected?.BossTarget ?? 3);
             Put(minutes, selected?.TimeLimitMinutes ?? 20); Put(deathSeconds, selected?.DeathPenaltySeconds ?? 15);
             Put(rewardCount, selected?.RewardCount ?? 1);
+            Put(rewardBonus, selected?.RewardBonusPerBand ?? 0); Put(tokensPerLevel, selected?.TokensPerLevel ?? 0);
             tiers.Text = selected?.TierTable ?? MythicRiftSettings.DefaultTiers;
             UpdatePreview();
             UpdateStatus();
@@ -155,7 +158,7 @@ namespace Server.Views
             save.Enabled = add.Enabled = reload.Enabled = Offline;
             status.Text = !Offline ? "Stop the server to save changes." : invalidStoredNumbers
                 ? "Stored values were outside editor bounds. Review displayed values before saving."
-                : "Server stopped. Profiles are saved to System.db. Gameplay is not connected yet.";
+                : "Server stopped. Profiles are saved to System.db. Test entry and rewards require separate config flags.";
         }
 
         private void SaveSelected()
@@ -163,11 +166,11 @@ namespace Server.Views
             if (!Offline) return;
             string title = name.Text.Trim();
             var inst = Get<InstanceInfo>(instance);
-            var k = Get<ItemInfo>(key); var r = Get<ItemInfo>(reward); var b = Get<MonsterInfo>(boss);
+            var k = Get<ItemInfo>(key); var r = Get<ItemInfo>(reward); var b = Get<MonsterInfo>(boss); var t = Get<ItemInfo>(token);
             int min = (int)minLevel.Value, max = (int)maxRift.Value, mob = (int)monsters.Value, bs = (int)bosses.Value,
                 time = (int)minutes.Value, death = (int)deathSeconds.Value, count = (int)rewardCount.Value;
             string table = tiers.Text.Trim();
-            string error = MythicRiftInfo.ValidateDefinition(title, enabled.Checked, inst, k, r, b, min, max, mob, bs, time, death, count, table);
+            string error = MythicRiftInfo.ValidateDefinition(title, enabled.Checked, inst, k, r, b, min, max, mob, bs, time, death, count, table, (int)rewardBonus.Value, t, (int)tokensPerLevel.Value);
             var collection = SMain.Session.GetCollection<MythicRiftInfo>();
             if (error == null && collection.Binding.Any(x => x != selected && string.Equals(x.Name, title, StringComparison.OrdinalIgnoreCase)))
                 error = "Profile name must be unique.";
@@ -182,9 +185,10 @@ namespace Server.Views
             profile.MinimumCharacterLevel = min; profile.MaximumRiftLevel = max;
             profile.MonsterTarget = mob; profile.BossTarget = bs; profile.TimeLimitMinutes = time;
             profile.DeathPenaltySeconds = death; profile.RewardCount = count; profile.TierTable = table;
+            profile.RewardBonusPerBand = (int)rewardBonus.Value; profile.TokenItem = t; profile.TokensPerLevel = (int)tokensPerLevel.Value;
             SMain.Session.Save(true);
             Reload(profile);
-            MessageBox.Show("Rift profile saved. Gameplay integration is not active yet.");
+            MessageBox.Show("Rift profile saved. Test entry and rewards require separate config flags.");
         }
     }
 }
