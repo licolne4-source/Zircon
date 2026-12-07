@@ -16918,6 +16918,14 @@ namespace Server.Models
                 return;
             }
 
+            if (MythicRiftService.IsDedicated(instance))
+            {
+                var riftResult = MythicRiftService.TryStart(instance, this);
+                if (riftResult != InstanceResult.Success) SendInstanceMessage(instance, riftResult);
+                Enqueue(new S.JoinInstance { Success = riftResult == InstanceResult.Success, Result = riftResult });
+                return;
+            }
+
             if (CurrentMap.Instance != null)
             {
                 //Cannot move from one instance to another
@@ -16973,6 +16981,8 @@ namespace Server.Models
 
         public (byte? index, InstanceResult result) GetInstance(InstanceInfo instance, bool checkOnly = false, bool dungeonFinder = false, bool walkOn = false)
         {
+            if (MythicRiftService.IsDedicated(instance)) return (null, InstanceResult.Invalid);
+
             if (instance.ConnectRegion == null && !walkOn)
                 return (null, InstanceResult.ConnectRegionNotSet);
 
