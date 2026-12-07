@@ -120,6 +120,9 @@ namespace Server.Envir
         public static int MysteryShipRegionIndex { get; set; } = 0;
         public static int LairRegionIndex { get; set; } = 0;
 
+        [ConfigSection("MythicRift")]
+        public static bool EnableMythicRiftTestEntry { get; set; } = false;
+
         [ConfigSection("Items")]
         public static TimeSpan DropDuration { get; set; } = TimeSpan.FromMinutes(60);
         public static int DropDistance { get; set; } = 5;
