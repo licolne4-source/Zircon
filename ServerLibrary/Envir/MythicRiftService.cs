@@ -9,15 +9,145 @@ using S = Library.Network.ServerPackets;
 
 namespace Server.Envir
 {
-    // Server-thread only. Not connected to a client start request until the entry/rollback path is ready.
+    // Server-thread only. Entry is explicitly restricted to test-server mode.
     public static class MythicRiftService
     {
         private static readonly MythicRiftRegistry registry = new();
+        private static MythicRiftReservation entering;
+        public static bool TestEntryEnabled => Config.TestServer && Config.EnableMythicRiftTestEntry;
 
         public static MythicRiftReservation Find(InstanceInfo instance, byte sequence) =>
             instance == null ? null : registry.Find(instance.Index, sequence);
 
         public static MythicRiftReservation FindPlayer(int characterIndex) => registry.FindPlayer(characterIndex);
+
+        public static bool IsDedicated(InstanceInfo instance) =>
+            TestEntryEnabled && instance != null && SEnvir.MythicRiftInfoList != null &&
+            SEnvir.MythicRiftInfoList.Binding.Any(x => x.Enabled && x.Instance == instance);
+
+        public static bool CanEnter(PlayerObject player, Map destination)
+        {
+            if (destination == null) return false;
+            var reservation = Find(destination.Instance, destination.InstanceSequence);
+            if (reservation == null) return !IsDedicated(destination.Instance);
+            if (player?.Character == null || !reservation.Participants.Contains(player.Character.Index)) return false;
+            // Pending entry is permitted only during the synchronous start operation.
+            if (reservation == entering && !reservation.Active) return true;
+            return reservation.Active && reservation.Run?.Status == MythicRiftStatus.Active &&
+                player.CurrentMap?.Instance == destination.Instance &&
+                player.CurrentMap.InstanceSequence == destination.InstanceSequence;
+        }
+
+        public static InstanceResult TryStart(InstanceInfo instance, PlayerObject leader)
+        {
+            if (!IsDedicated(instance) || entering != null || !IsLive(leader)) return InstanceResult.Invalid;
+            var profiles = SEnvir.MythicRiftInfoList.Binding.Where(x => x.Enabled && x.Instance == instance).ToArray();
+            if (profiles.Length != 1 || profiles[0].Validate() != null) return InstanceResult.Invalid;
+            var profile = profiles[0];
+            if (!TryFindKey(leader, profile, out _, out _)) return InstanceResult.MissingItem;
+            var maps = SEnvir.GetInstance(instance);
+            if (maps == null) return InstanceResult.Invalid;
+            int index = Array.FindIndex(maps, x => x == null);
+            if (index < 0 || index > byte.MaxValue) return InstanceResult.NoSlots;
+            byte sequence = (byte)index;
+            var reservation = TryReserve(profile, leader, sequence);
+            if (reservation == null) return InstanceResult.Invalid;
+            var origins = SEnvir.Players.Where(p => p.Character != null && reservation.Participants.Contains(p.Character.Index))
+                .Select(p => (Player: p, Map: p.CurrentMap, Location: p.CurrentLocation)).ToArray();
+            bool success = false;
+            entering = reservation;
+            try
+            {
+                if (origins.Length != reservation.Participants.Count ||
+                    origins.Any(x => !IsLive(x.Player) || x.Player.Fishing ||
+                        x.Map?.GetCell(x.Location) == null || x.Map.GetCell(x.Location).Movements != null))
+                    return InstanceResult.Invalid;
+
+                if (SEnvir.LoadInstance(instance, sequence) == null) return InstanceResult.NoMap;
+                var destination = SEnvir.GetMap(instance.ConnectRegion.Map, instance, sequence);
+                if (destination == null) return InstanceResult.NoMap;
+                var entryCells = instance.ConnectRegion.PointList.Where(p =>
+                    destination.GetCell(p) is { } cell && cell.Movements == null).ToArray();
+                if (entryCells.Length == 0) return InstanceResult.NoMap;
+                foreach (var origin in origins)
+                {
+                    if (!CanEnterMapLevel(origin.Player, destination)) return InstanceResult.InsufficientLevel;
+                }
+
+                foreach (var origin in origins)
+                {
+                    var point = entryCells[SEnvir.Random.Next(entryCells.Length)];
+                    if (!origin.Player.Teleport(destination, point) ||
+                        origin.Player.CurrentMap != destination) return InstanceResult.NoMap;
+                }
+
+                // Records are provisional until activation; rollback removes them without cooldown.
+                foreach (var origin in origins) instance.UserRecord.Add(origin.Player.Name, sequence);
+                if (!TryActivate(reservation, profile, leader)) return InstanceResult.Invalid;
+                success = true;
+                foreach (var origin in origins)
+                {
+                    try
+                    {
+                        origin.Player.SetTimer("Map", SEnvir.Now.Add(reservation.Run.Remaining));
+                        origin.Player.Connection.ReceiveChatWithObservers(_ => "Mythic Rift +1 started (test mode).", MessageType.System);
+                    }
+                    catch (Exception ex) { SEnvir.Log("Mythic Rift start notification: " + ex.Message); }
+                }
+                return InstanceResult.Success;
+            }
+            catch (Exception ex)
+            {
+                SEnvir.Log("Mythic Rift start failed: " + ex);
+                return success ? InstanceResult.Success : InstanceResult.Invalid;
+            }
+            finally
+            {
+                entering = null;
+                if (!success)
+                {
+                    // Inspect actual positions, including a teleport that returned false after moving.
+                    foreach (var origin in origins)
+                    {
+                        try
+                        {
+                            if (origin.Player.CurrentMap?.Instance == instance &&
+                                origin.Player.CurrentMap.InstanceSequence == sequence)
+                                origin.Player.Teleport(origin.Map, origin.Location);
+                        }
+                        catch (Exception ex) { SEnvir.Log("Mythic Rift rollback: " + ex.Message); }
+                        if (instance.UserRecord.TryGetValue(origin.Player.Name, out byte recorded) && recorded == sequence)
+                            instance.UserRecord.Remove(origin.Player.Name);
+                    }
+                    // Native unload is guarded against dropping occupied Rift maps. Pending runs are retried.
+                    if (maps[sequence] != null) SEnvir.UnloadInstance(instance, sequence);
+                    else Release(instance, sequence, reservation.Id);
+                }
+            }
+        }
+
+        private static bool CanEnterMapLevel(PlayerObject player, Map map)
+        {
+            if (map.Info.MinimumLevel > player.Level || (map.Info.MaximumLevel > 0 && map.Info.MaximumLevel < player.Level)) return false;
+            var required = map.Info.RequiredClass;
+            if (required == RequiredClass.None || required == RequiredClass.All) return true;
+            var flag = player.Class switch
+            {
+                MirClass.Warrior => RequiredClass.Warrior, MirClass.Wizard => RequiredClass.Wizard,
+                MirClass.Taoist => RequiredClass.Taoist, MirClass.Assassin => RequiredClass.Assassin,
+                _ => RequiredClass.None
+            };
+            return flag != RequiredClass.None && (required & flag) == flag;
+        }
+
+        public static bool ShouldClose(InstanceInfo instance, byte sequence)
+        {
+            var reservation = Find(instance, sequence);
+            if (reservation == null) return false;
+            if (!reservation.Active) return reservation != entering;
+            reservation.Run.Tick(reservation.Elapsed);
+            return reservation.Run.Status != MythicRiftStatus.Active;
+        }
 
         private static bool IsLive(PlayerObject player) =>
             player?.Character != null && player.Connection != null && player.Node != null &&
@@ -46,7 +176,7 @@ namespace Server.Envir
             if ((instance.MinPlayerCount > 0 && members.Length < instance.MinPlayerCount) ||
                 (instance.MaxPlayerCount > 0 && members.Length > instance.MaxPlayerCount)) return null;
             if (members.Any(member => !IsLive(member) || member.CurrentMap.Instance != null ||
-                member.CurrentMap != leader.CurrentMap || member.TradePartner != null ||
+                member.CurrentMap != leader.CurrentMap || member.TradePartner != null || member.Fishing ||
                 member.Level < profile.MinimumCharacterLevel ||
                 (instance.MinPlayerLevel > 0 && member.Level < instance.MinPlayerLevel) ||
                 (instance.MaxPlayerLevel > 0 && member.Level > instance.MaxPlayerLevel) ||
@@ -90,7 +220,7 @@ namespace Server.Envir
             for (int i = 0; i < leader.Inventory.Length; i++)
             {
                 var item = leader.Inventory[i];
-                if (item?.Info != profile.KeyItem) continue;
+                if (item == null || item.Info != profile.KeyItem) continue;
                 bool blocked = (item.Flags & (UserItemFlags.Locked | UserItemFlags.Marriage | UserItemFlags.QuestItem)) != 0 ||
                     leader.TradeItems.ContainsKey(item);
                 bool expired = (item.Flags & UserItemFlags.Expirable) != 0 && item.ExpireTime <= TimeSpan.Zero;
@@ -132,6 +262,6 @@ namespace Server.Envir
             if (reservation != null) Release(instance, sequence, reservation.Id);
         }
 
-        public static void Clear() => registry.Clear();
+        public static void Clear() { entering = null; registry.Clear(); }
     }
 }
