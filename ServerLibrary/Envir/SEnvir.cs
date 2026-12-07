@@ -1359,6 +1359,7 @@ namespace Server.Envir
 
 
             Maps.Clear();
+            MythicRiftService.Clear();
             Instances.Clear();
             Objects.Clear();
             ActiveObjects.Clear();
@@ -4322,6 +4323,8 @@ namespace Server.Envir
         public static void UnloadInstance(InstanceInfo instance, byte instanceSequence)
         {
             if (Instances[instance][instanceSequence] == null) return;
+
+            MythicRiftService.OnUnload(instance, instanceSequence);
 
             foreach (KeyValuePair<MapInfo, Map> pair in Instances[instance][instanceSequence])
             {
