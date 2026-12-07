@@ -48,6 +48,7 @@ namespace Client.Scenes.Views
             }
             Color gold = Color.Gold, light = Color.White, purple = Color.Plum;
             Label(12, 8, 320, "MYTHIC RIFT | DIFFICULTY", gold);
+            Button(415, 5, 139, "Token Shop", () => { if (profile > 0) GameScene.Game?.MythicRiftShopBox?.Open(profile); });
             previousProfile = Button(12, 30, 30, "<", () => ChangeProfile(-1));
             profileLabel = Label(49, 30, 445, "Loading profiles...", light);
             nextProfile = Button(524, 30, 30, ">", () => ChangeProfile(1));
