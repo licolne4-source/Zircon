@@ -23,3 +23,25 @@ jobs:
         run: dotnet run --project Tests/MonsterCodexChecks/MonsterCodexChecks.csproj -c Release
       - name: Run item and database integration checks
         run: dotnet run --project Tests/ItemPacketChecks/ItemPacketChecks.csproj -c Release
+
+  client:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Build graphical client
+        run: dotnet build Client/Client.csproj -c Release -p:Platform=AnyCPU
+
+  administration:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Build Server.exe administration
+        run: dotnet build Server/Server.csproj -c Release -p:Platform=AnyCPU
