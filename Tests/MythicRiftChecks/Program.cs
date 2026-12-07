@@ -65,4 +65,35 @@ Check(Valid(min: 0) != null && Valid(max: 31) != null, "Level limits");
 Check(Valid(mobs: 0, bosses: 0) != null && Valid(bosses: -1) != null, "Objective limits");
 Check(Valid(minutes: 0) != null && Valid(minutes: 1, penalty: 61) != null, "Time limits");
 Check(Valid(count: -1) != null, "Reward limits");
+var registry = new MythicRiftRegistry();
+MythicRiftReservation Reserve(int instance = 1, byte seq = 0, int leader = 10, int[] ids = null, int level = 1, int max = 30) =>
+    registry.Reserve(1, instance, seq, leader, ids ?? new[] { 10, 11 }, level, max, 1, 1, Sec(100), Sec(15),
+        MythicRiftSettings.DefaultTiers);
+var first = Reserve();
+Check(first != null && first.Run == null && first.Elapsed == TimeSpan.Zero, "Pending reservation does not run");
+Check(Reserve() == null && Reserve(seq: 1) == null, "Duplicate slot and participant rejected");
+Check(Reserve(instance: 2, leader: 12, ids: new[] { 12, 12 }) == null, "Duplicate roster rejected");
+Check(Reserve(instance: 2, leader: 12, ids: new[] { 13 }) == null, "Leader must belong to roster");
+Check(Reserve(instance: 2, leader: 12, ids: new[] { 12 }, level: 4, max: 3) == null, "Profile cap enforced");
+var second = Reserve(instance: 2, leader: 12, ids: new[] { 12 }, level: 6);
+Check(second != null && second.Tier.AffixCount == 2 && first.Id != second.Id, "Independent slots and configured tier");
+int deductions = 0;
+bool Consume() { deductions++; return true; }
+Check(!first.TryActivate(id => id == 10, Consume) && deductions == 0, "Partial teleport never deducts key");
+Check(!first.TryActivate(_ => true, () => false) && first.Run == null, "Missing key leaves reservation pending");
+Check(first.TryActivate(_ => true, Consume) && deductions == 1 && first.Run != null, "Full roster activates exactly once");
+Check(!first.TryActivate(_ => true, Consume) && deductions == 1, "Repeated activation cannot charge");
+Check(registry.FindPlayer(11) == first && registry.FindPlayer(12) == second, "Participant membership is isolated");
+Check(registry.Release(1, 0, first.Id) && first.Closed && registry.FindPlayer(10) == null, "Unload releases all participants");
+var reused = Reserve();
+Check(reused != null && reused.Id != first.Id && !registry.Release(1, 0, first.Id), "Stale run cannot release reused slot");
+Check(!first.TryActivate(_ => true, Consume), "Closed reservation cannot reactivate");
+registry.Clear();
+Check(reused.Closed && second.Closed && registry.FindPlayer(12) == null, "Shutdown clears all reservations");
+Check(MythicRiftKeyPolicy.CanConsume(5, 5, 1, false, false, true), "Valid owned key");
+Check(!MythicRiftKeyPolicy.CanConsume(5, 6, 1, false, false, true), "Wrong key");
+Check(!MythicRiftKeyPolicy.CanConsume(5, 5, 0, false, false, true), "Empty stack");
+Check(!MythicRiftKeyPolicy.CanConsume(5, 5, 1, true, false, true), "Locked key");
+Check(!MythicRiftKeyPolicy.CanConsume(5, 5, 1, false, true, true), "Expired key");
+Check(!MythicRiftKeyPolicy.CanConsume(5, 5, 1, false, false, false), "Foreign key");
 Console.WriteLine($"Passed {checks} Mythic Rift checks.");
