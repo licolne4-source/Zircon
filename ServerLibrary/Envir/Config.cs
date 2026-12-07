@@ -123,6 +123,7 @@ namespace Server.Envir
         [ConfigSection("MythicRift")]
         public static bool EnableMythicRiftTestEntry { get; set; } = false;
         public static bool EnableMythicRiftTestRewards { get; set; } = false;
+        public static bool EnableMythicRiftWeeklyRewards { get; set; } = false;
 
         [ConfigSection("Items")]
         public static TimeSpan DropDuration { get; set; } = TimeSpan.FromMinutes(60);
