@@ -89,11 +89,11 @@ namespace Server.Envir
             }
         }
 
-        private static bool ValidItem(ItemInfo item, int quantity) =>
+        internal static bool ValidItem(ItemInfo item, int quantity) =>
             quantity == 0 || (quantity > 0 && item != null && item.StackSize > 0 &&
                 item.ItemEffect != ItemEffect.Experience && !SEnvir.IsCurrencyItem(item));
 
-        private static void TryDeliver(UserMythicRiftReward receipt)
+        internal static void TryDeliver(UserMythicRiftReward receipt)
         {
             if (receipt == null || receipt.Delivered || receipt.NeedsReview || receipt.Account == null) return;
             var mails = new List<MailInfo>();
@@ -129,8 +129,11 @@ namespace Server.Envir
                             current = SEnvir.MailInfoList.CreateNewObject();
                             mails.Add(current);
                             current.Sender = "Mythic Rift";
-                            current.Subject = receipt.RunId.StartsWith("weekly:", StringComparison.Ordinal) ? "Weekly Rift reward" : $"Rift +{receipt.Level} reward";
-                            current.Message = receipt.RunId.StartsWith("weekly:", StringComparison.Ordinal)
+                            current.Subject = receipt.RunId.StartsWith("shop:", StringComparison.Ordinal) ? "Rift shop purchase" :
+                                receipt.RunId.StartsWith("weekly:", StringComparison.Ordinal) ? "Weekly Rift reward" : $"Rift +{receipt.Level} reward";
+                            current.Message = receipt.RunId.StartsWith("shop:", StringComparison.Ordinal)
+                                ? $"Rift Token Shop purchase. Paid {receipt.ShopTokenCost} tokens. Receipt: {receipt.RunId}."
+                                : receipt.RunId.StartsWith("weekly:", StringComparison.Ordinal)
                                 ? $"Weekly Mythic Rift ranking prize. Period: {receipt.RunId}."
                                 : $"Congratulations on completing Mythic Rift +{receipt.Level}. Run: {receipt.RunId}.";
                             current.HasItem = true;
