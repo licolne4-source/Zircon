@@ -85,6 +85,42 @@ namespace Library
         public static int Percent(int value, int percent) => (int)Math.Clamp((long)Math.Max(0, value) * percent / 100, 0, int.MaxValue);
     }
 
+    public static class MythicRiftRewards
+    {
+        public const int AttachmentsPerMail = 5;
+        public const int MaximumAttachments = 50;
+
+        public static int Quantity(int baseCount, int perBand, int level)
+        {
+            if (baseCount < 0 || baseCount > 10000 || perBand < 0 || perBand > 10000 ||
+                level < 1 || level > MythicRiftTier.MaxLevel) throw new ArgumentOutOfRangeException(nameof(baseCount));
+            return checked(baseCount + perBand * ((level - 1) / 5));
+        }
+
+        public static int TokenQuantity(int perLevel, int level)
+        {
+            if (perLevel < 0 || perLevel > 1000 || level < 1 || level > MythicRiftTier.MaxLevel)
+                throw new ArgumentOutOfRangeException(nameof(perLevel));
+            return checked(perLevel * level);
+        }
+
+        public static int StackCount(int quantity, long stackSize)
+        {
+            if (quantity < 0 || (quantity > 0 && stackSize <= 0)) throw new ArgumentOutOfRangeException(nameof(quantity));
+            return quantity == 0 ? 0 : (int)(1 + (quantity - 1L) / stackSize);
+        }
+
+        public static bool Fits(int quantity, long stackSize, int tokens, long tokenStackSize)
+        {
+            try { return (long)StackCount(quantity, stackSize) + StackCount(tokens, tokenStackSize) <= MaximumAttachments; }
+            catch (ArgumentOutOfRangeException) { return false; }
+        }
+
+        public static bool CanDeliver(int occupied, int attachments, int capacity) =>
+            occupied >= 0 && attachments > 0 && capacity >= 0 && occupied <= capacity &&
+            attachments <= capacity - occupied;
+    }
+
     public static class MythicRiftSettings
     {
         public const string DefaultTiers = "25,10,1;60,25,2;120,50,3;200,80,4;350,120,5;500,180,6";
