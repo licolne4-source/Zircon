@@ -166,4 +166,24 @@ Check(MythicRiftProgression.TrySelectLevel(8, 3, out int lower) && lower == 3, "
 Check(!MythicRiftProgression.TrySelectLevel(8, 9, out _) &&
     !MythicRiftProgression.TrySelectLevel(8, -1, out _) &&
     !MythicRiftProgression.TrySelectLevel(31, 1, out _), "Forged level rejected");
+Check(MythicRiftShopRules.ValidOffer(10, 5, 1, 100) &&
+    MythicRiftShopRules.ValidOffer(1000000, 50, 30, 1), "Valid shop offer boundaries");
+Check(!MythicRiftShopRules.ValidOffer(0, 1, 1, 1) &&
+    !MythicRiftShopRules.ValidOffer(10, 51, 1, 1) &&
+    !MythicRiftShopRules.ValidOffer(10, 1, 31, 1) &&
+    !MythicRiftShopRules.ValidOffer(10, 1, 1, 0), "Reject free, oversized, invalid shop offers");
+Check(MythicRiftShopRules.TryPlanPayment(new long[] { 4, 2, 20 }, 10, out var payment) &&
+    payment.SequenceEqual(new long[] { 4, 2, 4 }), "Exact payment across stacks");
+Check(!MythicRiftShopRules.TryPlanPayment(new long[] { 4, 5 }, 10, out var insufficient) &&
+    insufficient.Length == 0, "Insufficient balance has no debit plan");
+Check(!MythicRiftShopRules.TryPlanPayment(new long[] { 100, -1 }, 10, out _) &&
+    !MythicRiftShopRules.TryPlanPayment(new long[] { 100 }, 0, out _), "Invalid stack or price rejected");
+Check(MythicRiftShopRules.TryPlanPayment(new long[] { long.MaxValue, long.MaxValue }, 1000000, out var largeDebit) &&
+    largeDebit.SequenceEqual(new long[] { 1000000, 0 }), "Debit plan does not overflow");
+string shopNonce = "9876543210abcdef0123456789abcdef";
+Check(MythicRiftShopRules.PurchaseId(shopNonce) == "shop:" + shopNonce &&
+    MythicRiftShopRules.PurchaseId(shopNonce.ToUpperInvariant()) == "shop:" + shopNonce, "Canonical idempotency key");
+Check(MythicRiftShopRules.PurchaseId("weekly:20261207:1:solo") == null &&
+    MythicRiftShopRules.PurchaseId(new string('0', 32)) == null &&
+    MythicRiftShopRules.PurchaseId(null) == null, "Reject foreign and empty purchase keys");
 Console.WriteLine($"Passed {checks} Mythic Rift checks.");
