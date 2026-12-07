@@ -71,6 +71,7 @@ namespace Library
         public int LeaderIndex { get; }
         public IReadOnlyList<int> Participants { get; }
         public MythicRiftTier Tier { get; }
+        public MythicRiftAffix Affixes => MythicRiftAffixes.ForCount(Tier.AffixCount);
         public int MaximumLevel { get; }
         public bool Active { get; private set; }
         public bool Closed { get; private set; }
