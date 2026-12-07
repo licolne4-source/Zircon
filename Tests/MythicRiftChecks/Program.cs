@@ -143,4 +143,22 @@ Check(MythicRiftRewards.Fits(6, 1, 60, 100) && !MythicRiftRewards.Fits(51, 1, 0,
 Check(!MythicRiftRewards.Fits(1, 0, 0, 0), "Invalid stack rejected");
 Check(MythicRiftRewards.CanDeliver(43, 7, 50) && !MythicRiftRewards.CanDeliver(44, 7, 50), "Mailbox capacity exact boundary");
 Check(!MythicRiftRewards.CanDeliver(0, 0, 50) && !MythicRiftRewards.CanDeliver(-1, 5, 50), "Reject empty and corrupt delivery");
+var sunday = new DateTime(2026, 12, 6, 23, 59, 59, DateTimeKind.Utc);
+var monday = sunday.AddSeconds(1);
+Check(MythicRiftRanking.WeekStartUtc(sunday) == new DateTime(2026, 11, 30, 0, 0, 0, DateTimeKind.Utc), "Sunday belongs to previous UTC week");
+Check(MythicRiftRanking.WeekStartUtc(monday) == monday, "Monday UTC opens next week");
+Check(MythicRiftRanking.WeekStartUtc(new DateTime(2027, 1, 1, 0, 0, 0, DateTimeKind.Utc)) ==
+    new DateTime(2026, 12, 28, 0, 0, 0, DateTimeKind.Utc), "Week crossing year boundary");
+Check(MythicRiftRanking.Compare(20, 200, 3, 19, 100, 0) < 0, "Level outranks time");
+Check(MythicRiftRanking.Compare(20, 100, 3, 20, 200, 0) < 0, "Effective time outranks deaths");
+Check(MythicRiftRanking.Compare(20, 100, 1, 20, 100, 2) < 0 &&
+    MythicRiftRanking.Compare(20, 100, 1, 20, 100, 1) == 0, "Death count resolves time tie");
+Check(MythicRiftRanking.Award(1, 100, 50, 25) == 100 &&
+    MythicRiftRanking.Award(2, 100, 50, 25) == 50 &&
+    MythicRiftRanking.Award(3, 100, 50, 25) == 25 &&
+    MythicRiftRanking.Award(4, 100, 50, 25) == 0, "Only top three get a prize");
+Check(MythicRiftRanking.AwardId(monday, 1, false) == "weekly:20261207:1:solo" &&
+    MythicRiftRanking.AwardId(monday, 1, true) != MythicRiftRanking.AwardId(monday, 1, false) &&
+    MythicRiftRanking.AwardId(monday.AddDays(7), 1, false) != MythicRiftRanking.AwardId(monday, 1, false) &&
+    MythicRiftRanking.AwardId(monday, 2, false) != MythicRiftRanking.AwardId(monday, 1, false), "Weekly payout key separates period, mode and profile");
 Console.WriteLine($"Passed {checks} Mythic Rift checks.");
