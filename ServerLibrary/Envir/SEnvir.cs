@@ -241,6 +241,7 @@ namespace Server.Envir
 
         public static DBCollection<MapInfo> MapInfoList;
         public static DBCollection<InstanceInfo> InstanceInfoList;
+        public static DBCollection<MythicRiftInfo> MythicRiftInfoList;
         public static DBCollection<DungeonInfo> DungeonInfoList;
         public static DBCollection<InstanceMapInfo> InstanceMapInfoList;
         public static DBCollection<SafeZoneInfo> SafeZoneInfoList;
@@ -451,6 +452,7 @@ namespace Server.Envir
 
             MapInfoList = Session.GetCollection<MapInfo>();
             InstanceInfoList = Session.GetCollection<InstanceInfo>();
+            MythicRiftInfoList = Session.GetCollection<MythicRiftInfo>();
             DungeonInfoList = Session.GetCollection<DungeonInfo>();
             SafeZoneInfoList = Session.GetCollection<SafeZoneInfo>();
             ItemInfoList = Session.GetCollection<ItemInfo>();
@@ -1268,6 +1270,7 @@ namespace Server.Envir
 
             MapInfoList = null;
             InstanceInfoList = null;
+            MythicRiftInfoList = null;
             DungeonInfoList = null;
             SafeZoneInfoList = null;
             AccountInfoList = null;
