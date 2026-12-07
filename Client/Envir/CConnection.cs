@@ -5111,6 +5111,11 @@ namespace Client.Envir
             fromCell.RefreshItem();
         }
 
+        public void Process(S.MythicRiftShopView p)
+        {
+            GameScene.Game?.MythicRiftShopBox?.Apply(p);
+        }
+
         public void Process(S.MythicRiftView p)
         {
             GameScene.Game?.MythicRiftBox?.Apply(p);
