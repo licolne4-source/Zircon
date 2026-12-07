@@ -6,5 +6,6 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../LibraryCore/MythicRiftRules.cs" Link="MythicRiftRules.cs" />
+    <Compile Include="../../LibraryCore/MythicRiftRegistry.cs" Link="MythicRiftRegistry.cs" />
   </ItemGroup>
 </Project>
