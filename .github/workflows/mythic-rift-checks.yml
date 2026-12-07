@@ -11,6 +11,15 @@ on:
       - 'Server/Views/MythicRiftManagerView.cs'
       - 'Server/SMain.cs'
       - 'ServerLibrary/Envir/SEnvir.cs'
+      - 'LibraryCore/Network/MythicRiftPackets.cs'
+      - 'ServerLibrary/Envir/MythicRift*.cs'
+      - 'ServerLibrary/DBModels/UserMythicRift*.cs'
+      - 'ServerLibrary/Envir/SConnection.cs'
+      - 'ServerLibrary/Models/PlayerObject.cs'
+      - 'Client/Scenes/Views/MythicRiftDialog.cs'
+      - 'Client/Scenes/Views/DungeonFinderDialog.cs'
+      - 'Client/Scenes/GameScene.cs'
+      - 'Client/Envir/CConnection.cs'
       - 'Tests/MythicRiftChecks/**'
       - '.github/workflows/mythic-rift-checks.yml'
 permissions:
@@ -25,3 +34,11 @@ jobs:
           dotnet-version: '10.0.x'
       - run: dotnet build ServerLibrary/ServerLibrary.csproj -c Release
       - run: dotnet run --project Tests/MythicRiftChecks/MythicRiftChecks.csproj -c Release
+  client-build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - run: dotnet build Client/Client.csproj -c Release -p:Platform=AnyCPU
