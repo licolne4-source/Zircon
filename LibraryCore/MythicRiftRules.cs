@@ -37,6 +37,16 @@ namespace Library
     }
 
     // Six fixed level bands, serialized as health,damage,affixes;... using invariant integers.
+    public static class MythicRiftScaling
+    {
+        public static int Scale(int value, int bonusPercent)
+        {
+            if (value <= 0) return 0;
+            if (bonusPercent < 0 || bonusPercent > 1000) throw new ArgumentOutOfRangeException(nameof(bonusPercent));
+            return (int)Math.Min(int.MaxValue, (long)value * (100L + bonusPercent) / 100L);
+        }
+    }
+
     public static class MythicRiftSettings
     {
         public const string DefaultTiers = "25,10,1;60,25,2;120,50,3;200,80,4;350,120,5;500,180,6";
