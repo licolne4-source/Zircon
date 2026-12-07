@@ -17530,6 +17530,11 @@ namespace Server.Models
 
             if (item == null || item.Info.ItemType != ItemType.LootBox) return;
 
+            if (MythicChestService.IsReserved(item.Info))
+            {
+                MythicChestService.Preview(this, p.Slot);
+                return;
+            }
             LootBoxUpdate(item, p.Slot);
         }
 
@@ -17540,6 +17545,7 @@ namespace Server.Models
             UserItem item = Inventory[p.Slot];
 
             if (item == null || item.Info.ItemType != ItemType.LootBox) return;
+            if (MythicChestService.IsReserved(item.Info)) return;
 
             var lootBoxInfo = SEnvir.LootBoxInfoList.Binding.FirstOrDefault(x => x.Index == item.Info.Shape);
             if (lootBoxInfo == null) return;
@@ -17578,6 +17584,7 @@ namespace Server.Models
             UserItem item = Inventory[p.Slot];
 
             if (item == null || item.Info.ItemType != ItemType.LootBox) return;
+            if (MythicChestService.IsReserved(item.Info)) return;
 
             var lootBoxInfo = SEnvir.LootBoxInfoList.Binding.FirstOrDefault(x => x.Index == item.Info.Shape);
             if (lootBoxInfo == null) return;
@@ -17605,6 +17612,7 @@ namespace Server.Models
             UserItem item = Inventory[p.Slot];
 
             if (item == null || item.Info.ItemType != ItemType.LootBox) return;
+            if (MythicChestService.IsReserved(item.Info)) return;
 
             var lootBoxInfo = SEnvir.LootBoxInfoList.Binding.FirstOrDefault(x => x.Index == item.Info.Shape);
             if (lootBoxInfo == null) return;
@@ -17714,6 +17722,7 @@ namespace Server.Models
             UserItem item = Inventory[p.Slot];
 
             if (item == null || item.Info.ItemType != ItemType.LootBox) return;
+            if (MythicChestService.IsReserved(item.Info)) return;
 
             var lootBoxInfo = SEnvir.LootBoxInfoList.Binding.FirstOrDefault(x => x.Index == item.Info.Shape);
             if (lootBoxInfo == null) return;
