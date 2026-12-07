@@ -51,6 +51,26 @@ namespace Server.Envir
             }
         }
 
+        // Stable key is scoped to the account by the existing receipt association.
+        public static bool QueueWeekly(UserMythicRiftWeeklyRank rank)
+        {
+            if (!Enabled || !Config.EnableMythicRiftWeeklyRewards || rank?.Account == null ||
+                rank.Profile == null || !rank.Frozen || rank.WeeklyTokens <= 0 ||
+                SEnvir.UserMythicRiftRewardList == null) return false;
+            string id = MythicRiftRanking.AwardId(new DateTime(rank.WeekTicks, DateTimeKind.Utc), rank.Profile.Index, rank.Party);
+            if (rank.Account.MythicRiftRewards.Any(r => r.RunId == id)) return true;
+            var receipt = SEnvir.UserMythicRiftRewardList.CreateNewObject();
+            receipt.RunId = id;
+            receipt.ProfileName = rank.Profile.Name;
+            receipt.Level = rank.Level;
+            receipt.TokenItem = rank.WeeklyTokenItem;
+            receipt.TokenQuantity = rank.WeeklyTokens;
+            receipt.EarnedAt = SEnvir.Now;
+            receipt.Account = rank.Account;
+            TryDeliver(receipt);
+            return true;
+        }
+
         public static void ProcessPending()
         {
             if (!Enabled || SEnvir.UserMythicRiftRewardList == null) return;
@@ -109,8 +129,10 @@ namespace Server.Envir
                             current = SEnvir.MailInfoList.CreateNewObject();
                             mails.Add(current);
                             current.Sender = "Mythic Rift";
-                            current.Subject = $"Rift +{receipt.Level} reward";
-                            current.Message = $"Congratulations on completing Mythic Rift +{receipt.Level}. Run: {receipt.RunId}.";
+                            current.Subject = receipt.RunId.StartsWith("weekly:", StringComparison.Ordinal) ? "Weekly Rift reward" : $"Rift +{receipt.Level} reward";
+                            current.Message = receipt.RunId.StartsWith("weekly:", StringComparison.Ordinal)
+                                ? $"Weekly Mythic Rift ranking prize. Period: {receipt.RunId}."
+                                : $"Congratulations on completing Mythic Rift +{receipt.Level}. Run: {receipt.RunId}.";
                             current.HasItem = true;
                         }
                         var item = SEnvir.CreateFreshItem(info);
