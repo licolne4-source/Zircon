@@ -52,6 +52,15 @@ namespace Library
         public static int EntryLevel(int unlocked, int maximum) =>
             Math.Clamp(unlocked, 1, Math.Clamp(maximum, 1, MythicRiftTier.MaxLevel));
 
+        // Native Dungeon Finder uses zero for highest unlocked; explicit requests must be in range.
+        public static bool TrySelectLevel(int unlocked, int requested, out int difficulty)
+        {
+            difficulty = 0;
+            if (unlocked < 1 || unlocked > MythicRiftTier.MaxLevel || requested < 0 || requested > unlocked) return false;
+            difficulty = requested == 0 ? unlocked : requested;
+            return true;
+        }
+
         // A lower-level clear must never remove an existing unlock.
         public static int Unlock(int previous, int completed, int proposed, int maximum)
         {
