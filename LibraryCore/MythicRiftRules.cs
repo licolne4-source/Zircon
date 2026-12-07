@@ -130,6 +130,43 @@ namespace Library
             attachments <= capacity - occupied;
     }
 
+    public static class MythicRiftShopRules
+    {
+        public const int MaximumOffers = 100;
+        public const int MaximumPrice = 1000000;
+        public const int MaximumQuantity = 10000;
+
+        public static bool ValidOffer(int price, int quantity, int minimumLevel, long stackSize) =>
+            price > 0 && price <= MaximumPrice && quantity > 0 && quantity <= MaximumQuantity &&
+            minimumLevel >= 1 && minimumLevel <= MythicRiftTier.MaxLevel &&
+            MythicRiftRewards.Fits(quantity, stackSize, 0, 0);
+
+        // Plans one exact payment across eligible inventory stacks; never subtracts on insufficient funds.
+        public static bool TryPlanPayment(IReadOnlyList<long> counts, int price, out long[] debit)
+        {
+            debit = Array.Empty<long>();
+            if (counts == null || price <= 0 || price > MaximumPrice) return false;
+            var plan = new long[counts.Count];
+            long remaining = price;
+            for (int i = 0; i < counts.Count; i++)
+            {
+                if (counts[i] < 0) return false;
+                plan[i] = Math.Min(remaining, counts[i]);
+                remaining -= plan[i];
+            }
+            if (remaining != 0) return false;
+            debit = plan;
+            return true;
+        }
+
+        public static string PurchaseId(string requestId)
+        {
+            return requestId != null && requestId.Length == 32 &&
+                Guid.TryParseExact(requestId, "N", out var id) && id != Guid.Empty
+                ? "shop:" + id.ToString("N") : null;
+        }
+    }
+
     public static class MythicRiftRanking
     {
         public static DateTime WeekStartUtc(DateTime utc)
