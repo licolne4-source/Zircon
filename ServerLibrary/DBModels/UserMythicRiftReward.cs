@@ -187,6 +187,66 @@ namespace Server.DBModels
         }
         private ItemInfo _ShopPaymentItem;
 
+        public int ChestDefinitionIndex
+        {
+            get => _ChestDefinitionIndex;
+            set
+            {
+                if (_ChestDefinitionIndex == value) return;
+                var old = _ChestDefinitionIndex; _ChestDefinitionIndex = value;
+                OnChanged(old, value, nameof(ChestDefinitionIndex));
+            }
+        }
+        private int _ChestDefinitionIndex;
+
+        public int ChestInputItemIndex
+        {
+            get => _ChestInputItemIndex;
+            set
+            {
+                if (_ChestInputItemIndex == value) return;
+                var old = _ChestInputItemIndex; _ChestInputItemIndex = value;
+                OnChanged(old, value, nameof(ChestInputItemIndex));
+            }
+        }
+        private int _ChestInputItemIndex;
+
+        public int ChestRarity
+        {
+            get => _ChestRarity;
+            set
+            {
+                if (_ChestRarity == value) return;
+                var old = _ChestRarity; _ChestRarity = value;
+                OnChanged(old, value, nameof(ChestRarity));
+            }
+        }
+        private int _ChestRarity;
+
+        public int ChestPityBefore
+        {
+            get => _ChestPityBefore;
+            set
+            {
+                if (_ChestPityBefore == value) return;
+                var old = _ChestPityBefore; _ChestPityBefore = value;
+                OnChanged(old, value, nameof(ChestPityBefore));
+            }
+        }
+        private int _ChestPityBefore;
+
+        public int ChestPityAfter
+        {
+            get => _ChestPityAfter;
+            set
+            {
+                if (_ChestPityAfter == value) return;
+                var old = _ChestPityAfter; _ChestPityAfter = value;
+                OnChanged(old, value, nameof(ChestPityAfter));
+            }
+        }
+        private int _ChestPityAfter;
+
         protected override void OnDeleted()
         {
             Account = null;
