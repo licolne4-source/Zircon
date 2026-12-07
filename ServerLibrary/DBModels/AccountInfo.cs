@@ -573,6 +573,9 @@ namespace Server.DBModels
         [Association("Mail")]
         public DBBindingList<MailInfo> Mail { get; set; }
 
+        [Association("MythicRiftRewards", true)]
+        public DBBindingList<UserMythicRiftReward> MythicRiftRewards { get; set; }
+
         [Association("UserDrops")]
         public DBBindingList<UserDrop> UserDrops { get; set; }
 
