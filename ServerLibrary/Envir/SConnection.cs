@@ -1529,6 +1529,24 @@ namespace Server.Envir
 
         private DateTime nextRiftViewRequest, nextRiftStartRequest;
 
+        private DateTime nextRiftShopView, nextRiftShopPurchase;
+
+        public void Process(C.MythicRiftShopRequest p)
+        {
+            if (Stage != GameStage.Game || Player == null || p == null) return;
+            if (p.OfferIndex == 0)
+            {
+                if (SEnvir.Now < nextRiftShopView) return;
+                nextRiftShopView = SEnvir.Now.AddMilliseconds(500);
+            }
+            else
+            {
+                if (SEnvir.Now < nextRiftShopPurchase) return;
+                nextRiftShopPurchase = SEnvir.Now.AddSeconds(1);
+            }
+            MythicRiftShopService.Handle(Player, p);
+        }
+
         public void Process(C.MythicRiftRequest p)
         {
             if (Stage != GameStage.Game || Player == null || p == null) return;
