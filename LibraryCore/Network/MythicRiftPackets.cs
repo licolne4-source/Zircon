@@ -36,6 +36,8 @@ namespace Library.Network.ServerPackets
 {
     public sealed class MythicChestPreview : Packet
     {
+        public bool Available { get; set; }
+        public string Message { get; set; }
         public int Slot { get; set; }
         public int ItemIndex { get; set; }
         public int DefinitionIndex { get; set; }
