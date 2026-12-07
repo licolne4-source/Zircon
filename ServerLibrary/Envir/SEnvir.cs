@@ -4355,6 +4355,13 @@ namespace Server.Envir
 
             // Never discard an occupied Rift map; retry evacuation on the next environment tick.
             if (rift && Instances[instance][instanceSequence].Values.Any(x => x.Players.Count > 0)) return;
+            if (rift)
+            {
+                // Dispose run objects before releasing the slot, so an old monster cannot outlive its run.
+                foreach (var room in Instances[instance][instanceSequence].Values.ToArray())
+                    foreach (var ob in room.Objects.ToArray())
+                        if (ob.Node != null && ob.CurrentMap == room && ob.Race != ObjectType.Player) ob.Despawn();
+            }
             MythicRiftService.OnUnload(instance, instanceSequence);
 
             RemoveSpawns(instance, instanceSequence);
