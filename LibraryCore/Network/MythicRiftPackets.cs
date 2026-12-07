@@ -3,6 +3,17 @@ using System.Collections.Generic;
 namespace Library.Network.ClientPackets
 {
     // Action: 0 = preview, 1 = start, 2 = ranking, 3 = progress.
+    public sealed class MythicRiftShopRequest : Packet
+    {
+        public int ProfileIndex { get; set; }
+        public int OfferIndex { get; set; } // zero = catalog
+        public string RequestId { get; set; }
+        public int ExpectedPrice { get; set; }
+        public int ExpectedQuantity { get; set; }
+        public int ExpectedItemIndex { get; set; }
+        public int ExpectedTokenIndex { get; set; }
+    }
+
     public sealed class MythicRiftRequest : Packet
     {
         public int Action { get; set; }
@@ -15,6 +26,31 @@ namespace Library.Network.ClientPackets
 
 namespace Library.Network.ServerPackets
 {
+    public sealed class MythicRiftShopOfferView
+    {
+        public int Index { get; set; }
+        public int ItemIndex { get; set; }
+        public string Name { get; set; }
+        public int Quantity { get; set; }
+        public int Price { get; set; }
+        public int MinimumLevel { get; set; }
+    }
+
+    public sealed class MythicRiftShopView : Packet
+    {
+        public bool Available { get; set; }
+        public int ProfileIndex { get; set; }
+        public string ProfileName { get; set; }
+        public int TokenIndex { get; set; }
+        public string TokenName { get; set; }
+        public long Balance { get; set; }
+        public int UnlockedLevel { get; set; }
+        public bool CanBuy { get; set; }
+        public string Message { get; set; }
+        public string RequestId { get; set; }
+        public List<MythicRiftShopOfferView> Offers { get; set; } = new();
+    }
+
     public sealed class MythicRiftView : Packet
     {
         public bool Available { get; set; }
