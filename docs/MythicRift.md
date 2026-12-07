@@ -1,6 +1,6 @@
 # Mythic Rift / Dungeon Challenge — etap 1
 
-Gałąź: feature/mythic-rift (od master). Etapy 1–2: fundament reguł, konfiguracja MirDB i panel administracyjny. Nie jest to jeszcze gotowa funkcja w grze.
+Gałąź: feature/mythic-rift (od master). Etapy 1–4: reguły, konfiguracja MirDB, panel, rezerwacja oraz eksperymentalne wejście przez Dungeon Finder. Nie jest to jeszcze gotowa funkcja produkcyjna.
 
 ## Cel
 Opcjonalne wyzwania PvE na istniejących instancjach Zircona, solo i w grupie. Zwykłe instancje pozostają bez zmian. Domyślne poziomy 1–30. Wyższe poziomy zwiększają trudność, nie dają pasywnych bonusów PvP.
@@ -24,7 +24,7 @@ Opcjonalne wyzwania PvE na istniejących instancjach Zircona, solo i w grupie. Z
 
 ## Kolejne etapy
 1. Definicje i konfiguracja w DB oraz Server.exe: zapisane. Unikalny run, rejestr uczestników, walidacja klucza: zapisane.
-2. Start instancji: przygotowano rezerwację, potwierdzenie obecności i pobranie klucza oraz sprzątanie przy unload. Natywne wejście/rollback i pakiet startu jeszcze niepodłączone.
+2. Start instancji: podłączono eksperymentalne wejście/rollback przez istniejący JoinInstance, potwierdzenie obecności, pobranie klucza i sprzątanie przy unload.
 3. Liczenie celów, kary za śmierć, skalowanie PvE, modyfikatory i testy izolacji.
 4. Pakiety, HUD, panel Dungeon Finder, synchronizacja po relogu.
 5. Nagrody, klucze, ranking, log audytowy i testy restartów/duplikacji.
@@ -51,7 +51,29 @@ Test ręczny: utwórz wyłączony profil, zapisz, zamknij i ponownie uruchom Ser
 
 - LibraryCore/MythicRiftRegistry.cs: rezerwacje przypisane do pary InstanceInfo.Index + InstanceSequence oraz unikalnego Guid. Lista uczestników to niezmienny snapshot ID postaci, nie nazwy ani aktualna lista party. Jeden gracz może należeć tylko do jednego runu. Ponowne użycie slotu nie pozwala staremu callbackowi usunąć nowego runu.
 - ServerLibrary/Envir/MythicRiftService.cs: serwer sprawdza istniejący profil, pusty slot, członków native party, lidera, poziomy, cooldown, mapę, safe zone (jeśli wymagane) oraz stan handlu. Po rezerwacji i udanym załadowaniu map wymagane jest potwierdzenie, że dokładnie wszyscy zapisani uczestnicy znajdują się w instancji. Dopiero wtedy pobierany jest jeden przedmiot z Inventory lidera i rusza Stopwatch. Klucz dobierany według referencji ItemInfo, nie po nazwie. Klucze z companion/storage, zablokowane, wygasłe, questowe i małżeńskie nie są pobierane. Nie używamy natywnego TakeItem, ponieważ pobiera również z companion inventory i nie sprawdza blokad.
-- Zamykanie instancji oraz czyszczenie środowiska usuwa rezerwacje. Na tym etapie wywołania startowe nie są dostępne z klienta. Nie wolno podłączać samego TryActivate bez obsługi rollbacku i wykluczenia natywnych alternatywnych wejść do tej samej instancji.
+- Zamykanie instancji oraz czyszczenie środowiska usuwa rezerwacje. Wywołania startowe są teraz dostępne przez Dungeon Finder wyłącznie po włączeniu obu flag testowych; natywne GetInstance, teleport, spawn i ruch przez portal sprawdzają autoryzację wejścia.
 - W przyszłym kodzie startu rezerwacja, load, teleport i aktywacja muszą być wykonywane w jednej operacji na wątku gry; przy błędzie cofnąć udane teleporty, wyczyścić slot i rezerwację, bez pobierania klucza. Przed aktywacją nie wolno dopuścić do naliczania nagród. Sprawdzić również natywne UserRecord i cooldown, wejścia przez NPC, portale i rejoin oraz opuszczenie drużyny. Nie traktować tego jako transakcji odpornej na awarię procesu lub bazy.
 - Na razie adapter dopuszcza wyłącznie Rift level 1. Poziom klucza 2–30 wymaga trwałego zapisu progresu lub oddzielnych definicji przedmiotów. Nie używamy UserItem.Level do kluczy, ponieważ natywne łączenie stosów nie rozróżnia niezależnego poziomu klucza. Klient nie może wybrać dowolnego poziomu.
 - Testy reguł obejmują rezerwacje, powtórne aktywacje, częściowy teleport, izolację uczestników, zwolnienie slotu, błędne klucze i reset rejestru. CI kompiluje również ServerLibrary. Nadal potrzebne testy realnych teleportów i pobierania z MirDB.
+
+## Eksperymentalne wejście i timer (etap 4)
+
+Tylko na osobnym serwerze testowym i kopii baz:
+
+```ini
+[System]
+TestServer=True
+
+[MythicRift]
+EnableMythicRiftTestEntry=True
+```
+
+Domyślnie obie flagi nie są włączone. Nie włączaj TestServer na produkcji: wpływa także na inne mechanizmy Zircona. Profil Enabled z poprawną instancją Player/Group, kluczem i regionem wejścia wybiera się w Mythic Rift Manager. W Instance Info ustaw ShowOnDungeonFinder, ShowTimer oraz prawidłowe regiony wyjściowe. Mapa musi posiadać plik .map i region wejścia z co najmniej jedną prawidłową komórką bez portalu. Użyj dedykowanej kopii instancji, bez RequiredItem i bez dodatkowych skryptów wejścia/zmiany mapy. Normalny Dungeon Finder zachowuje wcześniejszą ścieżkę, gdy bramka testowa jest wyłączona.
+
+- Kliknięcie wejścia w istniejącym Dungeon Finderze uruchamia testowy Rift +1. Lider płaci jednym skonfigurowanym kluczem dopiero po wejściu wszystkich uczestników. Nie ma jeszcze specjalnego okna wyboru poziomu.
+- Przy nieudanym starcie sprawdzamy faktyczną mapę każdego uczestnika, próbujemy przywrócić pozycje, usuwamy tymczasowe UserRecord bez cooldownu i sprzątamy slot. Jeśli nie uda się ewakuacja, slot pozostaje zarezerwowany do ponownej próby, zamiast usuwać mapę z graczem. Nie jest to transakcja odporna na awarię procesu lub bazy; uboczne zdarzenia teleportacji nie są wycofywane.
+- Dostęp jest sprawdzany również przez GetInstance, Spawn, Teleport i ruch przez portal. Do aktywnego runu nie ma rejoin z zewnątrz; po relogu native StartGame przenosi postać na mapę powrotu. Członkowie nie mogą zmieniać rosteru runu.
+- Zegar jest monotoniczny; śmierć uprawnionego uczestnika odejmuje skonfigurowaną karę i aktualizuje timer drużyny. Po wyczerpaniu czasu run jest zamykany przez pętlę środowiska; zwykłe instancje zachowują natywną obsługę czasu.
+- Na tym etapie NIE są podłączone: zliczanie zabitych potworów, ich skalowanie, affixes, nagrody i trwały poziom klucza. Testowy Rift zakończy się przez timeout, a nie ukończenie celów. Nie używać na produkcji.
+
+Testy ręczne na kopii DB: wejście solo, pełna drużyna, brak klucza, zablokowany klucz, gracz łowiący ryby, brak prawidłowej komórki wejściowej, uczestnik nie spełniający limitu mapy, niezależne sloty, próba wejścia z portalu, kara śmierci, wyczerpanie czasu, relog i nieudana ewakuacja. Potwierdź, że odrzucony start nie odejmuje klucza i że zwykłe instancje działają tak jak wcześniej. CI nie zastępuje testu w grze.
