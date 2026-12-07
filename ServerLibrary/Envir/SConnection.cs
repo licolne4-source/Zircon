@@ -1638,6 +1638,16 @@ namespace Server.Envir
             Player.IncreaseDiscipline();
         }
 
+        private DateTime nextMythicChestOpen;
+
+        public void Process(C.MythicChestOpenRequest p)
+        {
+            if (Stage != GameStage.Game || Player == null || p == null) return;
+            if (SEnvir.Now < nextMythicChestOpen) return;
+            nextMythicChestOpen = SEnvir.Now.AddSeconds(1);
+            MythicChestService.Open(Player, p);
+        }
+
         public void Process(C.LootBoxOpen p)
         {
             if (Stage != GameStage.Game) return;
