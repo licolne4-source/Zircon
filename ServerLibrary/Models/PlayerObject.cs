@@ -1536,10 +1536,27 @@ namespace Server.Models
 
         #region Communication
 
+        private DateTime nextRiftRankQuery;
+
         public void Chat(string text, List<int> linkedItemIndexes = null)
         {
             if (string.IsNullOrEmpty(text)) return;
             SEnvir.LogChat($"{Name}: {text}");
+
+            if (MythicRiftService.TestEntryEnabled && (text.Equals("@riftrank", StringComparison.OrdinalIgnoreCase) || text.StartsWith("@riftrank ", StringComparison.OrdinalIgnoreCase)))
+            {
+                if (SEnvir.Now < nextRiftRankQuery) return;
+                nextRiftRankQuery = SEnvir.Now.AddSeconds(5);
+                var args = text.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+                if (args.Length != 4 || !int.TryParse(args[1], out int profileIndex) ||
+                    !(args[2] == "solo" || args[2] == "party") || !(args[3] == "current" || args[3] == "previous"))
+                {
+                    Connection.ReceiveChat("Usage: @riftrank <profile index> solo|party current|previous", MessageType.System);
+                    return;
+                }
+                MythicRiftWeeklyService.Show(this, profileIndex, args[2] == "party", args[3] == "previous");
+                return;
+            }
 
             //Item Links
 
