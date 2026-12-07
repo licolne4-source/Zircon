@@ -251,6 +251,16 @@ namespace Client.Scenes.Views
             };
             JoinButton.MouseClick += (o, e) => JoinInstance();
 
+            var mythicButton = new DXButton
+            {
+                Size = new Size(110, SmallButtonHeight), Location = new Point(368, 35), Parent = this,
+                ButtonType = ButtonType.SmallButton, Label = { Text = "Mythic Rift" }
+            };
+            mythicButton.MouseClick += (_, _) =>
+            {
+                if (GameScene.Game?.MythicRiftBox != null) GameScene.Game.MythicRiftBox.Visible = true;
+            };
+
             #endregion
         }
 
