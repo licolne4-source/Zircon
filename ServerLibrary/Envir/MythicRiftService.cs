@@ -47,7 +47,7 @@ namespace Server.Envir
                 player.CurrentMap?.Instance == destination.Instance && player.CurrentMap.InstanceSequence == destination.InstanceSequence);
         }
 
-        public static InstanceResult TryStart(InstanceInfo instance, PlayerObject leader)
+        public static InstanceResult TryStart(InstanceInfo instance, PlayerObject leader, int requestedLevel = 0)
         {
             if (!IsDedicated(instance) || entering != null || !IsLive(leader)) return InstanceResult.Invalid;
             var profiles = SEnvir.MythicRiftInfoList.Binding.Where(x => x.Enabled && x.Instance == instance).ToArray();
@@ -59,7 +59,7 @@ namespace Server.Envir
             int index = Array.FindIndex(maps, x => x == null);
             if (index < 0 || index > byte.MaxValue) return InstanceResult.NoSlots;
             byte sequence = (byte)index;
-            var reservation = TryReserve(profile, leader, sequence);
+            var reservation = TryReserve(profile, leader, sequence, requestedLevel);
             if (reservation == null) return InstanceResult.Invalid;
             var origins = SEnvir.Players.Where(p => p.Character != null && reservation.Participants.Contains(p.Character.Index))
                 .Select(p => (Player: p, Map: p.CurrentMap, Location: p.CurrentLocation)).ToArray();
@@ -107,6 +107,7 @@ namespace Server.Envir
                     try
                     {
                         origin.Player.SetTimer("Map", expiry);
+                        MythicRiftClientService.SendState(origin.Player);
                         origin.Player.Connection.ReceiveChatWithObservers(_ => $"Mythic Rift +{reservation.Run.Level} started (test mode). Affixes: {reservation.Affixes}", MessageType.System);
                     }
                     catch (Exception ex) { SEnvir.Log("Mythic Rift start notification: " + ex.Message); }
@@ -228,14 +229,14 @@ namespace Server.Envir
             foreach (var member in SEnvir.Players.Where(p => p.Character != null && reservation.Participants.Contains(p.Character.Index) &&
                 p.CurrentMap?.Instance == map.Instance && p.CurrentMap.InstanceSequence == map.InstanceSequence))
             {
-                try { member.Connection?.ReceiveChatWithObservers(_ => message, MessageType.System); }
+                try { MythicRiftClientService.SendState(member); member.Connection?.ReceiveChatWithObservers(_ => message, MessageType.System); }
                 catch (Exception ex) { SEnvir.Log("Mythic Rift progress notification: " + ex.Message); }
             }
             if (run.Status == MythicRiftStatus.Completed)
                 SEnvir.Log($"Mythic Rift {reservation.Id} completed at +{run.Level}, completion unlock +{reservation.NextKeyLevel}.");
         }
 
-        private static int GetEntryLevel(CharacterInfo character, MythicRiftInfo profile)
+        internal static int GetEntryLevel(CharacterInfo character, MythicRiftInfo profile)
         {
             var progress = character.MythicRiftProgress?.FirstOrDefault(p => p.Profile == profile);
             return MythicRiftProgression.EntryLevel(progress?.UnlockedLevel ?? 1, profile.MaximumRiftLevel);
@@ -362,7 +363,7 @@ namespace Server.Envir
                 foreach (var member in room.Players)
                 {
                     if (member.Character == null || !reservation.Participants.Contains(member.Character.Index)) continue;
-                    try { member.SetTimer("Map", expiry); }
+                    try { member.SetTimer("Map", expiry); MythicRiftClientService.SendState(member); }
                     catch (Exception ex) { SEnvir.Log("Mythic Rift timer notification: " + ex.Message); }
                 }
             }
@@ -374,7 +375,7 @@ namespace Server.Envir
 
         // Snapshot the actual native group; the client cannot supply a roster or a difficulty.
         // Entry tokens are ordinary configured items; difficulty is the leader's persistent unlock.
-        public static MythicRiftReservation TryReserve(MythicRiftInfo profile, PlayerObject leader, byte sequence)
+        public static MythicRiftReservation TryReserve(MythicRiftInfo profile, PlayerObject leader, byte sequence, int requestedLevel = 0)
         {
             if (profile == null || !profile.Enabled || profile.Validate() != null || !IsLive(leader)) return null;
             var instance = profile.Instance;
@@ -404,8 +405,10 @@ namespace Server.Envir
                 (instance.UserCooldown.TryGetValue(member.Name, out var cooldown) && cooldown > SEnvir.Now))) return null;
 
             if (!TryFindKey(leader, profile, out _, out _)) return null;
+            int unlocked = GetEntryLevel(leader.Character, profile);
+            if (!MythicRiftProgression.TrySelectLevel(unlocked, requestedLevel, out int difficulty)) return null;
             return registry.Reserve(profile.Index, instance.Index, sequence, leader.Character.Index,
-                members.Select(x => x.Character.Index), GetEntryLevel(leader.Character, profile), profile.MaximumRiftLevel, profile.MonsterTarget, profile.BossTarget,
+                members.Select(x => x.Character.Index), difficulty, profile.MaximumRiftLevel, profile.MonsterTarget, profile.BossTarget,
                 TimeSpan.FromMinutes(profile.TimeLimitMinutes), TimeSpan.FromSeconds(profile.DeathPenaltySeconds), profile.TierTable);
         }
 
@@ -432,7 +435,7 @@ namespace Server.Envir
                 () => ConsumeKey(leader, profile));
         }
 
-        private static bool TryFindKey(PlayerObject leader, MythicRiftInfo profile, out int slot, out UserItem key)
+        internal static bool TryFindKey(PlayerObject leader, MythicRiftInfo profile, out int slot, out UserItem key)
         {
             slot = -1; key = null;
             if (profile?.KeyItem == null || leader?.Inventory == null || leader.TradePartner != null) return false;
