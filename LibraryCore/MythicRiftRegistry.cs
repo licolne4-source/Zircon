@@ -76,6 +76,11 @@ namespace Library
         public bool Closed { get; private set; }
         internal bool Activating { get; private set; }
         private readonly MythicRiftRun run;
+        private readonly Dictionary<Guid, bool> population = new();
+        public const int MaximumPopulation = 11000;
+        public int PopulationCount => population.Count;
+        public int InitialBosses => population.Values.Count(x => x);
+        public int InitialMonsters => population.Count - InitialBosses;
         private readonly System.Diagnostics.Stopwatch clock = new();
 
         public MythicRiftRun Run => Active && !Closed ? run : null;
@@ -87,6 +92,21 @@ namespace Library
         {
             ProfileIndex = profile; InstanceIndex = instance; Sequence = sequence; LeaderIndex = leader;
             Participants = Array.AsReadOnly(participants); this.run = run; Tier = tier; MaximumLevel = maximumLevel;
+        }
+
+        // Only the pre-entry population can contribute; no registration after activation.
+        public bool RegisterSpawn(Guid token, bool boss)
+        {
+            if (Active || Closed || Activating || token == Guid.Empty || population.Count >= MaximumPopulation) return false;
+            return population.TryAdd(token, boss);
+        }
+
+        public bool ObjectivesReachable => InitialMonsters >= run.MonsterTarget && InitialBosses >= run.BossTarget;
+
+        public bool RecordPopulationKill(Guid token, int character, TimeSpan elapsed)
+        {
+            if (!Active || Closed || !Participants.Contains(character) || !population.TryGetValue(token, out bool boss)) return false;
+            return run.RecordKill(token, boss, elapsed);
         }
 
         public bool AllowsEntry(int character, bool duringStart, bool alreadyInside) =>
