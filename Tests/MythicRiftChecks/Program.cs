@@ -161,4 +161,9 @@ Check(MythicRiftRanking.AwardId(monday, 1, false) == "weekly:20261207:1:solo" &&
     MythicRiftRanking.AwardId(monday, 1, true) != MythicRiftRanking.AwardId(monday, 1, false) &&
     MythicRiftRanking.AwardId(monday.AddDays(7), 1, false) != MythicRiftRanking.AwardId(monday, 1, false) &&
     MythicRiftRanking.AwardId(monday, 2, false) != MythicRiftRanking.AwardId(monday, 1, false), "Weekly payout key separates period, mode and profile");
+Check(MythicRiftProgression.TrySelectLevel(8, 0, out int highest) && highest == 8, "Legacy entry chooses highest unlock");
+Check(MythicRiftProgression.TrySelectLevel(8, 3, out int lower) && lower == 3, "Lower unlocked level allowed");
+Check(!MythicRiftProgression.TrySelectLevel(8, 9, out _) &&
+    !MythicRiftProgression.TrySelectLevel(8, -1, out _) &&
+    !MythicRiftProgression.TrySelectLevel(31, 1, out _), "Forged level rejected");
 Console.WriteLine($"Passed {checks} Mythic Rift checks.");
