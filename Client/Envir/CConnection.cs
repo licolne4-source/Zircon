@@ -5111,6 +5111,23 @@ namespace Client.Envir
             fromCell.RefreshItem();
         }
 
+        public void Process(S.MythicChestPreview p)
+        {
+            var game = GameScene.Game;
+            var grid = game?.InventoryBox?.Grid?.Grid;
+            if (grid != null && p.Slot >= 0 && p.Slot < grid.Length)
+            {
+                var cell = grid[p.Slot];
+                if (cell?.Item?.Index == p.ItemIndex) cell.Locked = false;
+            }
+            game?.MythicChestBox?.Apply(p);
+        }
+
+        public void Process(S.MythicChestResult p)
+        {
+            GameScene.Game?.MythicChestBox?.Apply(p);
+        }
+
         public void Process(S.MythicRiftShopView p)
         {
             GameScene.Game?.MythicRiftShopBox?.Apply(p);
