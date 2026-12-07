@@ -30,6 +30,8 @@ namespace Server.Models
         protected virtual bool CanDropRewards => true;
 
         public SpawnInfo SpawnInfo;
+        public Guid RiftRunId { get; internal set; }
+        public Guid RiftSpawnToken { get; internal set; }
         public int DropSet;
 
         public int VengeanceStacks;
@@ -676,7 +678,7 @@ namespace Server.Models
             VengeanceDecayTime = DateTime.MinValue;
             CancelAutoPath();
 
-            if (SpawnInfo != null && SpawnInfo.Info.EasterEventChance > 0 && SEnvir.Now < Config.EasterEventEnd)
+            if (RiftRunId == Guid.Empty && SpawnInfo != null && SpawnInfo.Info.EasterEventChance > 0 && SEnvir.Now < Config.EasterEventEnd)
                 EasterEventMob = SEnvir.Random.Next(SpawnInfo.Info.EasterEventChance) == 0;
 
             int offset = 1000000;
@@ -845,6 +847,14 @@ namespace Server.Models
             }
 
             ApplyVengeanceStats();
+
+            var riftTier = MythicRiftService.GetMonsterTier(this);
+            if (riftTier != null)
+            {
+                Stats[Stat.Health] = MythicRiftScaling.Scale(Stats[Stat.Health], riftTier.HealthBonusPercent);
+                foreach (Stat stat in new[] { Stat.MinDC, Stat.MaxDC, Stat.MinMC, Stat.MaxMC, Stat.MinSC, Stat.MaxSC })
+                    Stats[stat] = MythicRiftScaling.Scale(Stats[stat], riftTier.DamageBonusPercent);
+            }
 
             Stats[Stat.Health] = Math.Max(1, Stats[Stat.Health]);
             Stats[Stat.Mana] = Math.Max(1, Stats[Stat.Mana]);
@@ -2655,7 +2665,9 @@ namespace Server.Models
 
         public override void Die()
         {
+            if (RiftRunId != Guid.Empty && Dead) return;
             base.Die();
+            if (RiftRunId != Guid.Empty) MythicRiftService.RecordMonsterDeath(this);
 
             TriggerVengeance();
 
@@ -2696,7 +2708,7 @@ namespace Server.Models
 
         protected void YieldReward()
         {
-            if (EXPOwner == null || PetOwner != null) return;
+            if (EXPOwner == null || PetOwner != null || RiftRunId != Guid.Empty) return;
 
             decimal eRate = 1M + ExtraExperienceRate;
             decimal dRate = 1M;
