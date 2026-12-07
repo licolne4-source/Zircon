@@ -699,6 +699,9 @@ namespace Server.DBModels
         [Association("Milestones", true)]
         public DBBindingList<UserMilestone> Milestones { get; set; }
 
+        [Association("MythicRiftProgress", true)]
+        public DBBindingList<UserMythicRiftProgress> MythicRiftProgress { get; set; }
+
         public OnlineState OnlineState
         {
             get { return _OnlineState; }
