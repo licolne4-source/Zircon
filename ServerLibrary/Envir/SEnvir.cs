@@ -1557,21 +1557,21 @@ namespace Server.Envir
                         {
                             for (byte instanceSequence = 0; instanceSequence < instance.Value.Length; instanceSequence++)
                             {
-                                bool expired = false;
-
                                 if (instance.Value[instanceSequence] == null) continue;
+                                bool rift = MythicRiftService.Find(instance.Key, instanceSequence) != null;
+                                bool expired = rift && MythicRiftService.ShouldClose(instance.Key, instanceSequence);
 
                                 foreach (KeyValuePair<MapInfo, Map> pair in instance.Value[instanceSequence])
                                 {
                                     pair.Value.Process();
 
-                                    if (pair.Value.InstanceExpiry != DateTime.MinValue && pair.Value.InstanceExpiry < Now)
+                                    if (!rift && pair.Value.InstanceExpiry != DateTime.MinValue && pair.Value.InstanceExpiry < Now)
                                     {
                                         expired = true;
                                     }
                                 }
 
-                                if (expired || instance.Value[instanceSequence].Values.All(x => x.LastPlayer.AddMinutes(Globals.InstanceUnloadTimeInMinutes) < DateTime.UtcNow))
+                                if (expired || (!rift && instance.Value[instanceSequence].Values.All(x => x.LastPlayer.AddMinutes(Globals.InstanceUnloadTimeInMinutes) < DateTime.UtcNow)))
                                 {
                                     UnloadInstance(instance.Key, instanceSequence);
                                     break;
@@ -4324,7 +4324,7 @@ namespace Server.Envir
         {
             if (Instances[instance][instanceSequence] == null) return;
 
-            MythicRiftService.OnUnload(instance, instanceSequence);
+            bool rift = MythicRiftService.Find(instance, instanceSequence) != null;
 
             foreach (KeyValuePair<MapInfo, Map> pair in Instances[instance][instanceSequence])
             {
@@ -4352,6 +4352,10 @@ namespace Server.Envir
                     }
                 }
             }
+
+            // Never discard an occupied Rift map; retry evacuation on the next environment tick.
+            if (rift && Instances[instance][instanceSequence].Values.Any(x => x.Players.Count > 0)) return;
+            MythicRiftService.OnUnload(instance, instanceSequence);
 
             RemoveSpawns(instance, instanceSequence);
 
