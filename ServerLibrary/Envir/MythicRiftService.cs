@@ -71,6 +71,12 @@ namespace Server.Envir
                     if (!CanEnterMapLevel(origin.Player, destination)) return InstanceResult.InsufficientLevel;
                 }
 
+                if (!Populate(reservation, profile))
+                {
+                    leader.Connection.ReceiveChatWithObservers(_ => "Rift objectives cannot be met by the initial monster population. Check the respawn configuration.", MessageType.System);
+                    return InstanceResult.Invalid;
+                }
+
                 foreach (var origin in origins)
                 {
                     var point = entryCells[SEnvir.Random.Next(entryCells.Length)];
@@ -127,6 +133,85 @@ namespace Server.Envir
                     catch (Exception ex) { SEnvir.Log("Mythic Rift cleanup will retry: " + ex.Message); }
                 }
             }
+        }
+
+        // Native timed/event respawns are excluded. Each eligible definition is populated once before entry.
+        private static bool Populate(MythicRiftReservation reservation, MythicRiftInfo profile)
+        {
+            var definitions = SEnvir.Spawns.Where(s => s.CurrentMap?.Instance == profile.Instance &&
+                s.CurrentMap.InstanceSequence == reservation.Sequence &&
+                s.CurrentMap.RespawnIndex == s.Info.RespawnIndex && !s.Info.EventSpawn && s.Info.Delay < 1000000)
+                .GroupBy(s => (s.CurrentMap.Info.Index, s.Info.Index)).Select(g => g.First()).ToArray();
+
+            long total = definitions.Sum(s => (long)Math.Max(0, s.Info.Count));
+            if (total <= 0 || total > MythicRiftReservation.MaximumPopulation) return false;
+
+            foreach (var spawn in definitions)
+            {
+                var cells = spawn.Info.Region.PointList.Where(p =>
+                    spawn.CurrentMap.GetCell(p) is { } cell && cell.Movements == null).ToArray();
+                if (cells.Length == 0) continue;
+                for (int i = 0; i < spawn.Info.Count; i++)
+                {
+                    var monster = MonsterObject.GetMonster(spawn.Info.Monster);
+                    if (monster == null) return false;
+                    monster.RiftRunId = reservation.Id;
+                    monster.RiftSpawnToken = Guid.NewGuid();
+                    monster.SpawnInfo = spawn;
+                    monster.DropSet = spawn.Info.DropSet;
+                    // Unlike the native region overload, the direct overload reports actual spawn success.
+                    if (!monster.Spawn(spawn.CurrentMap, cells[SEnvir.Random.Next(cells.Length)]))
+                    {
+                        monster.SpawnInfo = null;
+                        continue;
+                    }
+                    spawn.AliveCount++;
+                    bool boss = monster.MonsterInfo.IsBoss;
+                    // Other boss types still spawn but never count towards a specific boss objective.
+                    if (boss && profile.RequiredBoss != null && monster.MonsterInfo != profile.RequiredBoss) continue;
+                    if (!reservation.RegisterSpawn(monster.RiftSpawnToken, boss)) return false;
+                }
+            }
+            return reservation.ObjectivesReachable;
+        }
+
+        public static MythicRiftTier GetMonsterTier(MonsterObject monster)
+        {
+            if (monster == null || monster.PetOwner != null || monster.RiftRunId == Guid.Empty) return null;
+            var map = monster.CurrentMap;
+            var reservation = map == null ? null : Find(map.Instance, map.InstanceSequence);
+            return reservation != null && reservation.Id == monster.RiftRunId ? reservation.Tier : null;
+        }
+
+        public static bool CanMoveRiftMonster(MonsterObject monster, Map destination)
+        {
+            if (monster.RiftRunId == Guid.Empty) return true;
+            return destination != null && Find(destination.Instance, destination.InstanceSequence)?.Id == monster.RiftRunId;
+        }
+
+        public static void RecordMonsterDeath(MonsterObject monster)
+        {
+            var map = monster?.CurrentMap;
+            var owner = monster?.EXPOwner;
+            if (map?.Instance == null || monster.RiftRunId == Guid.Empty || monster.PetOwner != null ||
+                monster.Master != null || !IsLive(owner) || owner.CurrentMap != map ||
+                !Functions.InRange(owner.CurrentLocation, monster.CurrentLocation, Config.MaxViewRange)) return;
+            var reservation = Find(map.Instance, map.InstanceSequence);
+            if (reservation?.Run == null || reservation.Id != monster.RiftRunId ||
+                !reservation.RecordPopulationKill(monster.RiftSpawnToken, owner.Character.Index, reservation.Elapsed)) return;
+
+            var run = reservation.Run;
+            string message = run.Status == MythicRiftStatus.Completed
+                ? $"Mythic Rift completed! Next key level: +{reservation.NextKeyLevel} (preview only)."
+                : $"Rift progress: Monsters {run.MonstersKilled}/{run.MonsterTarget} | Bosses {run.BossesKilled}/{run.BossTarget}";
+            foreach (var member in SEnvir.Players.Where(p => p.Character != null && reservation.Participants.Contains(p.Character.Index) &&
+                p.CurrentMap?.Instance == map.Instance && p.CurrentMap.InstanceSequence == map.InstanceSequence))
+            {
+                try { member.Connection?.ReceiveChatWithObservers(_ => message, MessageType.System); }
+                catch (Exception ex) { SEnvir.Log("Mythic Rift progress notification: " + ex.Message); }
+            }
+            if (run.Status == MythicRiftStatus.Completed)
+                SEnvir.Log($"Mythic Rift {reservation.Id} completed at +{run.Level}, proposed next level +{reservation.NextKeyLevel}.");
         }
 
         private static bool CanEnterMapLevel(PlayerObject player, Map map)
@@ -220,7 +305,7 @@ namespace Server.Envir
         public static bool TryActivate(MythicRiftReservation reservation, MythicRiftInfo profile, PlayerObject leader)
         {
             if (reservation == null || profile == null || !profile.Enabled || profile.Validate() != null || !IsLive(leader) ||
-                reservation.ProfileIndex != profile.Index || reservation.InstanceIndex != profile.Instance.Index ||
+                !reservation.ObjectivesReachable || reservation.ProfileIndex != profile.Index || reservation.InstanceIndex != profile.Instance.Index ||
                 reservation.LeaderIndex != leader.Character.Index ||
                 Find(profile.Instance, reservation.Sequence) != reservation) return false;
 
