@@ -215,6 +215,45 @@ namespace Library.SystemModels
         }
         private int _TokensPerLevel = 0;
 
+        public int WeeklyFirstTokens
+        {
+            get => _WeeklyFirstTokens;
+            set
+            {
+                if (_WeeklyFirstTokens == value) return;
+                var old = _WeeklyFirstTokens;
+                _WeeklyFirstTokens = value;
+                OnChanged(old, value, nameof(WeeklyFirstTokens));
+            }
+        }
+        private int _WeeklyFirstTokens;
+
+        public int WeeklySecondTokens
+        {
+            get => _WeeklySecondTokens;
+            set
+            {
+                if (_WeeklySecondTokens == value) return;
+                var old = _WeeklySecondTokens;
+                _WeeklySecondTokens = value;
+                OnChanged(old, value, nameof(WeeklySecondTokens));
+            }
+        }
+        private int _WeeklySecondTokens;
+
+        public int WeeklyThirdTokens
+        {
+            get => _WeeklyThirdTokens;
+            set
+            {
+                if (_WeeklyThirdTokens == value) return;
+                var old = _WeeklyThirdTokens;
+                _WeeklyThirdTokens = value;
+                OnChanged(old, value, nameof(WeeklyThirdTokens));
+            }
+        }
+        private int _WeeklyThirdTokens;
+
         public string TierTable
         {
             get => _TierTable;
@@ -229,12 +268,13 @@ namespace Library.SystemModels
         private string _TierTable = MythicRiftSettings.DefaultTiers;
 
         public string Validate() => ValidateDefinition(Name, Enabled, Instance, KeyItem, RewardItem, RequiredBoss,
-            MinimumCharacterLevel, MaximumRiftLevel, MonsterTarget, BossTarget, TimeLimitMinutes, DeathPenaltySeconds, RewardCount, TierTable, RewardBonusPerBand, TokenItem, TokensPerLevel);
+            MinimumCharacterLevel, MaximumRiftLevel, MonsterTarget, BossTarget, TimeLimitMinutes, DeathPenaltySeconds, RewardCount, TierTable, RewardBonusPerBand, TokenItem, TokensPerLevel, WeeklyFirstTokens, WeeklySecondTokens, WeeklyThirdTokens);
 
         public static string ValidateDefinition(string Name, bool Enabled, InstanceInfo Instance, ItemInfo KeyItem,
             ItemInfo RewardItem, MonsterInfo RequiredBoss, int MinimumCharacterLevel, int MaximumRiftLevel, int MonsterTarget,
             int BossTarget, int TimeLimitMinutes, int DeathPenaltySeconds, int RewardCount, string TierTable,
-            int RewardBonusPerBand = 0, ItemInfo TokenItem = null, int TokensPerLevel = 0)
+            int RewardBonusPerBand = 0, ItemInfo TokenItem = null, int TokensPerLevel = 0,
+            int WeeklyFirstTokens = 0, int WeeklySecondTokens = 0, int WeeklyThirdTokens = 0)
         {
             if (string.IsNullOrWhiteSpace(Name) || Name.Length > 80) return "Name must contain 1-80 characters.";
             string error = MythicRiftSettings.Validate(MinimumCharacterLevel, MaximumRiftLevel, MonsterTarget, BossTarget,
@@ -245,6 +285,10 @@ namespace Library.SystemModels
                 return "Invalid reward increment or tokens per level.";
             if ((RewardCount > 0 || RewardBonusPerBand > 0) && RewardItem == null && Enabled) return "Select a reward item or set quantity to zero.";
             if (TokensPerLevel > 0 && TokenItem == null && Enabled) return "Select a token item or set tokens per level to zero.";
+            if (WeeklyFirstTokens < 0 || WeeklyFirstTokens > 30000 || WeeklySecondTokens < 0 || WeeklySecondTokens > WeeklyFirstTokens ||
+                WeeklyThirdTokens < 0 || WeeklyThirdTokens > WeeklySecondTokens) return "Weekly token prizes must descend from first to third (0-30000).";
+            if (Enabled && WeeklyFirstTokens > 0 && (TokenItem == null || !MythicRiftRewards.Fits(0, 0, WeeklyFirstTokens, TokenItem.StackSize)))
+                return "Weekly rewards require a token item and at most 50 attachments.";
             if (!Enabled) return null;
             if (Instance == null || Instance.ConnectRegion == null || Instance.Maps == null || Instance.Maps.Count == 0 ||
                 !Instance.Maps.Any(x => x.Map == Instance.ConnectRegion.Map)) return "Select an instance with an entry region in its maps.";
