@@ -186,4 +186,27 @@ Check(MythicRiftShopRules.PurchaseId(shopNonce) == "shop:" + shopNonce &&
 Check(MythicRiftShopRules.PurchaseId("weekly:20261207:1:solo") == null &&
     MythicRiftShopRules.PurchaseId(new string('0', 32)) == null &&
     MythicRiftShopRules.PurchaseId(null) == null, "Reject foreign and empty purchase keys");
+var chestWeights = new[] { 70, 20, 7, 2, 1 };
+var chestRarities = new[] { 0, 1, 2, 3, 4 };
+Check(MythicChestRules.TotalWeight(chestWeights, chestRarities, 0) == 100 &&
+    MythicChestRules.TotalWeight(chestWeights, chestRarities, 3) == 3, "Normal and pity weight totals");
+Check(MythicChestRules.Select(chestWeights, chestRarities, 0, 0) == 0 &&
+    MythicChestRules.Select(chestWeights, chestRarities, 0, 69) == 0 &&
+    MythicChestRules.Select(chestWeights, chestRarities, 0, 70) == 1 &&
+    MythicChestRules.Select(chestWeights, chestRarities, 0, 99) == 4, "Weighted chest boundaries");
+Check(MythicChestRules.Select(chestWeights, chestRarities, 3, 0) == 3 &&
+    MythicChestRules.Select(chestWeights, chestRarities, 3, 2) == 4, "Pity excludes lower rarities");
+Check(!MythicChestRules.IsGuaranteed(18, 20) && MythicChestRules.IsGuaranteed(19, 20) &&
+    MythicChestRules.IsGuaranteed(0, 1) && !MythicChestRules.IsGuaranteed(10000, 0), "Pity exact opening boundary");
+Check(MythicChestRules.NextMisses(18, 2, 3) == 19 &&
+    MythicChestRules.NextMisses(19, 3, 3) == 0 &&
+    MythicChestRules.NextMisses(19, 4, 3) == 0 &&
+    MythicChestRules.NextMisses(int.MaxValue, 0, 3) == 10000, "Pity increment, reset and saturation");
+Check(MythicChestRules.OpenId(shopNonce) == "chest:" + shopNonce &&
+    MythicChestRules.OpenId(shopNonce) != MythicRiftShopRules.PurchaseId(shopNonce) &&
+    MythicChestRules.OpenId(new string('0', 32)) == null, "Separate canonical chest receipt IDs");
+try { MythicChestRules.TotalWeight(new[] { 0 }, new[] { 0 }, 0); throw new Exception("Invalid weight accepted"); }
+catch (ArgumentException) { checks++; }
+try { MythicChestRules.Select(chestWeights, chestRarities, 3, 3); throw new Exception("Invalid pity ticket accepted"); }
+catch (ArgumentOutOfRangeException) { checks++; }
 Console.WriteLine($"Passed {checks} Mythic Rift checks.");
