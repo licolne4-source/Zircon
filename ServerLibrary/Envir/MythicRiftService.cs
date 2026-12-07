@@ -82,11 +82,13 @@ namespace Server.Envir
                 foreach (var origin in origins) instance.UserRecord.Add(origin.Player.Name, sequence);
                 if (!TryActivate(reservation, profile, leader)) return InstanceResult.Invalid;
                 success = true;
+                DateTime expiry = SEnvir.Now.Add(reservation.Run.Remaining);
+                foreach (var room in maps[sequence].Values) room.InstanceExpiry = expiry;
                 foreach (var origin in origins)
                 {
                     try
                     {
-                        origin.Player.SetTimer("Map", SEnvir.Now.Add(reservation.Run.Remaining));
+                        origin.Player.SetTimer("Map", expiry);
                         origin.Player.Connection.ReceiveChatWithObservers(_ => "Mythic Rift +1 started (test mode).", MessageType.System);
                     }
                     catch (Exception ex) { SEnvir.Log("Mythic Rift start notification: " + ex.Message); }
@@ -166,7 +168,8 @@ namespace Server.Envir
                 foreach (var member in room.Players)
                 {
                     if (member.Character == null || !reservation.Participants.Contains(member.Character.Index)) continue;
-                    member.SetTimer("Map", expiry);
+                    try { member.SetTimer("Map", expiry); }
+                    catch (Exception ex) { SEnvir.Log("Mythic Rift timer notification: " + ex.Message); }
                 }
             }
         }
