@@ -134,4 +134,13 @@ Check(MythicRiftAffixes.IsEnraged(30, 100) && !MythicRiftAffixes.IsEnraged(31, 1
 Check(MythicRiftAffixes.HasteDelay(1000) == 800 && MythicRiftAffixes.HasteDelay(210) == 200 &&
     MythicRiftAffixes.HasteDelay(100) == 100 && MythicRiftAffixes.HasteDelay(0) == 0, "Haste floor and disabled movement");
 Check(MythicRiftAffixes.Percent(1000, 5) == 50 && MythicRiftAffixes.Percent(int.MaxValue, 12) == 257698037, "Percent math avoids overflow");
+Check(MythicRiftRewards.Quantity(1, 1, 1) == 1, "Base chest reward");
+Check(MythicRiftRewards.Quantity(1, 1, 5) == 1 && MythicRiftRewards.Quantity(1, 1, 6) == 2, "Reward band boundary");
+Check(MythicRiftRewards.Quantity(1, 1, 30) == 6, "Maximum band reward");
+Check(MythicRiftRewards.TokenQuantity(2, 30) == 60, "Tokens scale per level");
+Check(MythicRiftRewards.StackCount(0, 0) == 0 && MythicRiftRewards.StackCount(101, 100) == 2, "Stack splitting");
+Check(MythicRiftRewards.Fits(6, 1, 60, 100) && !MythicRiftRewards.Fits(51, 1, 0, 0), "Attachment bounds");
+Check(!MythicRiftRewards.Fits(1, 0, 0, 0), "Invalid stack rejected");
+Check(MythicRiftRewards.CanDeliver(43, 7, 50) && !MythicRiftRewards.CanDeliver(44, 7, 50), "Mailbox capacity exact boundary");
+Check(!MythicRiftRewards.CanDeliver(0, 0, 50) && !MythicRiftRewards.CanDeliver(-1, 5, 50), "Reject empty and corrupt delivery");
 Console.WriteLine($"Passed {checks} Mythic Rift checks.");
