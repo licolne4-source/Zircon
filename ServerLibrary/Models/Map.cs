@@ -390,6 +390,7 @@ namespace Server.Models
 
         public void DoSpawn(bool eventSpawn)
         {
+            if (MythicRiftService.Find(CurrentMap.Instance, CurrentMap.InstanceSequence) != null) return;
             if (CurrentMap.RespawnIndex != Info.RespawnIndex) return;
 
             if (!eventSpawn)
@@ -622,6 +623,7 @@ namespace Server.Models
 
                 if (map == null) break;
                 if (ob.Race == ObjectType.Player && !MythicRiftService.CanEnter((PlayerObject)ob, map)) break;
+                if (ob is MonsterObject monster && !MythicRiftService.CanMoveRiftMonster(monster, map)) break;
 
                 Point destination = movement.DestinationRegion.PointList[SEnvir.Random.Next(movement.DestinationRegion.PointList.Count)];
 
