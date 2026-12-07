@@ -939,6 +939,7 @@ namespace Server.Models
         public virtual bool Teleport(Map map, Point location, bool leaveEffect = true, bool enterEffect = true)
         {
             if (Race == ObjectType.Player && !MythicRiftService.CanEnter((PlayerObject)this, map)) return false;
+            if (this is MonsterObject monster && !MythicRiftService.CanMoveRiftMonster(monster, map)) return false;
             if (Race == ObjectType.Player && map.Info.MinimumLevel > Level && !((PlayerObject)this).Character.Account.TempAdmin) return false;
             if (Race == ObjectType.Player && map.Info.MaximumLevel > 0 && map.Info.MaximumLevel < Level && !((PlayerObject)this).Character.Account.TempAdmin) return false;
 
