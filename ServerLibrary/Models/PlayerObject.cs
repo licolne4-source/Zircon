@@ -17522,6 +17522,8 @@ namespace Server.Models
 
         #region Loot Boxes
 
+        private DateTime nextMythicChestPreview;
+
         public void LootBoxOpen(LootBoxOpen p)
         {
             if (p.Slot < 0 || p.Slot >= Inventory.Length) return;
@@ -17532,6 +17534,13 @@ namespace Server.Models
 
             if (MythicChestService.IsReserved(item.Info))
             {
+                if (SEnvir.Now < nextMythicChestPreview)
+                {
+                    Enqueue(new S.MythicChestPreview { ObserverPacket = false, Slot = p.Slot, ItemIndex = item.Index,
+                        Message = "Please wait before refreshing the chest preview." });
+                    return;
+                }
+                nextMythicChestPreview = SEnvir.Now.AddMilliseconds(500);
                 MythicChestService.Preview(this, p.Slot);
                 return;
             }
