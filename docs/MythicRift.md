@@ -23,8 +23,8 @@ Opcjonalne wyzwania PvE na istniejących instancjach Zircona, solo i w grupie. Z
 - Ranking i nagrody później: rozdzielić solo/group i wielkość grupy; snapshot uczestników na starcie; ograniczyć podwójne odbiory przy relogu i równoległych pakietach; po restarcie nie kontynuować runu bez jawnej obsługi trwałości. Zapis kluczy i nagród wymaga osobnego audytu MirDB.
 
 ## Kolejne etapy
-1. Definicje i konfiguracja w DB oraz Server.exe: zapisane. Unikalny run i rejestr uczestników: do wykonania.
-2. Start instancji, walidacja wejścia i klucza, integracja monotonicznego zegara oraz sprzątanie przy unload.
+1. Definicje i konfiguracja w DB oraz Server.exe: zapisane. Unikalny run, rejestr uczestników, walidacja klucza: zapisane.
+2. Start instancji: przygotowano rezerwację, potwierdzenie obecności i pobranie klucza oraz sprzątanie przy unload. Natywne wejście/rollback i pakiet startu jeszcze niepodłączone.
 3. Liczenie celów, kary za śmierć, skalowanie PvE, modyfikatory i testy izolacji.
 4. Pakiety, HUD, panel Dungeon Finder, synchronizacja po relogu.
 5. Nagrody, klucze, ranking, log audytowy i testy restartów/duplikacji.
@@ -46,3 +46,12 @@ Samodzielny projekt .NET 10 kompiluje wyłącznie plik reguł i testy. Nie wymag
 6. Apply and Save zapisuje profil w System.db. Nie zaznaczaj Enabled na produkcji: mechanika gry, klucze i wypłata nagród nie są jeszcze podpięte. Nie zmieniaj profili w trakcie pracy serwera. Reload odrzuca niezapisane zmiany.
 
 Test ręczny: utwórz wyłączony profil, zapisz, zamknij i ponownie uruchom Server.exe; sprawdź zachowanie ustawień. Włącz profil testowy z poprawnymi referencjami i sprawdź odrzucanie duplikatów, błędnej tabeli, zerowych celów i instancji z krótszym natywnym czasem. Sprawdź blokadę zapisu podczas pracy serwera. Uwaga: odczyt bazy i działanie okna wymagają osobnego testu Windows; testy reguł nie kompilują panelu.
+
+## Rezerwacja instancji i klucz (etap 3)
+
+- LibraryCore/MythicRiftRegistry.cs: rezerwacje przypisane do pary InstanceInfo.Index + InstanceSequence oraz unikalnego Guid. Lista uczestników to niezmienny snapshot ID postaci, nie nazwy ani aktualna lista party. Jeden gracz może należeć tylko do jednego runu. Ponowne użycie slotu nie pozwala staremu callbackowi usunąć nowego runu.
+- ServerLibrary/Envir/MythicRiftService.cs: serwer sprawdza istniejący profil, pusty slot, członków native party, lidera, poziomy, cooldown, mapę, safe zone (jeśli wymagane) oraz stan handlu. Po rezerwacji i udanym załadowaniu map wymagane jest potwierdzenie, że dokładnie wszyscy zapisani uczestnicy znajdują się w instancji. Dopiero wtedy pobierany jest jeden przedmiot z Inventory lidera i rusza Stopwatch. Klucz dobierany według referencji ItemInfo, nie po nazwie. Klucze z companion/storage, zablokowane, wygasłe, questowe i małżeńskie nie są pobierane. Nie używamy natywnego TakeItem, ponieważ pobiera również z companion inventory i nie sprawdza blokad.
+- Zamykanie instancji oraz czyszczenie środowiska usuwa rezerwacje. Na tym etapie wywołania startowe nie są dostępne z klienta. Nie wolno podłączać samego TryActivate bez obsługi rollbacku i wykluczenia natywnych alternatywnych wejść do tej samej instancji.
+- W przyszłym kodzie startu rezerwacja, load, teleport i aktywacja muszą być wykonywane w jednej operacji na wątku gry; przy błędzie cofnąć udane teleporty, wyczyścić slot i rezerwację, bez pobierania klucza. Przed aktywacją nie wolno dopuścić do naliczania nagród. Sprawdzić również natywne UserRecord i cooldown, wejścia przez NPC, portale i rejoin oraz opuszczenie drużyny. Nie traktować tego jako transakcji odpornej na awarię procesu lub bazy.
+- Na razie adapter dopuszcza wyłącznie Rift level 1. Poziom klucza 2–30 wymaga trwałego zapisu progresu lub oddzielnych definicji przedmiotów. Nie używamy UserItem.Level do kluczy, ponieważ natywne łączenie stosów nie rozróżnia niezależnego poziomu klucza. Klient nie może wybrać dowolnego poziomu.
+- Testy reguł obejmują rezerwacje, powtórne aktywacje, częściowy teleport, izolację uczestników, zwolnienie slotu, błędne klucze i reset rejestru. CI kompiluje również ServerLibrary. Nadal potrzebne testy realnych teleportów i pobierania z MirDB.
