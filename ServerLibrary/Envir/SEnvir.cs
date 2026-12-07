@@ -243,6 +243,7 @@ namespace Server.Envir
         public static DBCollection<InstanceInfo> InstanceInfoList;
         public static DBCollection<MythicRiftInfo> MythicRiftInfoList;
         public static DBCollection<MythicRiftShopOffer> MythicRiftShopOfferList;
+        public static DBCollection<MythicChestInfo> MythicChestInfoList;
         public static DBCollection<DungeonInfo> DungeonInfoList;
         public static DBCollection<InstanceMapInfo> InstanceMapInfoList;
         public static DBCollection<SafeZoneInfo> SafeZoneInfoList;
@@ -458,6 +459,7 @@ namespace Server.Envir
             InstanceInfoList = Session.GetCollection<InstanceInfo>();
             MythicRiftInfoList = Session.GetCollection<MythicRiftInfo>();
             MythicRiftShopOfferList = Session.GetCollection<MythicRiftShopOffer>();
+            MythicChestInfoList = Session.GetCollection<MythicChestInfo>();
             DungeonInfoList = Session.GetCollection<DungeonInfo>();
             SafeZoneInfoList = Session.GetCollection<SafeZoneInfo>();
             ItemInfoList = Session.GetCollection<ItemInfo>();
@@ -1280,6 +1282,7 @@ namespace Server.Envir
             InstanceInfoList = null;
             MythicRiftInfoList = null;
             MythicRiftShopOfferList = null;
+            MythicChestInfoList = null;
             DungeonInfoList = null;
             SafeZoneInfoList = null;
             AccountInfoList = null;
@@ -3253,6 +3256,7 @@ namespace Server.Envir
 
         public static void UpgradeLootBox(UserItem item)
         {
+            if (MythicChestService.IsReserved(item.Info)) return;
             var lootBoxInfo = SEnvir.LootBoxInfoList.Binding.FirstOrDefault(x => x.Index == item.Info.Shape);
 
             if (lootBoxInfo == null) return;
