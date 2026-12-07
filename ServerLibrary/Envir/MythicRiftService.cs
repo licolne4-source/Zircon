@@ -213,7 +213,13 @@ namespace Server.Envir
                 !reservation.RecordPopulationKill(monster.RiftSpawnToken, owner.Character.Index, reservation.Elapsed)) return;
 
             var run = reservation.Run;
-            if (run.Status == MythicRiftStatus.Completed) SaveCompletion(reservation, map);
+            if (run.Status == MythicRiftStatus.Completed)
+            {
+                SaveCompletion(reservation, map);
+                var profile = SEnvir.MythicRiftInfoList.Binding.FirstOrDefault(x => x.Index == reservation.ProfileIndex);
+                try { MythicRiftRewardService.QueueCompletion(reservation, profile, map); }
+                catch (Exception ex) { SEnvir.Log("Rift completion rewards: " + ex); }
+            }
             string message = run.Status == MythicRiftStatus.Completed
                 ? $"Mythic Rift completed! Unlock up to +{reservation.NextKeyLevel} for eligible participants."
                 : $"Rift progress: Monsters {run.MonstersKilled}/{run.MonsterTarget} | Bosses {run.BossesKilled}/{run.BossTarget}";
