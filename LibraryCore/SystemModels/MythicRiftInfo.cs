@@ -176,6 +176,45 @@ namespace Library.SystemModels
         }
         private int _RewardCount = 1;
 
+        public int RewardBonusPerBand
+        {
+            get => _RewardBonusPerBand;
+            set
+            {
+                if (_RewardBonusPerBand == value) return;
+                var old = _RewardBonusPerBand;
+                _RewardBonusPerBand = value;
+                OnChanged(old, value, nameof(RewardBonusPerBand));
+            }
+        }
+        private int _RewardBonusPerBand = 0;
+
+        public ItemInfo TokenItem
+        {
+            get => _TokenItem;
+            set
+            {
+                if (_TokenItem == value) return;
+                var old = _TokenItem;
+                _TokenItem = value;
+                OnChanged(old, value, nameof(TokenItem));
+            }
+        }
+        private ItemInfo _TokenItem;
+
+        public int TokensPerLevel
+        {
+            get => _TokensPerLevel;
+            set
+            {
+                if (_TokensPerLevel == value) return;
+                var old = _TokensPerLevel;
+                _TokensPerLevel = value;
+                OnChanged(old, value, nameof(TokensPerLevel));
+            }
+        }
+        private int _TokensPerLevel = 0;
+
         public string TierTable
         {
             get => _TierTable;
@@ -190,18 +229,22 @@ namespace Library.SystemModels
         private string _TierTable = MythicRiftSettings.DefaultTiers;
 
         public string Validate() => ValidateDefinition(Name, Enabled, Instance, KeyItem, RewardItem, RequiredBoss,
-            MinimumCharacterLevel, MaximumRiftLevel, MonsterTarget, BossTarget, TimeLimitMinutes, DeathPenaltySeconds, RewardCount, TierTable);
+            MinimumCharacterLevel, MaximumRiftLevel, MonsterTarget, BossTarget, TimeLimitMinutes, DeathPenaltySeconds, RewardCount, TierTable, RewardBonusPerBand, TokenItem, TokensPerLevel);
 
         public static string ValidateDefinition(string Name, bool Enabled, InstanceInfo Instance, ItemInfo KeyItem,
             ItemInfo RewardItem, MonsterInfo RequiredBoss, int MinimumCharacterLevel, int MaximumRiftLevel, int MonsterTarget,
-            int BossTarget, int TimeLimitMinutes, int DeathPenaltySeconds, int RewardCount, string TierTable)
+            int BossTarget, int TimeLimitMinutes, int DeathPenaltySeconds, int RewardCount, string TierTable,
+            int RewardBonusPerBand = 0, ItemInfo TokenItem = null, int TokensPerLevel = 0)
         {
             if (string.IsNullOrWhiteSpace(Name) || Name.Length > 80) return "Name must contain 1-80 characters.";
             string error = MythicRiftSettings.Validate(MinimumCharacterLevel, MaximumRiftLevel, MonsterTarget, BossTarget,
                 TimeLimitMinutes, DeathPenaltySeconds, RewardCount, TierTable);
             if (error != null) return error;
             if (RequiredBoss != null && (!RequiredBoss.IsBoss || BossTarget == 0)) return "Select a boss only for a nonzero boss objective.";
-            if (RewardCount > 0 && RewardItem == null && Enabled) return "Select a reward item or set quantity to zero.";
+            if (RewardBonusPerBand < 0 || RewardBonusPerBand > 10000 || TokensPerLevel < 0 || TokensPerLevel > 1000)
+                return "Invalid reward increment or tokens per level.";
+            if ((RewardCount > 0 || RewardBonusPerBand > 0) && RewardItem == null && Enabled) return "Select a reward item or set quantity to zero.";
+            if (TokensPerLevel > 0 && TokenItem == null && Enabled) return "Select a token item or set tokens per level to zero.";
             if (!Enabled) return null;
             if (Instance == null || Instance.ConnectRegion == null || Instance.Maps == null || Instance.Maps.Count == 0 ||
                 !Instance.Maps.Any(x => x.Map == Instance.ConnectRegion.Map)) return "Select an instance with an entry region in its maps.";
@@ -210,7 +253,12 @@ namespace Library.SystemModels
             if (Instance.TimeLimitInMinutes > 0 && Instance.TimeLimitInMinutes < TimeLimitMinutes)
                 return "Native instance time limit is shorter than the Rift limit.";
             if (Instance.RequiredItem != null) return "Use a dedicated instance without a native required item to avoid double charging.";
-            if (KeyItem == null || KeyItem == RewardItem) return "Select a distinct Rift key item.";
+            if (KeyItem == null || KeyItem == RewardItem || KeyItem == TokenItem || (RewardItem != null && RewardItem == TokenItem))
+                return "Key, reward and token items must be distinct.";
+            int rewards = MythicRiftRewards.Quantity(RewardCount, RewardBonusPerBand, MaximumRiftLevel);
+            int tokens = MythicRiftRewards.TokenQuantity(TokensPerLevel, MaximumRiftLevel);
+            if (!MythicRiftRewards.Fits(rewards, RewardItem?.StackSize ?? 0, tokens, TokenItem?.StackSize ?? 0))
+                return "Reward at maximum level exceeds 50 mail attachments or has an invalid stack size.";
             return null;
         }
     }
