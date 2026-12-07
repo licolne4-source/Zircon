@@ -280,6 +280,7 @@ namespace Client.Scenes
         public GameStoreDialog GameStoreBox;
         public ConsignmentDialog ConsignmentBox;
         public DungeonFinderDialog DungeonFinderBox;
+        public MythicRiftDialog MythicRiftBox;
         public CommunicationDialog CommunicationBox;
         public TradeDialog TradeBox;
         public GuildDialog GuildBox;
@@ -790,6 +791,12 @@ namespace Client.Scenes
             {
                 Parent = this,
                 Visible = false,
+            };
+            MythicRiftBox = new MythicRiftDialog
+            {
+                Parent = this,
+                Visible = false,
+                Location = new Point(50, 50),
             };
             EditCharacterBox = new EditCharacterDialog
             {
