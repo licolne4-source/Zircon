@@ -118,4 +118,20 @@ Check(population.RecordPopulationKill(bossId, 11, Sec(4)) && population.Run.Stat
     population.NextKeyLevel == 4, "Both objectives complete and calculate next key");
 Check(!population.RecordPopulationKill(bossId, 10, Sec(5)), "Completion immutable");
 registry.Clear();
+Check(MythicRiftProgression.EntryLevel(0, 30) == 1, "New character starts at one");
+Check(MythicRiftProgression.EntryLevel(30, 10) == 10, "Current profile cap applies to entry");
+Check(MythicRiftProgression.Unlock(1, 1, 4, 30) == 4, "Timed clear unlocks next level");
+Check(MythicRiftProgression.Unlock(15, 1, 4, 30) == 15, "Lower clear cannot downgrade");
+Check(MythicRiftProgression.Unlock(1, 9, 12, 10) == 10, "Unlock capped by profile");
+Check(MythicRiftProgression.Unlock(30, 10, 10, 10) == 30, "Temporary profile cap does not erase earned unlocks");
+Check(MythicRiftAffixes.ForCount(0) == MythicRiftAffix.None, "Zero affixes");
+Check(MythicRiftAffixes.ForCount(1) == MythicRiftAffix.Fortified, "First affix");
+Check(MythicRiftAffixes.ForCount(6) == (MythicRiftAffix)63, "All six affixes");
+Check(MythicRiftAffixes.Has(MythicRiftAffixes.ForCount(2), MythicRiftAffix.Enraged) &&
+    !MythicRiftAffixes.Has(MythicRiftAffixes.ForCount(2), MythicRiftAffix.Volcanic), "Cumulative affix order");
+Check(MythicRiftAffixes.IsEnraged(30, 100) && !MythicRiftAffixes.IsEnraged(31, 100) &&
+    !MythicRiftAffixes.IsEnraged(0, 100), "Enrage threshold and dead guard");
+Check(MythicRiftAffixes.HasteDelay(1000) == 800 && MythicRiftAffixes.HasteDelay(210) == 200 &&
+    MythicRiftAffixes.HasteDelay(100) == 100 && MythicRiftAffixes.HasteDelay(0) == 0, "Haste floor and disabled movement");
+Check(MythicRiftAffixes.Percent(1000, 5) == 50 && MythicRiftAffixes.Percent(int.MaxValue, 12) == 257698037, "Percent math avoids overflow");
 Console.WriteLine($"Passed {checks} Mythic Rift checks.");
