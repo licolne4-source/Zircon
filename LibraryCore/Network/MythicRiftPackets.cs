@@ -1,0 +1,64 @@
+using System.Collections.Generic;
+
+namespace Library.Network.ClientPackets
+{
+    // Action: 0 = preview, 1 = start, 2 = ranking, 3 = progress.
+    public sealed class MythicRiftRequest : Packet
+    {
+        public int Action { get; set; }
+        public int ProfileIndex { get; set; }
+        public int Level { get; set; }
+        public bool Party { get; set; }
+        public bool PreviousWeek { get; set; }
+    }
+}
+
+namespace Library.Network.ServerPackets
+{
+    public sealed class MythicRiftView : Packet
+    {
+        public bool Available { get; set; }
+        public int ProfileIndex { get; set; }
+        public int Level { get; set; }
+        public int UnlockedLevel { get; set; }
+        public int HealthBonus { get; set; }
+        public int DamageBonus { get; set; }
+        public string Affixes { get; set; }
+        public string KeyName { get; set; }
+        public string RewardName { get; set; }
+        public string TokenName { get; set; }
+        public int RewardQuantity { get; set; }
+        public int TokenQuantity { get; set; }
+        public bool RewardsEnabled { get; set; }
+        public int MonsterTarget { get; set; }
+        public int BossTarget { get; set; }
+        public int Minutes { get; set; }
+        public int DeathPenalty { get; set; }
+        public bool HasKey { get; set; }
+        public bool PartyRequired { get; set; }
+        public bool CanStart { get; set; }
+        public string Message { get; set; }
+        public List<int> ProfileIds { get; set; } = new();
+        public List<string> ProfileNames { get; set; } = new();
+        public bool RankingIncluded { get; set; }
+        public string RankingTitle { get; set; }
+        public List<string> Rankings { get; set; } = new();
+    }
+
+    public sealed class MythicRiftState : Packet
+    {
+        public bool HasRun { get; set; }
+        public string RunId { get; set; }
+        public string ProfileName { get; set; }
+        public int Level { get; set; }
+        public string Status { get; set; }
+        public string Affixes { get; set; }
+        public int RemainingSeconds { get; set; }
+        public int MonstersKilled { get; set; }
+        public int MonsterTarget { get; set; }
+        public int BossesKilled { get; set; }
+        public int BossTarget { get; set; }
+        public int Deaths { get; set; }
+        public int NextLevel { get; set; }
+    }
+}
