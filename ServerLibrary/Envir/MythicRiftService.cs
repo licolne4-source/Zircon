@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Drawing;
 using System.Linq;
 using Library;
 using Library.Network;
@@ -14,6 +16,16 @@ namespace Server.Envir
     {
         private static readonly MythicRiftRegistry registry = new();
         private static MythicRiftReservation entering;
+        private static readonly Dictionary<Guid, VolcanicState> volcanic = new();
+        private sealed class VolcanicState
+        {
+            public TimeSpan Next = TimeSpan.FromSeconds(12);
+            public TimeSpan Detonate;
+            public PlayerObject Target;
+            public MonsterObject Source;
+            public Map Map;
+            public Point Cell;
+        }
         public static bool TestEntryEnabled => Config.TestServer && Config.EnableMythicRiftTestEntry;
 
         public static MythicRiftReservation Find(InstanceInfo instance, byte sequence) =>
@@ -272,12 +284,57 @@ namespace Server.Envir
             return flag != RequiredClass.None && (required & flag) == flag;
         }
 
+        private static void ProcessVolcanic(MythicRiftReservation reservation, InstanceInfo instance)
+        {
+            if (!MythicRiftAffixes.Has(reservation.Affixes, MythicRiftAffix.Volcanic)) return;
+            if (!volcanic.TryGetValue(reservation.Id, out var state))
+                volcanic.Add(reservation.Id, state = new VolcanicState());
+
+            var elapsed = reservation.Elapsed;
+            if (state.Target != null)
+            {
+                if (elapsed < state.Detonate) return;
+                var target = state.Target;
+                var source = state.Source;
+                var map = state.Map;
+                var cell = state.Cell;
+                state.Target = null; state.Source = null; state.Map = null;
+                if (!IsLive(target) || target.InSafeZone || target.CurrentMap != map || target.CurrentLocation != cell ||
+                    !reservation.Participants.Contains(target.Character.Index) || source?.Node == null || source.Dead ||
+                    source.PetOwner != null || source.CurrentMap != map || source.RiftRunId != reservation.Id ||
+                    !Functions.InRange(source.CurrentLocation, cell, Config.MaxViewRange)) return;
+                // Normal damage processing; no unmitigated instant kill. Warning is currently chat-only.
+                int power = Math.Max(1, MythicRiftAffixes.Percent(target.Stats[Stat.Health], 12));
+                source.Attack(target, power, Element.Fire);
+                return;
+            }
+
+            if (elapsed < state.Next) return;
+            state.Next = elapsed + TimeSpan.FromSeconds(12);
+            var candidates = SEnvir.Players.Where(p => IsLive(p) && !p.InSafeZone &&
+                reservation.Participants.Contains(p.Character.Index) && p.CurrentMap.Instance == instance &&
+                p.CurrentMap.InstanceSequence == reservation.Sequence).OrderBy(_ => SEnvir.Random.Next()).ToArray();
+
+            foreach (var target in candidates)
+            {
+                var source = target.CurrentMap.Objects.OfType<MonsterObject>().FirstOrDefault(m =>
+                    m.RiftRunId == reservation.Id && m.Node != null && !m.Dead && m.PetOwner == null &&
+                    Functions.InRange(m.CurrentLocation, target.CurrentLocation, 6));
+                if (source == null) continue;
+                state.Target = target; state.Source = source; state.Map = target.CurrentMap;
+                state.Cell = target.CurrentLocation; state.Detonate = elapsed + TimeSpan.FromSeconds(2);
+                target.Connection.ReceiveChatWithObservers(_ => "VOLCANIC! Move away from your current tile within 2 seconds.", MessageType.System);
+                break;
+            }
+        }
+
         public static bool ShouldClose(InstanceInfo instance, byte sequence)
         {
             var reservation = Find(instance, sequence);
             if (reservation == null) return false;
             if (!reservation.Active) return reservation != entering;
             reservation.Run.Tick(reservation.Elapsed);
+            if (reservation.Run.Status == MythicRiftStatus.Active) ProcessVolcanic(reservation, instance);
             return reservation.Run.Status != MythicRiftStatus.Active;
         }
 
@@ -407,8 +464,12 @@ namespace Server.Envir
             return true;
         }
 
-        public static bool Release(InstanceInfo instance, byte sequence, Guid id) =>
-            instance != null && registry.Release(instance.Index, sequence, id);
+        public static bool Release(InstanceInfo instance, byte sequence, Guid id)
+        {
+            if (instance == null || !registry.Release(instance.Index, sequence, id)) return false;
+            volcanic.Remove(id);
+            return true;
+        }
 
         public static void OnUnload(InstanceInfo instance, byte sequence)
         {
@@ -416,6 +477,6 @@ namespace Server.Envir
             if (reservation != null) Release(instance, sequence, reservation.Id);
         }
 
-        public static void Clear() { entering = null; registry.Clear(); }
+        public static void Clear() { entering = null; volcanic.Clear(); registry.Clear(); }
     }
 }
