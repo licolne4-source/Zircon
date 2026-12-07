@@ -47,6 +47,44 @@ namespace Library
         }
     }
 
+    public static class MythicRiftProgression
+    {
+        public static int EntryLevel(int unlocked, int maximum) =>
+            Math.Clamp(unlocked, 1, Math.Clamp(maximum, 1, MythicRiftTier.MaxLevel));
+
+        // A lower-level clear must never remove an existing unlock.
+        public static int Unlock(int previous, int completed, int proposed, int maximum)
+        {
+            if (completed < 1 || completed > MythicRiftTier.MaxLevel ||
+                proposed < completed || proposed > MythicRiftTier.MaxLevel ||
+                maximum < completed || maximum > MythicRiftTier.MaxLevel)
+                throw new ArgumentOutOfRangeException(nameof(completed));
+            return Math.Max(Math.Clamp(previous, 1, MythicRiftTier.MaxLevel), Math.Min(proposed, maximum));
+        }
+    }
+
+    [Flags]
+    public enum MythicRiftAffix
+    {
+        None = 0, Fortified = 1, Enraged = 2, Haste = 4,
+        Regenerating = 8, Vampiric = 16, Volcanic = 32
+    }
+
+    public static class MythicRiftAffixes
+    {
+        // Stable cumulative order; the whole party shares the same snapshot.
+        public static MythicRiftAffix ForCount(int count)
+        {
+            if (count < 0 || count > 6) throw new ArgumentOutOfRangeException(nameof(count));
+            return (MythicRiftAffix)((1 << count) - 1);
+        }
+
+        public static bool Has(MythicRiftAffix mask, MythicRiftAffix affix) => (mask & affix) != 0;
+        public static bool IsEnraged(int hp, int maximum) => hp > 0 && maximum > 0 && (long)hp * 100 <= (long)maximum * 30;
+        public static int HasteDelay(int delay) => delay <= 0 ? delay : Math.Max(Math.Min(delay, 200), (int)((long)delay * 80 / 100));
+        public static int Percent(int value, int percent) => (int)Math.Clamp((long)Math.Max(0, value) * percent / 100, 0, int.MaxValue);
+    }
+
     public static class MythicRiftSettings
     {
         public const string DefaultTiers = "25,10,1;60,25,2;120,50,3;200,80,4;350,120,5;500,180,6";
