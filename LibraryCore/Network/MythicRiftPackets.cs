@@ -3,6 +3,14 @@ using System.Collections.Generic;
 namespace Library.Network.ClientPackets
 {
     // Action: 0 = preview, 1 = start, 2 = ranking, 3 = progress.
+    public sealed class MythicChestOpenRequest : Packet
+    {
+        public int Slot { get; set; }
+        public int ItemIndex { get; set; }
+        public int DefinitionIndex { get; set; }
+        public string RequestId { get; set; }
+    }
+
     public sealed class MythicRiftShopRequest : Packet
     {
         public int ProfileIndex { get; set; }
@@ -26,6 +34,26 @@ namespace Library.Network.ClientPackets
 
 namespace Library.Network.ServerPackets
 {
+    public sealed class MythicChestPreview : Packet
+    {
+        public int Slot { get; set; }
+        public int ItemIndex { get; set; }
+        public int DefinitionIndex { get; set; }
+        public string Name { get; set; }
+        public int PityThreshold { get; set; }
+        public int PityMisses { get; set; }
+        public int PityRarity { get; set; }
+        public bool Guaranteed { get; set; }
+        public List<string> Odds { get; set; } = new();
+    }
+
+    public sealed class MythicChestResult : Packet
+    {
+        public string RequestId { get; set; }
+        public bool Accepted { get; set; }
+        public string Message { get; set; }
+    }
+
     public sealed class MythicRiftShopOfferView
     {
         public int Index { get; set; }
