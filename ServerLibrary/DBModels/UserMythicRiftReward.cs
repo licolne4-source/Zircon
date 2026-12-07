@@ -151,6 +151,42 @@ namespace Server.DBModels
         }
         private System.DateTime _EarnedAt;
 
+        public int ShopOfferIndex
+        {
+            get => _ShopOfferIndex;
+            set
+            {
+                if (_ShopOfferIndex == value) return;
+                int old = _ShopOfferIndex; _ShopOfferIndex = value;
+                OnChanged(old, value, nameof(ShopOfferIndex));
+            }
+        }
+        private int _ShopOfferIndex;
+
+        public int ShopTokenCost
+        {
+            get => _ShopTokenCost;
+            set
+            {
+                if (_ShopTokenCost == value) return;
+                int old = _ShopTokenCost; _ShopTokenCost = value;
+                OnChanged(old, value, nameof(ShopTokenCost));
+            }
+        }
+        private int _ShopTokenCost;
+
+        public ItemInfo ShopPaymentItem
+        {
+            get => _ShopPaymentItem;
+            set
+            {
+                if (_ShopPaymentItem == value) return;
+                var old = _ShopPaymentItem; _ShopPaymentItem = value;
+                OnChanged(old, value, nameof(ShopPaymentItem));
+            }
+        }
+        private ItemInfo _ShopPaymentItem;
+
         protected override void OnDeleted()
         {
             Account = null;
