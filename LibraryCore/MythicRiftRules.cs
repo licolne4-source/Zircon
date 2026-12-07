@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 
 namespace Library
 {
@@ -13,7 +14,7 @@ namespace Library
         public int DamageBonusPercent { get; }
         public int AffixCount { get; }
 
-        private MythicRiftTier(int health, int damage, int affixes)
+        internal MythicRiftTier(int health, int damage, int affixes)
         {
             HealthBonusPercent = health;
             DamageBonusPercent = damage;
@@ -32,6 +33,48 @@ namespace Library
                 4 => new MythicRiftTier(350, 120, 5),
                 _ => new MythicRiftTier(500, 180, 6)
             };
+        }
+    }
+
+    // Six fixed level bands, serialized as health,damage,affixes;... using invariant integers.
+    public static class MythicRiftSettings
+    {
+        public const string DefaultTiers = "25,10,1;60,25,2;120,50,3;200,80,4;350,120,5;500,180,6";
+
+        public static bool TryParseTiers(string text, out MythicRiftTier[] tiers)
+        {
+            tiers = Array.Empty<MythicRiftTier>();
+            if (string.IsNullOrWhiteSpace(text) || text.Length > 256) return false;
+            var rows = text.Split(';');
+            if (rows.Length != 6) return false;
+            var result = new MythicRiftTier[6];
+            for (int i = 0; i < rows.Length; i++)
+            {
+                var fields = rows[i].Split(',');
+                if (fields.Length != 3 ||
+                    !int.TryParse(fields[0], NumberStyles.None, CultureInfo.InvariantCulture, out int hp) ||
+                    !int.TryParse(fields[1], NumberStyles.None, CultureInfo.InvariantCulture, out int damage) ||
+                    !int.TryParse(fields[2], NumberStyles.None, CultureInfo.InvariantCulture, out int affixes) ||
+                    hp < 0 || hp > 1000 || damage < 0 || damage > 500 || affixes < 0 || affixes > 6)
+                    return false;
+                result[i] = new MythicRiftTier(hp, damage, affixes);
+            }
+            tiers = result;
+            return true;
+        }
+
+        public static string Validate(int minLevel, int maxRift, int monsters, int bosses,
+            int minutes, int deathSeconds, int rewardCount, string tiers)
+        {
+            if (minLevel < 1 || minLevel > 255) return "Minimum character level must be 1-255.";
+            if (maxRift < 1 || maxRift > MythicRiftTier.MaxLevel) return "Maximum Rift level must be 1-30.";
+            if (monsters < 0 || monsters > 10000 || bosses < 0 || bosses > 1000 || (monsters == 0 && bosses == 0))
+                return "Configure at least one valid kill objective.";
+            if (minutes < 1 || minutes > 1440 || deathSeconds < 0 || deathSeconds > minutes * 60)
+                return "Invalid time limit or death penalty.";
+            if (rewardCount < 0 || rewardCount > 10000) return "Reward quantity must be 0-10000.";
+            if (!TryParseTiers(tiers, out _)) return "Invalid difficulty table: HP 0-1000%, damage 0-500%, affixes 0-6.";
+            return null;
         }
     }
 
