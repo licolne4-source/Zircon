@@ -189,7 +189,12 @@ namespace Library.SystemModels
         }
         private string _TierTable = MythicRiftSettings.DefaultTiers;
 
-        public string Validate()
+        public string Validate() => ValidateDefinition(Name, Enabled, Instance, KeyItem, RewardItem, RequiredBoss,
+            MinimumCharacterLevel, MaximumRiftLevel, MonsterTarget, BossTarget, TimeLimitMinutes, DeathPenaltySeconds, RewardCount, TierTable);
+
+        public static string ValidateDefinition(string Name, bool Enabled, InstanceInfo Instance, ItemInfo KeyItem,
+            ItemInfo RewardItem, MonsterInfo RequiredBoss, int MinimumCharacterLevel, int MaximumRiftLevel, int MonsterTarget,
+            int BossTarget, int TimeLimitMinutes, int DeathPenaltySeconds, int RewardCount, string TierTable)
         {
             if (string.IsNullOrWhiteSpace(Name) || Name.Length > 80) return "Name must contain 1-80 characters.";
             string error = MythicRiftSettings.Validate(MinimumCharacterLevel, MaximumRiftLevel, MonsterTarget, BossTarget,
@@ -198,7 +203,7 @@ namespace Library.SystemModels
             if (RequiredBoss != null && (!RequiredBoss.IsBoss || BossTarget == 0)) return "Select a boss only for a nonzero boss objective.";
             if (RewardCount > 0 && RewardItem == null && Enabled) return "Select a reward item or set quantity to zero.";
             if (!Enabled) return null;
-            if (Instance == null || Instance.ConnectRegion == null || Instance.Maps.Count == 0 ||
+            if (Instance == null || Instance.ConnectRegion == null || Instance.Maps == null || Instance.Maps.Count == 0 ||
                 !Instance.Maps.Any(x => x.Map == Instance.ConnectRegion.Map)) return "Select an instance with an entry region in its maps.";
             if (Instance.Type != InstanceType.Player && Instance.Type != InstanceType.Group)
                 return "Only player or group instances are supported.";
