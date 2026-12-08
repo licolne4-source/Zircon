@@ -37,7 +37,7 @@ namespace Server.Envir
         public static MythicRiftReservation FindPlayer(int characterIndex) => registry.FindPlayer(characterIndex);
 
         public static bool IsDedicated(InstanceInfo instance) =>
-            TestEntryEnabled && instance != null && SEnvir.MythicRiftInfoList != null &&
+            instance != null && SEnvir.MythicRiftInfoList != null &&
             SEnvir.MythicRiftInfoList.Binding.Any(x => x.Enabled && x.Instance == instance);
 
         public static bool CanEnter(PlayerObject player, Map destination)
@@ -52,7 +52,7 @@ namespace Server.Envir
 
         public static InstanceResult TryStart(InstanceInfo instance, PlayerObject leader, int requestedLevel = 0)
         {
-            if (!IsDedicated(instance) || entering != null || !IsLive(leader)) return InstanceResult.Invalid;
+            if (!TestEntryEnabled || !IsDedicated(instance) || entering != null || !IsLive(leader)) return InstanceResult.Invalid;
             var profiles = SEnvir.MythicRiftInfoList.Binding.Where(x => x.Enabled && x.Instance == instance).ToArray();
             if (profiles.Length != 1 || profiles[0].Validate() != null) return InstanceResult.Invalid;
             var profile = profiles[0];
