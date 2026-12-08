@@ -107,7 +107,15 @@ namespace Server.Envir
             if (id == null) return "Invalid purchase request.";
             var account = player.Character.Account;
             var prior = account.MythicRiftRewards.FirstOrDefault(r => r.RunId == id);
-            if (prior != null) return ReceiptMessage(prior);
+            if (prior != null)
+            {
+                if (prior.ShopOfferIndex != request.OfferIndex || prior.ShopTokenCost != request.ExpectedPrice ||
+                    prior.RewardQuantity != request.ExpectedQuantity || prior.RewardItem?.Index != request.ExpectedItemIndex ||
+                    prior.ShopPaymentItem?.Index != request.ExpectedTokenIndex) return "Purchase ID already used for a different offer.";
+                return ReceiptMessage(prior);
+            }
+            if (account.MythicRiftRewards.Any(r => r.ShopOfferIndex > 0 && r.NeedsReview))
+                return "An earlier shop purchase requires administrator review.";
             if (!CanBuy(player)) return "Purchases require a safe zone outside instances and trade.";
 
             var offer = offers.FirstOrDefault(o => o.Index == request.OfferIndex);
