@@ -19,12 +19,20 @@ on:
       - 'ServerLibrary/DBModels/UserMythicRift*.cs'
       - 'ServerLibrary/Envir/SConnection.cs'
       - 'ServerLibrary/Models/PlayerObject.cs'
+      - 'ServerLibrary/Models/MonsterObject.cs'
+      - 'ServerLibrary/Models/MapObject.cs'
+      - 'ServerLibrary/Models/Map.cs'
+      - 'ServerLibrary/Models/Magics/Wizard/ElectricShock.cs'
+      - 'ServerLibrary/DBModels/AccountInfo.cs'
+      - 'ServerLibrary/DBModels/CharacterInfo.cs'
+      - 'ServerLibrary/Envir/Config.cs'
       - 'Client/Scenes/Views/MythicRift*.cs'
       - 'Client/Scenes/Views/MythicChest*.cs'
       - 'Client/Scenes/Views/DungeonFinderDialog.cs'
       - 'Client/Scenes/GameScene.cs'
       - 'Client/Envir/CConnection.cs'
       - 'Tests/MythicRiftChecks/**'
+      - 'Tests/MythicRiftAdminChecks/**'
       - '.github/workflows/mythic-rift-checks.yml'
 permissions:
   contents: read
@@ -46,3 +54,4 @@ jobs:
         with:
           dotnet-version: '10.0.x'
       - run: dotnet build Client/Client.csproj -c Release -p:Platform=AnyCPU
+      - run: dotnet build Tests/MythicRiftAdminChecks/MythicRiftAdminChecks.csproj -c Release
