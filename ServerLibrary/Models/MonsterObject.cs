@@ -2681,7 +2681,7 @@ namespace Server.Models
             base.Die();
             if (RiftRunId != Guid.Empty) MythicRiftService.RecordMonsterDeath(this);
 
-            TriggerVengeance();
+            if (RiftRunId == Guid.Empty) TriggerVengeance();
 
             YieldReward();
 
@@ -2701,13 +2701,13 @@ namespace Server.Models
             if (Drops != null)
                 DeadTime += Config.HarvestDuration;
 
-            SEnvir.EventHandler.Process(this, "MONSTERDIE");
+            if (RiftRunId == Guid.Empty) SEnvir.EventHandler.Process(this, "MONSTERDIE");
 
             if (SpawnInfo != null)
             {
                 SpawnInfo.AliveCount--;
 
-                if (SpawnInfo.AliveCount == 0)
+                if (SpawnInfo.AliveCount == 0 && RiftRunId == Guid.Empty)
                 {
                     SEnvir.EventHandler.Process(this, "MONSTERCLEAR");
                 }
@@ -2720,7 +2720,8 @@ namespace Server.Models
 
         protected void YieldReward()
         {
-            if (EXPOwner == null || PetOwner != null || RiftRunId != Guid.Empty) return;
+            if (EXPOwner == null || PetOwner != null || RiftRunId != Guid.Empty ||
+                (CurrentMap != null && MythicRiftService.Find(CurrentMap.Instance, CurrentMap.InstanceSequence) != null)) return;
 
             decimal eRate = 1M + ExtraExperienceRate;
             decimal dRate = 1M;
