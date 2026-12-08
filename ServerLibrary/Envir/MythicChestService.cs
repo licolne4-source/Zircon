@@ -127,6 +127,8 @@ namespace Server.Envir
                 accepted = !prior.NeedsReview;
                 return ReceiptMessage(prior);
             }
+            if (request.ItemIndex <= 0 || account.MythicRiftRewards.Any(r => r.ChestDefinitionIndex > 0 && r.ChestInputItemIndex == request.ItemIndex))
+                return "This chest already has an opening receipt. Contact an administrator if it is still in inventory.";
             var item = GetItem(player, request.Slot);
             if (item == null || item.Index != request.ItemIndex) return "Chest moved or already opened.";
             var chest = Find(item.Info);
@@ -173,6 +175,7 @@ namespace Server.Envir
                 }
                 catch (Exception ex) { SEnvir.Log("Mythic Chest inventory notification: " + ex); }
                 MythicRiftRewardService.TryDeliver(receipt);
+                accepted = !receipt.NeedsReview;
             }
             return ReceiptMessage(receipt);
         }
