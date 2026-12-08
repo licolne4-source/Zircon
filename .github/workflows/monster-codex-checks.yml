@@ -2,7 +2,7 @@ name: Monster Codex checks
 
 on:
   push:
-    branches: [feature/monster-bestiary]
+    branches: [feature/monster-bestiary, feature/bv-nemesis]
   pull_request:
     branches: [master]
   workflow_dispatch:

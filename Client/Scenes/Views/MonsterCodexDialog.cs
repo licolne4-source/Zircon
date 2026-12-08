@@ -20,7 +20,7 @@ namespace Client.Scenes.Views
         private static int sequence;
         private readonly DXLabel balance, status, pageLabel, cooldown;
         private readonly DXButton previous, next, rankingCategory, reset;
-        private readonly DXButton[] tabs = new DXButton[7];
+        private readonly DXButton[] tabs = new DXButton[8];
         private readonly DXLabel[] names = new DXLabel[VisibleRows];
         private readonly DXLabel[] details = new DXLabel[VisibleRows];
         private readonly DXButton[] actions = new DXButton[VisibleRows];
@@ -41,11 +41,11 @@ namespace Client.Scenes.Views
             SetClientSize(new Size(650, 410));
             int x = ClientArea.X, y = ClientArea.Y;
             balance = Label("Collection Points: --", x + 5, y + 3, 640, 22, Color.Gold);
-            string[] labels = { "Overview", "Monsters", "Bosses", "Regions", "Skill Tree", "Rewards", "Ranking" };
+            string[] labels = { "Overview", "Monsters", "Bosses", "Regions", "Skill Tree", "Rewards", "Ranking", "Nemesis" };
             for (int i = 0; i < tabs.Length; i++)
             {
-                CodexAction selected = (CodexAction)i;
-                tabs[i] = Button(labels[i], x + i * 92, y + 30, 90,
+                CodexAction selected = i == 7 ? CodexAction.Nemesis : (CodexAction)i;
+                tabs[i] = Button(labels[i], x + i * 81, y + 30, 80,
                     () => Request(selected, 0, selected == CodexAction.Ranking ? category : 0));
             }
 
@@ -115,7 +115,7 @@ namespace Client.Scenes.Views
             long now = Environment.TickCount64;
             if (pendingId != 0 || now < nextRequest) return false;
 
-            if ((int)action <= (int)CodexAction.Ranking)
+            if ((int)action <= (int)CodexAction.Ranking || action == CodexAction.Nemesis)
             {
                 tab = action;
                 category = rankCategory;
@@ -266,6 +266,16 @@ namespace Client.Scenes.Views
                 return;
             }
             balance.Text = $"Available: {view.AvailablePoints:N0} CP     Spent: {view.SpentPoints:N0}     Lifetime: {view.EarnedPoints:N0}";
+            if (tab == CodexAction.Nemesis)
+            {
+                int stage = view.HuntStage;
+                Row(0, "BV Nemesis hunt", view.HuntHint ?? "Refresh for a clue.", -1,
+                    stage == 1 ? "Inspect camp" : stage >= 2 ? "Use bait" : null,
+                    stage == 0 ? null : () => Request(stage == 1 ? CodexAction.FollowTrace : CodexAction.UseBait, 0, 0));
+                Row(1, $"BV Nemesis Hunter: {view.HuntFragments}/3", "Collect three trophy fragments to unlock the Codex title.",
+                    Percent(view.HuntFragments, 3));
+                return;
+            }
             int count = RowCount();
             int total = ServerPaged ? view.Total : count;
             previous.Enabled = pendingId == 0 && (localOffset > 0 || ServerPaged && serverOffset > 0);

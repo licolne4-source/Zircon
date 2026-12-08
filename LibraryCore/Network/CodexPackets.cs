@@ -6,7 +6,7 @@ namespace Library.Network.CodexPackets
     public enum CodexAction
     {
         Overview, Monsters, Bosses, Regions, Skills, Rewards, Ranking,
-        PurchaseSkill, FreeReset, ClaimReward
+        PurchaseSkill, FreeReset, ClaimReward, Nemesis, FollowTrace, UseBait
     }
 
     // Only the server determines requirements, prices, balances and results.
@@ -49,6 +49,9 @@ namespace Library.Network.CodexPackets
         public int Total { get; set; }
         public int Offset { get; set; }
         public int Category { get; set; }
+        public string HuntHint { get; set; }
+        public int HuntStage { get; set; }
+        public int HuntFragments { get; set; }
         public int OwnRank { get; set; }
         public long UpdatedUnixSeconds { get; set; }
         public List<string> Titles { get; set; } = new();

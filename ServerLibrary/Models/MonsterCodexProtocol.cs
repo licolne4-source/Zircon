@@ -32,6 +32,10 @@ namespace Server.Models
             // All mutations execute on the game thread using the logged-in character.
             switch (request.Action)
             {
+                case CodexAction.FollowTrace:
+                case CodexAction.UseBait:
+                    response.Result = NemesisHunt.Act(player, progress, request.Action);
+                    break;
                 case CodexAction.PurchaseSkill:
                     response.Result = MonsterCodexSkillTree.TryPurchase(player.Character, request.Id, request.ExpectedRank).ToString();
                     break;
@@ -66,6 +70,13 @@ namespace Server.Models
 
             switch (request.Action)
             {
+                case CodexAction.Nemesis:
+                case CodexAction.FollowTrace:
+                case CodexAction.UseBait:
+                    view.HuntStage = progress.NemesisStage;
+                    view.HuntFragments = progress.NemesisFragments;
+                    view.HuntHint = NemesisHunt.Hint(progress);
+                    break;
                 case CodexAction.Overview:
                     view.Titles = progress.UnlockedTitles.OrderBy(x => x, StringComparer.Ordinal).Take(200).ToList();
                     break;
