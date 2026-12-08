@@ -56,6 +56,10 @@ namespace Server.Envir
             var profiles = SEnvir.MythicRiftInfoList.Binding.Where(x => x.Enabled && x.Instance == instance).ToArray();
             if (profiles.Length != 1 || profiles[0].Validate() != null) return InstanceResult.Invalid;
             var profile = profiles[0];
+            if (Config.EnableMythicRiftTestRewards &&
+                (!MythicRiftRewardService.ValidItem(profile.RewardItem, MythicRiftRewards.Quantity(profile.RewardCount, profile.RewardBonusPerBand, profile.MaximumRiftLevel)) ||
+                 !MythicRiftRewardService.ValidItem(profile.TokenItem, MythicRiftRewards.TokenQuantity(profile.TokensPerLevel, profile.MaximumRiftLevel))))
+                return InstanceResult.Invalid;
             if (!TryFindKey(leader, profile, out _, out _)) return InstanceResult.MissingItem;
             var maps = SEnvir.GetInstance(instance);
             if (maps == null) return InstanceResult.Invalid;
@@ -201,8 +205,24 @@ namespace Server.Envir
 
         public static bool CanMoveRiftMonster(MonsterObject monster, Map destination)
         {
-            if (monster.RiftRunId == Guid.Empty) return true;
-            return destination != null && Find(destination.Instance, destination.InstanceSequence)?.Id == monster.RiftRunId;
+            if (destination == null) return false;
+            var target = Find(destination.Instance, destination.InstanceSequence);
+            if (monster.RiftRunId != Guid.Empty) return target?.Id == monster.RiftRunId;
+            if (target == null) return monster.CurrentMap == null ||
+                Find(monster.CurrentMap.Instance, monster.CurrentMap.InstanceSequence) == null || monster.PetOwner != null;
+            return monster.PetOwner?.Character != null && target.Participants.Contains(monster.PetOwner.Character.Index);
+        }
+
+        public static bool PrepareMonsterSpawn(MonsterObject monster, Map destination)
+        {
+            var reservation = Find(destination.Instance, destination.InstanceSequence);
+            if (reservation == null) return monster.RiftRunId == Guid.Empty;
+            if (monster.RiftRunId != Guid.Empty) return monster.RiftRunId == reservation.Id;
+            if (monster.PetOwner != null) return monster.PetOwner.Character != null &&
+                reservation.Participants.Contains(monster.PetOwner.Character.Index);
+            // Secondary summons receive scaling and isolation but no objective token.
+            monster.RiftRunId = reservation.Id;
+            return true;
         }
 
         public static void RecordMonsterDeath(MonsterObject monster)
@@ -446,7 +466,7 @@ namespace Server.Envir
             if ((instance.MinPlayerCount > 0 && members.Length < instance.MinPlayerCount) ||
                 (instance.MaxPlayerCount > 0 && members.Length > instance.MaxPlayerCount)) return null;
             if (members.Any(member => !IsLive(member) || member.CurrentMap.Instance != null ||
-                member.CurrentMap != leader.CurrentMap || member.TradePartner != null || member.Fishing ||
+                member.CurrentMap != leader.CurrentMap || member.TradePartner != null || member.Fishing || member.Observer ||
                 member.Level < profile.MinimumCharacterLevel ||
                 (instance.MinPlayerLevel > 0 && member.Level < instance.MinPlayerLevel) ||
                 (instance.MaxPlayerLevel > 0 && member.Level > instance.MaxPlayerLevel) ||
@@ -492,7 +512,7 @@ namespace Server.Envir
             for (int i = 0; i < leader.Inventory.Length; i++)
             {
                 var item = leader.Inventory[i];
-                if (item == null || item.Info != profile.KeyItem) continue;
+                if (item == null || item.Info != profile.KeyItem || item.UserTask != null) continue;
                 bool blocked = (item.Flags & (UserItemFlags.Locked | UserItemFlags.Marriage | UserItemFlags.QuestItem)) != 0 ||
                     leader.TradeItems.ContainsKey(item);
                 bool expired = (item.Flags & UserItemFlags.Expirable) != 0 && item.ExpireTime <= TimeSpan.Zero;
