@@ -17,7 +17,7 @@ using C = Library.Network.ClientPackets;
 //Cleaned
 namespace Client.Scenes.Views
 {
-    public sealed class GuildDialog : DXImageControl
+    public sealed partial class GuildDialog : DXImageControl
     {
         #region Properties
 
@@ -381,6 +381,7 @@ namespace Client.Scenes.Views
             CreateCreateTab();
 
             CreateHomeTab();
+            CreateProgressTabs();
 
             CreateMemberTab();
 
@@ -401,6 +402,8 @@ namespace Client.Scenes.Views
         {
             CreateTab.TabButton.Visible = GuildInfo == null;
 
+            ProgressTab.TabButton.Visible = GuildInfo?.Progress != null;
+            ShopTab.TabButton.Visible = GuildInfo?.Progress != null;
             HomeTab.TabButton.Visible = GuildInfo != null;
             MemberTab.TabButton.Visible = GuildInfo != null;
             StorageTab.TabButton.Visible = GuildInfo != null;
@@ -455,6 +458,7 @@ namespace Client.Scenes.Views
 
         public void RefreshGuildDisplay()
         {
+            RefreshProgressTabs();
             TitleLabel.Text = GuildInfo.GuildName;
 
             if (!NoticeTextBox.Editable)

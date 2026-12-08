@@ -59,6 +59,34 @@ try
     for (int rank = 2; rank <= GuildInfo.MaximumTalentRank; rank++)
         Check(guild.LearnGuildTalent("Bounty", GuildPermission.Leader) == null, "Bounty rank");
     Check(guild.LearnGuildTalent("Bounty", GuildPermission.Leader) != null && guild.BountyRank == 8, "Maximum rank");
+    var now = new DateTime(2026, 12, 8, 12, 0, 0, DateTimeKind.Utc);
+    var leader = GuildPermission.Leader;
+    session = Open();
+    guild = session.GetCollection<GuildInfo>().Binding.Single();
+    guild.GuildFunds = 65000;
+    Check(guild.BuyBlessing(GuildBlessing.Training, leader, now) != null, "Level gate");
+    guild.GuildLevel = 20;
+    Check(guild.HuntBonusPercent(GuildBlessing.Training, now) == 8 &&
+          guild.HuntBonusPercent(GuildBlessing.Fortune, now) == 12, "Passive milestones");
+    Check(guild.BuyBlessing(GuildBlessing.Training, GuildPermission.None, now) != null, "Shop permission");
+    long growth = guild.DailyGrowth;
+    Check(guild.BuyBlessing(GuildBlessing.Training, leader, now) == null, "Training purchase");
+    Check(guild.BuyBlessing(GuildBlessing.Training, leader, now) != null, "Duplicate purchase");
+    Check(guild.BuyBlessing(GuildBlessing.Fortune, leader, now) == null, "Concurrent blessings");
+    Check(guild.GuildFunds == 0 && guild.DailyGrowth == growth - 65000, "Treasury reconciliation");
+    session.Save(true);
+    guild = Open().GetCollection<GuildInfo>().Binding.Single();
+    Check(guild.HuntBonusPercent(GuildBlessing.Training, now) == 18 &&
+          guild.HuntBonusPercent(GuildBlessing.Fortune, now) == 32, "Reloaded active bonuses");
+    var packet = guild.GetUpdatePacket();
+    packet.Progress = guild.GetProgressView(now.AddMinutes(15));
+    var decoded = (Library.Network.ServerPackets.GuildUpdate)Library.Network.Packet.ReceivePacket(packet.GetPacketBytes(), out _);
+    Check(decoded.Progress.FortuneSeconds == 2700 && decoded.Progress.Level == 20, "Client progress snapshot");
+    Check(guild.HuntBonusPercent(GuildBlessing.Training, now.AddHours(1)) == 8, "Expiry boundary");
+    Check(guild.BuyBlessing(GuildBlessing.Fortune, leader, now.AddHours(1)) != null, "Insufficient funds");
+    guild.StarterGuild = true;
+    Check(guild.HuntBonusPercent(GuildBlessing.Training, now) == 0 && guild.GetProgressView(now) == null, "Starter exclusion");
+    Console.WriteLine("PASS: shop permissions and level gates, treasury, stacked bonuses, expiry, persistence and wire data.");
     Console.WriteLine("PASS: registration, XP and levels, permissions, spending, caps, boss payouts and MirDB persistence.");
 }
 finally

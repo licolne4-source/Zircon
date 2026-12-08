@@ -127,6 +127,75 @@ namespace Server.DBModels
             return null;
         }
 
+        private DateTime trainingUntilUtc;
+        public DateTime TrainingUntilUtc
+        {
+            get => trainingUntilUtc;
+            set
+            {
+                if (trainingUntilUtc == value) return;
+                var previous = trainingUntilUtc;
+                trainingUntilUtc = value;
+                OnChanged(previous, value, nameof(TrainingUntilUtc));
+            }
+        }
+
+        private DateTime fortuneUntilUtc;
+        public DateTime FortuneUntilUtc
+        {
+            get => fortuneUntilUtc;
+            set
+            {
+                if (fortuneUntilUtc == value) return;
+                var previous = fortuneUntilUtc;
+                fortuneUntilUtc = value;
+                OnChanged(previous, value, nameof(FortuneUntilUtc));
+            }
+        }
+
+        private DateTime BlessingExpiry(GuildBlessing kind) =>
+            kind == GuildBlessing.Training ? TrainingUntilUtc : FortuneUntilUtc;
+
+        public int HuntBonusPercent(GuildBlessing kind, DateTime now)
+        {
+            if (StarterGuild) return 0;
+            int tier = GuildBonuses.PassiveTier(GuildLevel);
+            int passive = tier * (kind == GuildBlessing.Training ? 2 : 3);
+            return passive + (BlessingExpiry(kind) > now ? GuildBonuses.Percent(kind) : 0);
+        }
+
+        public GuildProgressView GetProgressView(DateTime now)
+        {
+            if (StarterGuild) return null;
+            int level = Math.Max(1, GuildLevel);
+            return new GuildProgressView
+            {
+                GuildIndex = Index, Level = level, Experience = HuntExperience,
+                Required = level < MaximumLevel ? ExperienceRequired(level) : 0,
+                Points = TalentPoints, Recruitment = RecruitmentRank, Warehouse = WarehouseRank, Bounty = BountyRank,
+                TrainingSeconds = (int)Math.Ceiling(Math.Max(0, (TrainingUntilUtc - now).TotalSeconds)),
+                FortuneSeconds = (int)Math.Ceiling(Math.Max(0, (FortuneUntilUtc - now).TotalSeconds))
+            };
+        }
+
+        public string BuyBlessing(GuildBlessing kind, GuildPermission permission, DateTime now)
+        {
+            if (!Enum.IsDefined(kind) || StarterGuild || !permission.HasFlag(GuildPermission.Leader))
+                return "Only player guild leaders can buy blessings.";
+            if (GuildLevel < GuildBonuses.UnlockLevel(kind)) return "Guild level is too low.";
+            if (BlessingExpiry(kind) > now) return "This guild blessing is already active.";
+            int price = GuildBonuses.Price(kind);
+            if (GuildFunds < price) return "Insufficient guild funds.";
+
+            var until = now.AddMinutes(GuildBonuses.DurationMinutes);
+            GuildFunds -= price;
+            DailyGrowth -= price;
+            if (kind == GuildBlessing.Training) TrainingUntilUtc = until;
+            else FortuneUntilUtc = until;
+            AnnounceProgress($"{kind} blessing activated for {GuildBonuses.DurationMinutes} minutes.");
+            return null;
+        }
+
         private void AnnounceProgress(string message)
         {
             foreach (var member in Members)

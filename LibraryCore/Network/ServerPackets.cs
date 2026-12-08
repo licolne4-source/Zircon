@@ -1039,6 +1039,7 @@ namespace Library.Network.ServerPackets
     }
     public sealed class GuildUpdate : Packet
     {
+        public GuildProgressView Progress { get; set; }
         public int MemberLimit { get; set; }
         public int StorageLimit { get; set; }
 
