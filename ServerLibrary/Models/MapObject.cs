@@ -819,6 +819,7 @@ namespace Server.Models
                 throw new InvalidOperationException("Node is not null, Object already spawned");
 
             if (map == null || map.Info == null) return false;
+            if (this is MonsterObject spawningMonster && !MythicRiftService.PrepareMonsterSpawn(spawningMonster, map)) return false;
             if (Race == ObjectType.Player && !MythicRiftService.CanEnter((PlayerObject)this, map)) return false;
 
             if (Race == ObjectType.Player && map.Info.MinimumLevel > Level && !((PlayerObject)this).Character.Account.TempAdmin) return false;
