@@ -109,6 +109,7 @@ try
     Check(guild.WeeklyPartyKills == 0 && guild.WeeklyBossKills == 1 && guild.GuildFunds == 65000, "Monday rollover");
     Console.WriteLine("PASS: weekly group and boss goals, simultaneous completion, single payout, restart and UTC rollover.");
     Console.WriteLine("PASS: shop permissions and level gates, treasury, stacked bonuses, expiry, persistence and wire data.");
+    HuntRewardChecks.Run(session);
     Console.WriteLine("PASS: registration, XP and levels, permissions, spending, caps, boss payouts and MirDB persistence.");
 }
 finally
