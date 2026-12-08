@@ -1502,6 +1502,8 @@ namespace Server.Envir
                         }
                     }
 
+                    MythicRiftService.ProcessActive();
+
                     if (Now >= nextCount)
                     {
                         if (Now >= DBTime && !Saving)
@@ -1572,11 +1574,12 @@ namespace Server.Envir
 
                         foreach (var instance in Instances)
                         {
-                            for (byte instanceSequence = 0; instanceSequence < instance.Value.Length; instanceSequence++)
+                            for (int slot = 0; slot < instance.Value.Length && slot <= byte.MaxValue; slot++)
                             {
+                                byte instanceSequence = (byte)slot;
                                 if (instance.Value[instanceSequence] == null) continue;
                                 bool rift = MythicRiftService.Find(instance.Key, instanceSequence) != null;
-                                bool expired = rift && MythicRiftService.ShouldClose(instance.Key, instanceSequence);
+                                bool expired = false; // Rift expiry is handled by the dedicated fast pulse.
 
                                 foreach (KeyValuePair<MapInfo, Map> pair in instance.Value[instanceSequence])
                                 {
