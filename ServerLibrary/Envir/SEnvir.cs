@@ -4351,26 +4351,25 @@ namespace Server.Envir
             {
                 var map = pair.Value;
 
-                for (int i = map.Players.Count - 1; i >= 0; i--)
+                foreach (var player in map.Players.ToArray())
                 {
-                    if (instance.ReconnectRegion != null && map.Players[i].Teleport(instance.ReconnectRegion, null, 0))
+                    if (player.CurrentMap != map) continue;
+                    try
                     {
-                        continue;
-                    }
-
-                    if (map.Info.ReconnectMap != null)
-                    {
-                        var reconnectMap = GetMap(map.Info.ReconnectMap);
-                        if (map.Players[i].Teleport(reconnectMap, reconnectMap.GetRandomLocation()))
+                        if (instance.ReconnectRegion != null)
+                            player.Teleport(instance.ReconnectRegion, null, 0);
+                        // Native Teleport may return false after actually changing map (e.g. fishing).
+                        if (player.CurrentMap != map) continue;
+                        if (map.Info.ReconnectMap != null)
                         {
-                            continue;
+                            var reconnectMap = GetMap(map.Info.ReconnectMap);
+                            if (reconnectMap != null) player.Teleport(reconnectMap, reconnectMap.GetRandomLocation());
                         }
+                        if (player.CurrentMap != map) continue;
+                        var bind = player.Character?.BindPoint?.BindRegion;
+                        if (bind != null) player.Teleport(bind, null, 0);
                     }
-
-                    if (map.Players[i].Teleport(map.Players[i].Character.BindPoint.BindRegion, null, 0))
-                    {
-                        continue;
-                    }
+                    catch (Exception ex) { Log("Instance evacuation: " + ex); }
                 }
             }
 
@@ -4381,7 +4380,19 @@ namespace Server.Envir
                 // Dispose run objects before releasing the slot, so an old monster cannot outlive its run.
                 foreach (var room in Instances[instance][instanceSequence].Values.ToArray())
                     foreach (var ob in room.Objects.ToArray())
-                        if (ob.Node != null && ob.CurrentMap == room && ob.Race != ObjectType.Player) ob.Despawn();
+                        if (ob.Node != null && ob.CurrentMap == room && ob.Race != ObjectType.Player)
+                        {
+                            if (ob is MonsterObject pet && pet.PetOwner?.CurrentMap != null && pet.PetOwner.CurrentMap != room &&
+                                pet.PetOwner.CurrentMap.Instance != instance && pet.RiftRunId == Guid.Empty && !pet.Dead)
+                            {
+                                try { pet.PetRecall(); }
+                                catch (Exception ex) { Log("Rift pet evacuation: " + ex); }
+                                if (pet.CurrentMap != room) continue;
+                                // Preserve a player's live pet rather than silently deleting it.
+                                return;
+                            }
+                            ob.Despawn();
+                        }
             }
             MythicRiftService.OnUnload(instance, instanceSequence);
 
