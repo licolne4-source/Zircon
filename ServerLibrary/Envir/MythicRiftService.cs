@@ -16,6 +16,9 @@ namespace Server.Envir
     {
         private static readonly MythicRiftRegistry registry = new();
         private static MythicRiftReservation entering;
+        private static readonly System.Diagnostics.Stopwatch tickClock = System.Diagnostics.Stopwatch.StartNew();
+        private static readonly Dictionary<Guid, TimeSpan> closeAfter = new();
+        private static TimeSpan nextTick;
         private static readonly Dictionary<Guid, VolcanicState> volcanic = new();
         private sealed class VolcanicState
         {
@@ -310,7 +313,7 @@ namespace Server.Envir
                 state.Target = null; state.Source = null; state.Map = null;
                 if (!IsLive(target) || target.InSafeZone || target.CurrentMap != map || target.CurrentLocation != cell ||
                     !reservation.Participants.Contains(target.Character.Index) || source?.Node == null || source.Dead ||
-                    source.PetOwner != null || source.CurrentMap != map || source.RiftRunId != reservation.Id ||
+                    source.PetOwner != null || source.CurrentMap != map || source.RiftRunId != reservation.Id || !source.CanAttackTarget(target) ||
                     !Functions.InRange(source.CurrentLocation, cell, Config.MaxViewRange)) return;
                 // Normal damage processing; no unmitigated instant kill. Warning is currently chat-only.
                 int power = Math.Max(1, MythicRiftAffixes.Percent(target.Stats[Stat.Health], 12));
@@ -328,7 +331,7 @@ namespace Server.Envir
             {
                 var source = target.CurrentMap.Objects.OfType<MonsterObject>().FirstOrDefault(m =>
                     m.RiftRunId == reservation.Id && m.Node != null && !m.Dead && m.PetOwner == null &&
-                    Functions.InRange(m.CurrentLocation, target.CurrentLocation, 6));
+                    Functions.InRange(m.CurrentLocation, target.CurrentLocation, 6) && m.CanAttackTarget(target));
                 if (source == null) continue;
                 state.Target = target; state.Source = source; state.Map = target.CurrentMap;
                 state.Cell = target.CurrentLocation; state.Detonate = elapsed + TimeSpan.FromSeconds(2);
@@ -343,8 +346,55 @@ namespace Server.Envir
             if (reservation == null) return false;
             if (!reservation.Active) return reservation != entering;
             reservation.Run.Tick(reservation.Elapsed);
-            if (reservation.Run.Status == MythicRiftStatus.Active) ProcessVolcanic(reservation, instance);
+            // Affixes are processed by ProcessActive, never by the native minute tick.
             return reservation.Run.Status != MythicRiftStatus.Active;
+        }
+
+        // Game-thread pulse: no full map scan, and no dependency on client polling.
+        public static void ProcessActive()
+        {
+            var now = tickClock.Elapsed;
+            if (now < nextTick) return;
+            nextTick = now + TimeSpan.FromMilliseconds(250);
+            foreach (var reservation in registry.Snapshot())
+            {
+                try
+                {
+                    if (reservation == entering || reservation.Closed) continue;
+                    var instance = SEnvir.InstanceInfoList.Binding.FirstOrDefault(x => x.Index == reservation.InstanceIndex);
+                    if (instance == null) continue;
+                    var maps = SEnvir.GetInstance(instance);
+                    if (maps == null || reservation.Sequence >= maps.Length || maps[reservation.Sequence] == null)
+                    {
+                        Release(instance, reservation.Sequence, reservation.Id);
+                        continue;
+                    }
+                    var run = reservation.Run;
+                    if (run != null)
+                    {
+                        run.Tick(reservation.Elapsed);
+                        if (run.Status == MythicRiftStatus.Active)
+                        {
+                            ProcessVolcanic(reservation, instance);
+                            continue;
+                        }
+                    }
+                    if (!closeAfter.TryGetValue(reservation.Id, out var deadline))
+                    {
+                        // Brief result display, then evacuate. Retry failures without dropping occupied maps.
+                        closeAfter[reservation.Id] = now + TimeSpan.FromSeconds(5);
+                        foreach (var player in maps[reservation.Sequence].Values.SelectMany(x => x.Players).ToArray())
+                            MythicRiftClientService.SendState(player);
+                        continue;
+                    }
+                    if (now >= deadline)
+                    {
+                        closeAfter[reservation.Id] = now + TimeSpan.FromSeconds(5);
+                        SEnvir.UnloadInstance(instance, reservation.Sequence);
+                    }
+                }
+                catch (Exception ex) { SEnvir.Log("Mythic Rift active tick: " + ex); }
+            }
         }
 
         public static void RecordPlayerDeath(PlayerObject player)
@@ -479,6 +529,7 @@ namespace Server.Envir
         {
             if (instance == null || !registry.Release(instance.Index, sequence, id)) return false;
             volcanic.Remove(id);
+            closeAfter.Remove(id);
             return true;
         }
 
@@ -488,6 +539,6 @@ namespace Server.Envir
             if (reservation != null) Release(instance, sequence, reservation.Id);
         }
 
-        public static void Clear() { entering = null; volcanic.Clear(); registry.Clear(); }
+        public static void Clear() { entering = null; volcanic.Clear(); closeAfter.Clear(); nextTick = TimeSpan.Zero; registry.Clear(); }
     }
 }
