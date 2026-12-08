@@ -138,6 +138,16 @@ namespace Server.Envir
         public static bool EnableHermit { get; set; } = false;
         public static bool EnableGroupLoot { get; set; } = false;
 
+        [ConfigSection("Nemesis")]
+        public static int NemesisMapIndex { get; set; }
+        public static int NemesisBossIndex { get; set; }
+        public static int NemesisCampX { get; set; } = -1;
+        public static int NemesisCampY { get; set; } = -1;
+        public static int NemesisLair1X { get; set; } = -1;
+        public static int NemesisLair1Y { get; set; } = -1;
+        public static int NemesisLair2X { get; set; } = -1;
+        public static int NemesisLair2Y { get; set; } = -1;
+
         [ConfigSection("Monsters")]
         public static TimeSpan DeadDuration { get; set; } = TimeSpan.FromMinutes(1);
         public static TimeSpan HarvestDuration { get; set; } = TimeSpan.FromMinutes(5);

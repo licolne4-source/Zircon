@@ -173,4 +173,14 @@ var registry = (System.Collections.Generic.List<Type>)typeof(Library.Network.Pac
 Check(registry[^2] == typeof(Library.Network.CodexPackets.CodexRequest) &&
     registry[^1] == typeof(Library.Network.CodexPackets.CodexResponse), "Codex packets appended to legacy registry");
 
+var hunt = System.Text.Json.JsonSerializer.Deserialize<MonsterCodexProgress>("{}");
+Check(hunt.NemesisStage == 0 && hunt.NemesisFragments == 0, "Legacy character starts without a trace");
+Check(hunt.AwardNemesisFragment() && hunt.AwardNemesisFragment() && hunt.UnlockedTitles.Count == 0,
+    "First two fragments do not grant the trophy");
+hunt.NemesisStage = 3;
+hunt = System.Text.Json.JsonSerializer.Deserialize<MonsterCodexProgress>(System.Text.Json.JsonSerializer.Serialize(hunt));
+Check(hunt.NemesisStage == 3 && hunt.AwardNemesisFragment() && hunt.UnlockedTitles.Contains("BV Nemesis Hunter"),
+    "Saved hunt resumes and third fragment unlocks the title");
+Check(!hunt.AwardNemesisFragment() && hunt.NemesisFragments == 3, "Trophy is capped");
+
 Console.WriteLine($"Passed {checks} Codex checks.");

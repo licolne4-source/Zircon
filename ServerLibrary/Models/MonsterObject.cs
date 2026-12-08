@@ -1075,6 +1075,11 @@ namespace Server.Models
         }
         public override void Process()
         {
+            if (NemesisParty != null && !Dead && SEnvir.Now >= NemesisExpiry)
+            {
+                Despawn();
+                return;
+            }
             base.Process();
 
             ProcessVengeance();
@@ -2569,6 +2574,9 @@ namespace Server.Models
                     throw new NotImplementedException();
             }
 
+            if (NemesisParty != null && (player == null || !NemesisParty.Contains(player.Character.Index)))
+                return 0;
+
             ShockTime = DateTime.MinValue;
 
             if (EXPOwner == null && PetOwner == null)
@@ -2645,6 +2653,11 @@ namespace Server.Models
         }
         public override bool ApplyPoison(Poison p)
         {
+            if (NemesisParty != null)
+            {
+                var hunter = p.Owner as PlayerObject ?? (p.Owner as MonsterObject)?.PetOwner;
+                if (hunter == null || !NemesisParty.Contains(hunter.Character.Index)) return false;
+            }
             bool res = base.ApplyPoison(p);
 
             if (res && CanRetaliate && CanAttackTarget(p.Owner) && Target == null)
@@ -2662,7 +2675,10 @@ namespace Server.Models
 
             TriggerVengeance();
 
-            YieldReward();
+            if (NemesisParty == null)
+                YieldReward();
+            else
+                FinishNemesis();
 
             Master?.MinionList.Remove(this);
             Master = null;
@@ -2803,7 +2819,10 @@ namespace Server.Models
                     EXPOwner.LogMilestone(MilestoneType.MonsterKill, 1, monster: MonsterInfo);
 
                     if (CanDropRewards && Master == null && SpawnInfo != null && Experience > 0)
+                    {
                         MonsterCodexProgress.TryRecord(EXPOwner.Character, MonsterInfo);
+                        NemesisHunt.TryFindTrace(EXPOwner, this);
+                    }
 
                     if (GrowthLevel > 0)
                         EXPOwner.GainDisciplineExperience(GrowthLevel);
@@ -2826,7 +2845,10 @@ namespace Server.Models
                     player.LogMilestone(MilestoneType.MonsterKill, 1, monster: MonsterInfo);
 
                     if (CanDropRewards && Master == null && SpawnInfo != null && Experience > 0)
+                    {
                         MonsterCodexProgress.TryRecord(player.Character, MonsterInfo);
+                        NemesisHunt.TryFindTrace(player, this);
+                    }
 
                     if (GrowthLevel > 0)
                         player.GainDisciplineExperience(GrowthLevel);

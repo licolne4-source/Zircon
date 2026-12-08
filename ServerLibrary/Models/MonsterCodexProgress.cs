@@ -17,6 +17,15 @@ namespace Server.Models
         public DateTimeOffset? NextSkillResetUtc { get; set; }
         public HashSet<string> ClaimedRewards { get; set; } = new();
         public HashSet<string> UnlockedTitles { get; set; } = new();
+        public int NemesisStage { get; set; }
+        public int NemesisFragments { get; set; }
+        public bool AwardNemesisFragment()
+        {
+            if (NemesisFragments >= 3) return false;
+            if (++NemesisFragments == 3) UnlockedTitles.Add("BV Nemesis Hunter");
+            return true;
+        }
+
         public long AvailablePoints => EarnedPoints - SpentPoints;
         public long EarnedPoints { get; set; }
         public long SpentPoints { get; set; }
