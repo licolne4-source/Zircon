@@ -78,6 +78,8 @@ Check(Reserve(instance: 2, leader: 12, ids: new[] { 13 }) == null, "Leader must 
 Check(Reserve(instance: 2, leader: 12, ids: new[] { 12 }, level: 4, max: 3) == null, "Profile cap enforced");
 var second = Reserve(instance: 2, leader: 12, ids: new[] { 12 }, level: 6);
 Check(second != null && second.Tier.AffixCount == 2 && first.Id != second.Id, "Independent slots and configured tier");
+var tickSnapshot = registry.Snapshot();
+Check(tickSnapshot.Length == 2 && tickSnapshot.Contains(first) && tickSnapshot.Contains(second), "Tick snapshot includes both reserved slots");
 int deductions = 0;
 bool Consume() { deductions++; return true; }
 Check(!first.TryActivate(id => id == 10, Consume) && deductions == 0, "Partial teleport never deducts key");
@@ -89,10 +91,11 @@ Check(registry.FindPlayer(11) == first && registry.FindPlayer(12) == second, "Pa
 Check(registry.Release(1, 0, first.Id) && first.Closed && registry.FindPlayer(10) == null, "Unload releases all participants");
 var reused = Reserve();
 Check(reused != null && reused.Id != first.Id && !registry.Release(1, 0, first.Id), "Stale run cannot release reused slot");
+Check(tickSnapshot.Contains(first) && !tickSnapshot.Contains(reused) && registry.Snapshot().Contains(reused), "Tick snapshot stable across slot reuse");
 Check(!first.TryActivate(_ => true, Consume), "Closed reservation cannot reactivate");
 Check(!first.AllowsEntry(10, true, true), "Closed run denies admission");
 registry.Clear();
-Check(reused.Closed && second.Closed && registry.FindPlayer(12) == null, "Shutdown clears all reservations");
+Check(reused.Closed && second.Closed && registry.FindPlayer(12) == null && registry.Snapshot().Length == 0, "Shutdown clears all reservations");
 Check(MythicRiftKeyPolicy.CanConsume(5, 5, 1, false, false, true), "Valid owned key");
 Check(!MythicRiftKeyPolicy.CanConsume(5, 6, 1, false, false, true), "Wrong key");
 Check(!MythicRiftKeyPolicy.CanConsume(5, 5, 0, false, false, true), "Empty stack");
