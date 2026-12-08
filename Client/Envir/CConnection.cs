@@ -4019,6 +4019,7 @@ namespace Client.Envir
 
         public void Process(S.GuildUpdate p)
         {
+            GameScene.Game.GuildBox.GuildInfo.Progress = p.Progress;
             GameScene.Game.GuildBox.GuildInfo.GuildFunds = p.GuildFunds;
             GameScene.Game.GuildBox.GuildInfo.DailyGrowth = p.DailyGrowth;
 

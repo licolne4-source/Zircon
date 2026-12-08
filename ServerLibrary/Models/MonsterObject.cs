@@ -2795,7 +2795,7 @@ namespace Server.Models
                     if (EXPOwner.Stats[Stat.Rebirth] > 0 && ExtraExperienceRate > 0)
                         exp /= ExtraExperienceRate;
 
-                    EXPOwner.GainExperience(exp, PlayerTagged, Level);
+                    EXPOwner.GainExperience(exp * GuildHuntMultiplier(EXPOwner, GuildBlessing.Training), PlayerTagged, Level);
 
                     EXPOwner.LogMilestone(MilestoneType.MonsterKill, 1, monster: MonsterInfo);
 
@@ -2815,13 +2815,22 @@ namespace Server.Models
                     if (player.Stats[Stat.Rebirth] > 0 && ExtraExperienceRate > 0)
                         expfinal /= ExtraExperienceRate;
 
-                    player.GainExperience(expfinal, PlayerTagged, Level);
+                    player.GainExperience(expfinal * GuildHuntMultiplier(player, GuildBlessing.Training), PlayerTagged, Level);
 
                     player.LogMilestone(MilestoneType.MonsterKill, 1, monster: MonsterInfo);
 
                     if (GrowthLevel > 0)
                         player.GainDisciplineExperience(GrowthLevel);
                 }
+            }
+
+            GuildInfo guild = EXPOwner.Character.Account.GuildMember?.Guild;
+            if (guild != null && !guild.StarterGuild && Experience > 0 && Master == null &&
+                !EXPOwner.Dead && EXPOwner.CurrentMap == CurrentMap &&
+                Functions.InRange(EXPOwner.CurrentLocation, CurrentLocation, Config.MaxViewRange))
+            {
+                int allies = ePlayers.Count(p => p != EXPOwner && p.Character.Account.GuildMember?.Guild == guild);
+                guild.RecordHunt(MonsterInfo.IsBoss, allies);
             }
 
             if (dPlayers.Count == 0)
@@ -2836,6 +2845,12 @@ namespace Server.Models
                 foreach (PlayerObject player in dPlayers)
                     Drop(player, dPlayers.Count, dRate);
             }
+        }
+
+        private static decimal GuildHuntMultiplier(PlayerObject player, GuildBlessing blessing)
+        {
+            var guild = player.Character.Account.GuildMember?.Guild;
+            return guild == null ? 1M : 1M + guild.HuntBonusPercent(blessing, DateTime.UtcNow) / 100M;
         }
 
         private void DropGroup(PlayerObject owner, List<PlayerObject> members, decimal rate)
@@ -2903,6 +2918,7 @@ namespace Server.Models
                     if (GrowthLevel > 0)
                         amount += (int)(amount * (GrowthLevel * 10) / 100M);
 
+                    amount = (long)(amount * GuildHuntMultiplier(owner, GuildBlessing.Fortune));
                     if (amount == 0) continue;
                 }
                 else

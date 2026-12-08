@@ -11,7 +11,7 @@ using S = Library.Network.ServerPackets;
 namespace Server.DBModels
 {
     [UserObject]
-    public sealed class GuildInfo : DBObject
+    public sealed partial class GuildInfo : DBObject
     {
         public string GuildName
         {
@@ -284,6 +284,7 @@ namespace Server.DBModels
         {
             return new ClientGuildInfo
             {
+                Progress = GetProgressView(DateTime.UtcNow),
                 GuildName = GuildName,
 
                 DailyGrowth = DailyGrowth,
@@ -359,6 +360,7 @@ namespace Server.DBModels
         {
             return new S.GuildUpdate
             {
+                Progress = GetProgressView(DateTime.UtcNow),
                 DailyGrowth = DailyGrowth,
                 GuildFunds = GuildFunds,
                 TotalContribution = TotalContribution,

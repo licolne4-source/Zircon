@@ -951,6 +951,7 @@ namespace Library
 
     public class ClientGuildInfo
     {
+        public GuildProgressView Progress { get; set; }
         public string GuildName { get; set; }
 
         public string Notice { get; set; }

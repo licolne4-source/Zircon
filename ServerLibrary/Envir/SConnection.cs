@@ -1233,6 +1233,38 @@ namespace Server.Envir
 
             Player.GuildTax(p);
         }
+        private DateTime nextGuildProgressRead;
+
+        public void Process(C.GuildProgressAction p)
+        {
+            if (Stage != GameStage.Game) return;
+            var member = Player.Character.Account.GuildMember;
+            var guild = member?.Guild;
+            if (guild == null || guild.StarterGuild || guild.Index != p.GuildIndex) return;
+            string error;
+            switch (p.Action)
+            {
+                case "Refresh":
+                    if (SEnvir.Now < nextGuildProgressRead) return;
+                    nextGuildProgressRead = SEnvir.Now.AddSeconds(1);
+                    Enqueue(guild.GetUpdatePacket());
+                    return;
+                case "Training":
+                case "Fortune":
+                    error = guild.BuyBlessing(p.Action == "Training" ? GuildBlessing.Training : GuildBlessing.Fortune,
+                        member.Permission, DateTime.UtcNow);
+                    break;
+                case "Recruitment":
+                case "Warehouse":
+                case "Bounty":
+                    error = guild.LearnGuildTalent(p.Action, member.Permission);
+                    break;
+                default:
+                    return;
+            }
+            if (error != null) ReceiveChat(error, MessageType.System);
+        }
+
         public void Process(C.GuildIncreaseMember p)
         {
             if (Stage != GameStage.Game) return;

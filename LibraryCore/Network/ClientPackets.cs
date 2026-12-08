@@ -606,6 +606,11 @@ namespace Library.Network.ClientPackets
     {
         public long Tax { get; set; }
     }
+    public sealed class GuildProgressAction : Packet
+    {
+        public int GuildIndex { get; set; }
+        public string Action { get; set; }
+    }
     public sealed class GuildIncreaseMember : Packet
     {
 
