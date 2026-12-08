@@ -48,7 +48,7 @@ namespace Server.Models.Magics
 
             if (ob?.Node == null || !Player.CanAttackTarget(ob)) return;
 
-            if (ob.MonsterInfo.IsBoss) return;
+            if (ob.MonsterInfo.IsBoss || ob.RiftRunId != Guid.Empty) return;
 
             if (SEnvir.Random.Next(Globals.MagicMaxLevel + 1) > Magic.Level)
             {
