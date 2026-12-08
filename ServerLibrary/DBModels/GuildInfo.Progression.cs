@@ -67,9 +67,91 @@ namespace Server.DBModels
 
         public static int ExperienceRequired(int level) => 100 * level * level;
 
-        public void RecordHunt(bool boss, int allies)
+        private DateTime contractWeekUtc;
+        public DateTime ContractWeekUtc
+        {
+            get => contractWeekUtc;
+            set
+            {
+                if (contractWeekUtc == value) return;
+                var previous = contractWeekUtc;
+                contractWeekUtc = value;
+                OnChanged(previous, value, nameof(ContractWeekUtc));
+            }
+        }
+
+        private int weeklyPartyKills;
+        public int WeeklyPartyKills
+        {
+            get => weeklyPartyKills;
+            set
+            {
+                if (weeklyPartyKills == value) return;
+                var previous = weeklyPartyKills;
+                weeklyPartyKills = value;
+                OnChanged(previous, value, nameof(WeeklyPartyKills));
+            }
+        }
+
+        private int weeklyBossKills;
+        public int WeeklyBossKills
+        {
+            get => weeklyBossKills;
+            set
+            {
+                if (weeklyBossKills == value) return;
+                var previous = weeklyBossKills;
+                weeklyBossKills = value;
+                OnChanged(previous, value, nameof(WeeklyBossKills));
+            }
+        }
+
+        private void RecordContracts(bool boss, int allies, DateTime utc)
+        {
+            DateTime week = GuildContracts.WeekStart(utc);
+            if (week != ContractWeekUtc)
+            {
+                ContractWeekUtc = week;
+                WeeklyPartyKills = WeeklyBossKills = 0;
+            }
+
+            if (allies > 0 && WeeklyPartyKills < GuildContracts.PartyTarget)
+            {
+                if (WeeklyPartyKills + 1 < GuildContracts.PartyTarget ||
+                    PayContract(GuildContracts.PartyReward))
+                {
+                    WeeklyPartyKills++;
+                    if (WeeklyPartyKills == GuildContracts.PartyTarget)
+                        AnnounceProgress($"Weekly party hunt complete! +{GuildContracts.PartyReward:N0} guild gold.");
+                }
+            }
+
+            if (boss && WeeklyBossKills < GuildContracts.BossTarget)
+            {
+                if (WeeklyBossKills + 1 < GuildContracts.BossTarget ||
+                    PayContract(GuildContracts.BossReward))
+                {
+                    WeeklyBossKills++;
+                    if (WeeklyBossKills == GuildContracts.BossTarget)
+                        AnnounceProgress($"Weekly boss hunt complete! +{GuildContracts.BossReward:N0} guild gold.");
+                }
+            }
+        }
+
+        private bool PayContract(int reward)
+        {
+            if (GuildFunds > long.MaxValue - reward || DailyGrowth > long.MaxValue - reward) return false;
+            GuildFunds += reward;
+            DailyGrowth += reward;
+            return true;
+        }
+
+        public void RecordHunt(bool boss, int allies) => RecordHunt(boss, allies, DateTime.UtcNow);
+
+        public void RecordHunt(bool boss, int allies, DateTime utc)
         {
             if (StarterGuild) return;
+            RecordContracts(boss, allies, utc);
             int previousLevel = Math.Max(1, GuildLevel);
             if (GuildLevel < 1) GuildLevel = 1;
             if (GuildLevel < MaximumLevel)
@@ -171,6 +253,8 @@ namespace Server.DBModels
             return new GuildProgressView
             {
                 GuildIndex = Index, Level = level, Experience = HuntExperience,
+                PartyKills = ContractWeekUtc == GuildContracts.WeekStart(now) ? WeeklyPartyKills : 0,
+                BossKills = ContractWeekUtc == GuildContracts.WeekStart(now) ? WeeklyBossKills : 0,
                 Required = level < MaximumLevel ? ExperienceRequired(level) : 0,
                 Points = TalentPoints, Recruitment = RecruitmentRank, Warehouse = WarehouseRank, Bounty = BountyRank,
                 TrainingSeconds = (int)Math.Ceiling(Math.Max(0, (TrainingUntilUtc - now).TotalSeconds)),

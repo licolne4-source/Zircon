@@ -86,6 +86,28 @@ try
     Check(guild.BuyBlessing(GuildBlessing.Fortune, leader, now.AddHours(1)) != null, "Insufficient funds");
     guild.StarterGuild = true;
     Check(guild.HuntBonusPercent(GuildBlessing.Training, now) == 0 && guild.GetProgressView(now) == null, "Starter exclusion");
+    session = Open();
+    guild = session.GetCollection<GuildInfo>().CreateNewObject();
+    guild.GuildLevel = 20;
+    var sunday = new DateTime(2026, 12, 13, 23, 59, 59, DateTimeKind.Utc);
+    for (int i = 0; i < GuildContracts.PartyTarget - 1; i++)
+        guild.RecordHunt(false, 3, sunday);
+    for (int i = 0; i < GuildContracts.BossTarget - 1; i++)
+        guild.RecordHunt(true, 0, sunday);
+    Check(guild.GuildFunds == 0 && guild.WeeklyPartyKills == 249 && guild.WeeklyBossKills == 9, "Contract qualification");
+    guild.RecordHunt(true, 1, sunday);
+    guild.RecordHunt(true, 1, sunday);
+    Check(guild.GuildFunds == 65000 && guild.DailyGrowth == 65000, "Both contracts paid exactly once");
+    int contractGuild = guild.Index;
+    session.Save(true);
+    guild = Open().GetCollection<GuildInfo>().Binding.Single(g => g.Index == contractGuild);
+    guild.RecordHunt(true, 1, sunday);
+    Check(guild.GetProgressView(sunday).PartyKills == 250 && guild.GuildFunds == 65000, "Contract reload");
+    var monday = sunday.AddSeconds(1);
+    Check(guild.GetProgressView(monday).BossKills == 0, "New week visible before first kill");
+    guild.RecordHunt(true, 0, monday);
+    Check(guild.WeeklyPartyKills == 0 && guild.WeeklyBossKills == 1 && guild.GuildFunds == 65000, "Monday rollover");
+    Console.WriteLine("PASS: weekly group and boss goals, simultaneous completion, single payout, restart and UTC rollover.");
     Console.WriteLine("PASS: shop permissions and level gates, treasury, stacked bonuses, expiry, persistence and wire data.");
     Console.WriteLine("PASS: registration, XP and levels, permissions, spending, caps, boss payouts and MirDB persistence.");
 }

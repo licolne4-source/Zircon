@@ -13,6 +13,17 @@ namespace Library
         public static int Percent(GuildBlessing kind) => kind == GuildBlessing.Training ? 10 : 20;
     }
 
+    public static class GuildContracts
+    {
+        public const int PartyTarget = 250;
+        public const int BossTarget = 10;
+        public const int PartyReward = 25000;
+        public const int BossReward = 40000;
+
+        public static DateTime WeekStart(DateTime utc) =>
+            utc.Date.AddDays(-(((int)utc.DayOfWeek + 6) % 7));
+    }
+
     public sealed class GuildProgressView
     {
         public int GuildIndex { get; set; }
@@ -23,6 +34,8 @@ namespace Library
         public int Recruitment { get; set; }
         public int Warehouse { get; set; }
         public int Bounty { get; set; }
+        public int PartyKills { get; set; }
+        public int BossKills { get; set; }
         public int TrainingSeconds { get; set; }
         public int FortuneSeconds { get; set; }
     }

@@ -16,6 +16,7 @@ namespace Client.Scenes.Views
         private readonly DXLabel[] blessingStates = new DXLabel[2];
         private readonly DXButton[] buyButtons = new DXButton[2];
         private DateTime nextProgressSync;
+        private DXLabel partyContract, bossContract;
 
         private void CreateProgressTabs()
         {
@@ -37,6 +38,10 @@ namespace Client.Scenes.Views
                 talentButtons[i] = ActionButton(ProgressTab, y, "Learn", name, $"Spend 1 guild talent point on {name}? This is permanent.");
             }
             treasuryLabel = ProgressLabel(ShopTab, 22, "");
+            ProgressLabel(ShopTab, 309, "Weekly contracts   |   Reset Monday 00:00 UTC");
+            partyContract = ProgressLabel(ShopTab, 339, "");
+            bossContract = ProgressLabel(ShopTab, 368, "");
+            ProgressLabel(ShopTab, 401, "Rewards go directly to the guild treasury.");
             ProgressLabel(ShopTab, 53, "Blessings apply to all guild members for one hour.");
             foreach (GuildBlessing kind in Enum.GetValues<GuildBlessing>())
             {
@@ -114,6 +119,8 @@ namespace Client.Scenes.Views
             talentButtons[0].Enabled = canLearn && progress.Recruitment < 8 && GuildInfo.MemberLimit < 100;
             talentButtons[1].Enabled = canLearn && progress.Warehouse < 8 && GuildInfo.StorageLimit < 500;
             talentButtons[2].Enabled = canLearn && progress.Bounty < 8;
+            partyContract.Text = $"Party kills (2+ guildmates): {progress.PartyKills}/{GuildContracts.PartyTarget}   |   {GuildContracts.PartyReward:N0} gold";
+            bossContract.Text = $"Boss kills: {progress.BossKills}/{GuildContracts.BossTarget}   |   {GuildContracts.BossReward:N0} gold";
             treasuryLabel.Text = $"Guild treasury   {GuildInfo.GuildFunds:N0} gold";
             foreach (GuildBlessing kind in Enum.GetValues<GuildBlessing>())
             {
