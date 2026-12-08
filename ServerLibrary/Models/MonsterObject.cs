@@ -1470,6 +1470,11 @@ namespace Server.Models
         public override bool CanAttackTarget(MapObject ob)
         {
             if (ob == this || ob?.Node == null || ob.Dead || !ob.Visible || ob is Guard || ob is CastleLord) return false;
+            if (NemesisParty != null)
+            {
+                var hunter = ob as PlayerObject ?? (ob as MonsterObject)?.PetOwner;
+                if (hunter == null || !NemesisParty.Contains(hunter.Character.Index)) return false;
+            }
 
             switch (ob.Race)
             {

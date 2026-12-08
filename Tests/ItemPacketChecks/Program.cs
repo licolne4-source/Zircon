@@ -347,6 +347,43 @@ Check(MonsterCodexRewards.TryClaim(codexPlayer, "integration_test") == CodexRewa
 Check(codexPlayer.Character.Account.Mail.Count == 1 &&
     codexPlayer.Character.Account.Mail.Single().Items.Single().Count == 2, "Exactly one reward attachment created");
 Config.CodexRewardDefinitions = originalRewardConfig;
+// Drive the actual Codex actions against a small walkable map and persist the assigned lair.
+var huntMapInfo = SEnvir.MapInfoList.CreateNewObject();
+huntMapInfo.FileName = "nemesis_test";
+Config.MapPath = root;
+Directory.CreateDirectory(root);
+const int side = 12;
+int tileOffset = 28 + side * side / 4 * 3;
+byte[] mapBytes = new byte[tileOffset + side * side * 14];
+mapBytes[22] = mapBytes[24] = side;
+for (int tile = 0; tile < side * side; tile++) mapBytes[tileOffset + tile * 14] = 3;
+File.WriteAllBytes(Path.Combine(root, "nemesis_test.map"), mapBytes);
+var huntMap = new Map(huntMapInfo);
+huntMap.Load();
+Config.NemesisMapIndex = huntMapInfo.Index;
+Config.NemesisBossIndex = int.MaxValue;
+Config.NemesisCampX = Config.NemesisCampY = 1;
+Config.NemesisLair1X = Config.NemesisLair1Y = 5;
+Config.NemesisLair2X = Config.NemesisLair2Y = 10;
+MonsterCodexProgress.TryLoad(codexPlayer.Character, out codexProgress);
+codexProgress.NemesisStage = 1;
+codexPlayer.Character.MonsterCodexData = System.Text.Json.JsonSerializer.Serialize(codexProgress);
+Library.Network.CodexPackets.CodexResponse HuntAction(Library.Network.CodexPackets.CodexAction action) =>
+    MonsterCodexProtocol.Handle(codexPlayer, new Library.Network.CodexPackets.CodexRequest { Action = action });
+Check(HuntAction(Library.Network.CodexPackets.CodexAction.FollowTrace).Result.Contains("Visit BV"), "Wrong map preserves trace");
+codexPlayer.CurrentMap = huntMap;
+codexPlayer.CurrentLocation = new(11, 11);
+Check(HuntAction(Library.Network.CodexPackets.CodexAction.FollowTrace).Result.Contains("closer"), "Distant camp rejected");
+codexPlayer.CurrentLocation = new(1, 1);
+HuntAction(Library.Network.CodexPackets.CodexAction.FollowTrace);
+MonsterCodexProgress.TryLoad(codexPlayer.Character, out codexProgress);
+int markedLair = codexProgress.NemesisStage;
+Check(markedLair is 2 or 3, "Inspecting camp assigns a lair");
+Check(HuntAction(Library.Network.CodexPackets.CodexAction.FollowTrace).Result.Contains("fresh trace"), "Camp cannot reroll a lair");
+Check(HuntAction(Library.Network.CodexPackets.CodexAction.UseBait).Result.Contains("closer"), "Bait rejected at wrong location");
+codexPlayer.CurrentLocation = markedLair == 2 ? new(5, 5) : new(10, 10);
+Check(HuntAction(Library.Network.CodexPackets.CodexAction.UseBait).Result.Contains("not configured"), "Missing boss preserves bait");
+
 int codexCharacterIndex = codexPlayer.Character.Index;
 
 session.Save(true);
@@ -360,6 +397,7 @@ Check(reloadedMove.Character?.Index == characterIndex && reloadedMove.Account ==
 var reloadedCodex = reload.GetCollection<CharacterInfo>().Binding.Single(x => x.Index == codexCharacterIndex);
 Check(!reload.GetCollection<UserItem>().Binding.Any(x => x.Index == scrollIndex), "Consumed scroll stack stays removed after database reload");
 Check(MonsterCodexProgress.TryLoad(reloadedCodex, out var reloadedCodexProgress) &&
+    reloadedCodexProgress.NemesisStage == markedLair &&
     reloadedCodexProgress.ClaimedRewards.Contains("integration_test") &&
     reloadedCodexProgress.UnlockedTitles.Contains("Test title") &&
     reloadedCodexProgress.NextSkillResetUtc.HasValue &&
@@ -391,5 +429,6 @@ Console.WriteLine($"Passed {checks} item packet regression checks. Disposable da
 sealed class CheckPlayer : PlayerObject
 {
     private CheckPlayer() : base(null, null) { }
+    protected override void OnMapChanged() { }
     public override void RefreshStats() { }
 }

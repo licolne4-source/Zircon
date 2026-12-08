@@ -62,7 +62,7 @@ namespace Server.Models
             if (progress.NemesisStage != 2 && progress.NemesisStage != 3) return "Inspect the camp first.";
             Point lair = progress.NemesisStage == 2 ? First : Second;
             if (!Functions.InRange(player.CurrentLocation, lair, 2)) return "Move closer to your marked lair.";
-            if (map.Objects.OfType<MonsterObject>().Any(m => !m.Dead && m.NemesisParty != null))
+            if (map.Bosses.Any(m => !m.Dead && m.NemesisParty != null))
                 return "Another hunt is active. Your bait is safe.";
             var info = SEnvir.MonsterInfoList?.Binding.FirstOrDefault(m => m.Index == Config.NemesisBossIndex && m.IsBoss);
             if (info == null) return "The Nemesis boss is not configured.";
@@ -94,7 +94,7 @@ namespace Server.Models
         {
             if (nemesisSettled) return;
             nemesisSettled = true;
-            foreach (var hunter in CurrentMap.Objects.OfType<PlayerObject>())
+            foreach (var hunter in CurrentMap.Players)
             {
                 if (hunter.Dead || !NemesisParty.Contains(hunter.Character.Index) ||
                     !Functions.InRange(hunter.CurrentLocation, CurrentLocation, Config.MaxViewRange) ||
