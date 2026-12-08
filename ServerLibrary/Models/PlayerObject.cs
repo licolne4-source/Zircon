@@ -14547,7 +14547,7 @@ namespace Server.Models
             {
                 mob = VisibleObjects.FirstOrDefault(x => x.ObjectID == tamingObjectID) as MonsterObject;
 
-                if (mob == null || mob.Dead || mob.MonsterInfo.AI != 135)
+                if (mob == null || mob.Dead || mob.RiftRunId != Guid.Empty || mob.MonsterInfo.AI != 135)
                 {
                     mob = null;
                     state = TamingState.Cancel;
@@ -14603,7 +14603,7 @@ namespace Server.Models
                 return;
 
             if (Dead || Horse != HorseType.None || target.Node == null || target.Dead || !target.Visible ||
-                target.CurrentMap != CurrentMap || !VisibleObjects.Contains(target) || target.MonsterInfo.AI != 135 ||
+                target.CurrentMap != CurrentMap || !VisibleObjects.Contains(target) || target.RiftRunId != Guid.Empty || target.MonsterInfo.AI != 135 ||
                 Equipment[(int)EquipmentSlot.Weapon]?.Info.ItemEffect != ItemEffect.TamingLasso)
             {
                 EndTaming(tamingObjectID);
