@@ -1,0 +1,144 @@
+using Library;
+using MirDB;
+using System;
+
+namespace Server.DBModels
+{
+    public sealed partial class GuildInfo
+    {
+        public const int MaximumLevel = 20;
+        public const int MaximumTalentRank = 8;
+
+        private int huntExperience;
+        public int HuntExperience
+        {
+            get => huntExperience;
+            set
+            {
+                if (huntExperience == value) return;
+                int previous = huntExperience;
+                huntExperience = value;
+                OnChanged(previous, value, nameof(HuntExperience));
+            }
+        }
+
+        private int recruitmentRank;
+        public int RecruitmentRank
+        {
+            get => recruitmentRank;
+            set
+            {
+                if (recruitmentRank == value) return;
+                int previous = recruitmentRank;
+                recruitmentRank = value;
+                OnChanged(previous, value, nameof(RecruitmentRank));
+            }
+        }
+
+        private int warehouseRank;
+        public int WarehouseRank
+        {
+            get => warehouseRank;
+            set
+            {
+                if (warehouseRank == value) return;
+                int previous = warehouseRank;
+                warehouseRank = value;
+                OnChanged(previous, value, nameof(WarehouseRank));
+            }
+        }
+
+        private int bountyRank;
+        public int BountyRank
+        {
+            get => bountyRank;
+            set
+            {
+                if (bountyRank == value) return;
+                int previous = bountyRank;
+                bountyRank = value;
+                OnChanged(previous, value, nameof(BountyRank));
+            }
+        }
+
+        [IgnoreProperty]
+        public int TalentPoints => Math.Max(0, Math.Clamp(GuildLevel, 1, MaximumLevel) - 1
+            - RecruitmentRank - WarehouseRank - BountyRank);
+
+        public static int ExperienceRequired(int level) => 100 * level * level;
+
+        public void RecordHunt(bool boss, int allies)
+        {
+            if (StarterGuild) return;
+            int previousLevel = Math.Max(1, GuildLevel);
+            if (GuildLevel < 1) GuildLevel = 1;
+            if (GuildLevel < MaximumLevel)
+            {
+                int baseReward = boss ? 100 : 10;
+                HuntExperience += baseReward * (4 + Math.Clamp(allies, 0, 3)) / 4;
+                while (GuildLevel < MaximumLevel && HuntExperience >= ExperienceRequired(GuildLevel))
+                {
+                    HuntExperience -= ExperienceRequired(GuildLevel);
+                    GuildLevel++;
+                }
+                if (GuildLevel == MaximumLevel) HuntExperience = 0;
+            }
+
+            long bounty = boss ? 100L * BountyRank : 0;
+            if (bounty > 0 && GuildFunds <= long.MaxValue - bounty && DailyGrowth <= long.MaxValue - bounty)
+            {
+                GuildFunds += bounty;
+                DailyGrowth += bounty;
+            }
+            else bounty = 0;
+
+            if (GuildLevel != previousLevel)
+                AnnounceProgress($"Guild level {GuildLevel}! Unspent talent points: {TalentPoints}. Use @GuildProgress.");
+            else if (bounty > 0)
+                BroadcastGuildState();
+        }
+
+        public string LearnGuildTalent(string talent, GuildPermission permission)
+        {
+            if (StarterGuild) return "Starter guilds do not earn talents.";
+            if ((permission & GuildPermission.Leader) != GuildPermission.Leader) return "Only guild leaders can spend points.";
+            if (TalentPoints == 0) return "No unspent guild talent points.";
+
+            switch (talent.ToUpperInvariant())
+            {
+                case "RECRUITMENT":
+                    if (RecruitmentRank >= MaximumTalentRank || MemberLimit >= 100) return "Recruitment or member limit reached.";
+                    RecruitmentRank++;
+                    MemberLimit = Math.Min(100, MemberLimit + 2);
+                    break;
+                case "WAREHOUSE":
+                    if (WarehouseRank >= MaximumTalentRank || StorageSize >= 500) return "Warehouse or storage limit reached.";
+                    WarehouseRank++;
+                    StorageSize = Math.Min(500, StorageSize + 5);
+                    break;
+                case "BOUNTY":
+                    if (BountyRank >= MaximumTalentRank) return "Bounty rank limit reached.";
+                    BountyRank++;
+                    break;
+                default:
+                    return "Choose Recruitment, Warehouse or Bounty.";
+            }
+            AnnounceProgress($"Guild talent upgraded: {talent.ToUpperInvariant()}. Remaining points: {TalentPoints}.");
+            return null;
+        }
+
+        private void AnnounceProgress(string message)
+        {
+            foreach (var member in Members)
+                member.Account.Connection?.ReceiveChat(message, MessageType.Guild);
+            BroadcastGuildState();
+        }
+
+        private void BroadcastGuildState()
+        {
+            var update = GetUpdatePacket();
+            foreach (var member in Members)
+                member.Account.Connection?.Player?.Enqueue(update);
+        }
+    }
+}

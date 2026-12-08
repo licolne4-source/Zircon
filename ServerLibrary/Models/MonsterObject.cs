@@ -2824,6 +2824,15 @@ namespace Server.Models
                 }
             }
 
+            GuildInfo guild = EXPOwner.Character.Account.GuildMember?.Guild;
+            if (guild != null && !guild.StarterGuild && Experience > 0 && Master == null &&
+                !EXPOwner.Dead && EXPOwner.CurrentMap == CurrentMap &&
+                Functions.InRange(EXPOwner.CurrentLocation, CurrentLocation, Config.MaxViewRange))
+            {
+                int allies = ePlayers.Count(p => p != EXPOwner && p.Character.Account.GuildMember?.Guild == guild);
+                guild.RecordHunt(MonsterInfo.IsBoss, allies);
+            }
+
             if (dPlayers.Count == 0)
             {
                 if (!EXPOwner.Dead && EXPOwner.CurrentMap == CurrentMap && Functions.InRange(EXPOwner.CurrentLocation, CurrentLocation, Config.MaxViewRange))

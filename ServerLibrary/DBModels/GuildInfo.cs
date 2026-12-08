@@ -11,7 +11,7 @@ using S = Library.Network.ServerPackets;
 namespace Server.DBModels
 {
     [UserObject]
-    public sealed class GuildInfo : DBObject
+    public sealed partial class GuildInfo : DBObject
     {
         public string GuildName
         {
