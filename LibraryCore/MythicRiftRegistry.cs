@@ -10,6 +10,8 @@ namespace Library
         private readonly Dictionary<(int Instance, byte Sequence), MythicRiftReservation> slots = new();
         private readonly Dictionary<int, MythicRiftReservation> players = new();
 
+        public MythicRiftReservation[] Snapshot() => slots.Values.ToArray();
+
         public MythicRiftReservation Find(int instance, byte sequence) =>
             slots.TryGetValue((instance, sequence), out var value) ? value : null;
 
