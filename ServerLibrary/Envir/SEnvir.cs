@@ -1542,6 +1542,7 @@ namespace Server.Envir
                             }
                         }
 
+                        HuntArena.CheckRegistration();
                         CalculateLights();
 
                         CheckGuildWars();

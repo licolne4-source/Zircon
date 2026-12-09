@@ -147,6 +147,12 @@ namespace Server.Envir
         public static int SkillRate { get; set; } = 0;
         public static int CompanionRate { get; set; } = 0;
 
+        [ConfigSection("PvEArena")]
+        public static int ArenaMapIndex { get; set; }
+        public static int ArenaMonsterIndex { get; set; }
+        public static TimeSpan ArenaStartWarsaw { get; set; } = TimeSpan.FromHours(20);
+        public static int ArenaGoldPerKill { get; set; } = 1000;
+
         [ConfigSection("Fishing")]
         public static bool FishEnablePerfectCatch { get; set; } = true;
         public static int FishNibbleChanceBase { get; set; } = 10;

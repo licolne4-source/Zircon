@@ -19,6 +19,7 @@ namespace Server.Models
         public InstanceInfo Instance { get; }
         public byte InstanceSequence { get; }
         public int RespawnIndex { get; }
+        internal HuntArena Arena { get; }
 
         public int Width { get; private set; }
         public int Height { get; private set; }
@@ -46,6 +47,8 @@ namespace Server.Models
         {
             Info = info;
             RespawnIndex = respawnIndex;
+            if (instance == null && Config.ArenaMapIndex > 0 && info.Index == Config.ArenaMapIndex)
+                Arena = new HuntArena(this);
 
             if (instance != null)
             {
@@ -216,6 +219,7 @@ namespace Server.Models
 
         public void Process()
         {
+            Arena?.Process();
             if (LastPlayer.AddMinutes(1) < SEnvir.Now && Players.Any())
             {
                 LastPlayer = SEnvir.Now;
@@ -253,6 +257,7 @@ namespace Server.Models
             {
                 case ObjectType.Player:
                     Players.Remove((PlayerObject)ob);
+                    Arena?.Leave((PlayerObject)ob);
                     break;
                 case ObjectType.Item:
                     break;
