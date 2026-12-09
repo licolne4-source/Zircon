@@ -399,10 +399,12 @@ namespace Server.Models
                     RangeAttack((MirDirection)action.Data[0], (uint)action.Data[1]);
                     return;
                 case ActionType.DelayAttack:
+                    if (CurrentMap?.Arena != null) return;
                     Attack((MapObject)action.Data[0], (List<MagicType>)action.Data[1], (bool)action.Data[2], (int)action.Data[3]);
                     return;
                 case ActionType.DelayMagic:
                     {
+                        if (CurrentMap?.Arena != null) return;
                         type = (MagicType)action.Data[0];
 
                         if (GetMagic(type, out MagicObject magicObject))
@@ -2827,6 +2829,7 @@ namespace Server.Models
 
         public void TeleportRing(Point location, int MapIndex)
         {
+            if (CurrentMap?.Arena != null) return;
             MapInfo destInfo = SEnvir.MapInfoList.Binding.FirstOrDefault(x => x.Index == MapIndex);
 
             if (destInfo == null) return;
@@ -14508,6 +14511,7 @@ namespace Server.Models
 
         public void Taming(TamingState state, MirDirection direction, uint tamingObjectID)
         {
+            if (CurrentMap?.Arena != null) return;
             if (SEnvir.Now < ActionTime || SEnvir.Now < AttackTime)
             {
                 if (!PacketWaiting)
@@ -14820,6 +14824,14 @@ namespace Server.Models
                 ActionTime += slow;
             }
 
+            if (CurrentMap.Arena != null)
+            {
+                AttackTime = SEnvir.Now.AddMilliseconds(900);
+                CurrentMap.Arena.Swing(this, Functions.Move(CurrentLocation, direction));
+                Broadcast(new S.ObjectAttack { ObjectID = ObjectID, Direction = direction, Location = CurrentLocation, Slow = slow });
+                return;
+            }
+
             MagicType validMagic = MagicType.None;
             List<MagicType> magics = new List<MagicType>();
 
@@ -14879,6 +14891,12 @@ namespace Server.Models
 
         public void Magic(C.Magic p)
         {
+            if (CurrentMap?.Arena != null)
+            {
+                Enqueue(new S.UserLocation { Direction = Direction, Location = CurrentLocation });
+                return;
+            }
+
             if (!GetMagic(p.Type, out MagicObject magicObject))
             {
                 Enqueue(new S.UserLocation { Direction = Direction, Location = CurrentLocation });
@@ -14987,6 +15005,7 @@ namespace Server.Models
 
         public void MagicToggle(C.MagicToggle p)
         {
+            if (CurrentMap?.Arena != null) return;
             if (Horse != HorseType.None) return;
 
             if (!GetMagic(p.Magic, out MagicObject magic))
@@ -15001,6 +15020,12 @@ namespace Server.Models
 
         public void Mining(MirDirection direction)
         {
+            if (CurrentMap?.Arena != null)
+            {
+                Enqueue(new S.UserLocation { Direction = Direction, Location = CurrentLocation });
+                return;
+            }
+
             if (SEnvir.Now < ActionTime || SEnvir.Now < AttackTime)
             {
                 if (!PacketWaiting)
@@ -15182,6 +15207,12 @@ namespace Server.Models
 
         public void RangeAttack(MirDirection direction, uint target)
         {
+            if (CurrentMap?.Arena != null)
+            {
+                Enqueue(new S.UserLocation { Direction = Direction, Location = CurrentLocation });
+                return;
+            }
+
             UserItem weapon = Equipment[(int)EquipmentSlot.Weapon];
 
             // shukiran
@@ -15744,6 +15775,7 @@ namespace Server.Models
 
         public override int Attacked(MapObject attacker, int power, Element element, bool canReflect = true, bool ignoreShield = false, bool canCrit = true, bool canStruck = true)
         {
+            if (CurrentMap?.Arena != null) return 0;
             if (attacker?.Node == null || power == 0 || Dead || attacker.CurrentMap != CurrentMap || !Functions.InRange(attacker.CurrentLocation, CurrentLocation, Config.MaxViewRange) || Stats[Stat.Invincibility] > 0) return 0;
 
             if (element != Element.None)
@@ -16023,6 +16055,7 @@ namespace Server.Models
 
         public override bool CanAttackTarget(MapObject ob)
         {
+            if (CurrentMap?.Arena != null) return false;
             if (ob?.Node == null || ob == this || ob.Dead || !ob.Visible || ob is Guard) return false;
 
             switch (ob.Race)
@@ -16245,6 +16278,7 @@ namespace Server.Models
 
         public override bool ApplyPoison(Poison p)
         {
+            if (CurrentMap?.Arena != null) return false;
             if (p.Owner != null && p.Owner.Race == ObjectType.Player)
             {
                 PvPTime = SEnvir.Now;
@@ -16274,6 +16308,7 @@ namespace Server.Models
 
         public override void Die()
         {
+            CurrentMap?.Arena?.Leave(this);
             RevivalTime = SEnvir.Now + Config.AutoReviveDelay;
 
             RemoveMount();
