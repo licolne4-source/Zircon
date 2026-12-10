@@ -5,6 +5,7 @@ namespace Library.Network.ClientPackets
     public sealed class FortuneFountainRequest : Packet
     {
         public FountainAction Action { get; set; }
+        public long ViewId { get; set; }
         public long RoundId { get; set; }
         public int Angle { get; set; }
         public int ShopIndex { get; set; }
@@ -18,6 +19,18 @@ namespace Library.Network.ServerPackets
     public sealed class FortuneFountainState : Packet
     {
         public FountainPhase Phase { get; set; }
+        public long ViewId { get; set; }
+        public int TolerancePercent { get; set; }
+        public int BestStreak { get; set; }
+        public int DailyGood { get; set; }
+        public int DailyMissionTarget { get; set; }
+        public int DailyMissionBonus { get; set; }
+        public bool DailyMissionClaimed { get; set; }
+        public int ComboEvery { get; set; }
+        public int ComboBonusPoints { get; set; }
+        public int ComboAward { get; set; }
+        public int MissionAward { get; set; }
+        public long LifetimePoints { get; set; }
         public string Name { get; set; }
         public string Message { get; set; }
         public long RoundId { get; set; }

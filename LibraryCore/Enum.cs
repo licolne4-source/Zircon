@@ -2053,6 +2053,13 @@ namespace Library
         PlayerDamageDone = 192,
         PlayerDamageTake = 193,
         PlayerPetKill = 194,
+
+        FountainThrow = 200,
+        FountainGood = 201,
+        FountainPerfect = 202,
+        FountainBestStreak = 203, // Set to the character's highest recorded streak
+        FountainPointsEarned = 204,
+        FountainDailyMission = 205,
     }
 
     public enum MovementEffect

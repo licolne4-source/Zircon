@@ -963,6 +963,7 @@ namespace Server.Models
         public void StopGame()
         {
             ClearFountainRound();
+            _openedFountain = null;
             CancelCrafting(false);
             Character.LastLogin = SEnvir.Now;
 
@@ -10203,6 +10204,7 @@ namespace Server.Models
                 if (ob.ObjectID != objectID) continue;
                 if (!Functions.InRange(ob.CurrentLocation, CurrentLocation, Config.MaxViewRange)) return;
 
+                if (TryOpenFountainNpc(ob)) return;
                 ob.NPCCall(this, ob.NPCInfo.EntryPage);
                 return;
             }

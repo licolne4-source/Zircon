@@ -11,6 +11,72 @@ namespace Server.DBModels
     [UserObject]
     public sealed class AccountInfo : DBObject
     {
+        public int FountainBestStreak
+        {
+            get => _FountainBestStreak;
+            set
+            {
+                if (_FountainBestStreak == value) return;
+                var oldValue = _FountainBestStreak;
+                _FountainBestStreak = value;
+                OnChanged(oldValue, value, nameof(FountainBestStreak));
+            }
+        }
+        private int _FountainBestStreak;
+
+        public int FountainDailyGood
+        {
+            get => _FountainDailyGood;
+            set
+            {
+                if (_FountainDailyGood == value) return;
+                var oldValue = _FountainDailyGood;
+                _FountainDailyGood = value;
+                OnChanged(oldValue, value, nameof(FountainDailyGood));
+            }
+        }
+        private int _FountainDailyGood;
+
+        public bool FountainDailyMissionClaimed
+        {
+            get => _FountainDailyMissionClaimed;
+            set
+            {
+                if (_FountainDailyMissionClaimed == value) return;
+                var oldValue = _FountainDailyMissionClaimed;
+                _FountainDailyMissionClaimed = value;
+                OnChanged(oldValue, value, nameof(FountainDailyMissionClaimed));
+            }
+        }
+        private bool _FountainDailyMissionClaimed;
+
+        public long FountainLifetimePoints
+        {
+            get => _FountainLifetimePoints;
+            set
+            {
+                if (_FountainLifetimePoints == value) return;
+                var oldValue = _FountainLifetimePoints;
+                _FountainLifetimePoints = value;
+                OnChanged(oldValue, value, nameof(FountainLifetimePoints));
+            }
+        }
+        private long _FountainLifetimePoints;
+
+        public long FountainDailyMissionsCompleted
+        {
+            get => _FountainDailyMissionsCompleted;
+            set
+            {
+                if (_FountainDailyMissionsCompleted == value) return;
+                var oldValue = _FountainDailyMissionsCompleted;
+                _FountainDailyMissionsCompleted = value;
+                OnChanged(oldValue, value, nameof(FountainDailyMissionsCompleted));
+            }
+        }
+        private long _FountainDailyMissionsCompleted;
+
+
         public DateTime FountainDay
         {
             get => _FountainDay;

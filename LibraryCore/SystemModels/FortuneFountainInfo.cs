@@ -4,6 +4,72 @@ namespace Library.SystemModels
 {
     public sealed class FortuneFountainInfo : DBObject
     {
+        public NPCInfo FountainNPC
+        {
+            get => _FountainNPC;
+            set
+            {
+                if (_FountainNPC == value) return;
+                var oldValue = _FountainNPC;
+                _FountainNPC = value;
+                OnChanged(oldValue, value, nameof(FountainNPC));
+            }
+        }
+        private NPCInfo _FountainNPC;
+
+        public int ComboEvery
+        {
+            get => _ComboEvery;
+            set
+            {
+                if (_ComboEvery == value) return;
+                var oldValue = _ComboEvery;
+                _ComboEvery = value;
+                OnChanged(oldValue, value, nameof(ComboEvery));
+            }
+        }
+        private int _ComboEvery = 3;
+
+        public int ComboBonusPoints
+        {
+            get => _ComboBonusPoints;
+            set
+            {
+                if (_ComboBonusPoints == value) return;
+                var oldValue = _ComboBonusPoints;
+                _ComboBonusPoints = value;
+                OnChanged(oldValue, value, nameof(ComboBonusPoints));
+            }
+        }
+        private int _ComboBonusPoints = 5;
+
+        public int DailyMissionTarget
+        {
+            get => _DailyMissionTarget;
+            set
+            {
+                if (_DailyMissionTarget == value) return;
+                var oldValue = _DailyMissionTarget;
+                _DailyMissionTarget = value;
+                OnChanged(oldValue, value, nameof(DailyMissionTarget));
+            }
+        }
+        private int _DailyMissionTarget = 3;
+
+        public int DailyMissionBonus
+        {
+            get => _DailyMissionBonus;
+            set
+            {
+                if (_DailyMissionBonus == value) return;
+                var oldValue = _DailyMissionBonus;
+                _DailyMissionBonus = value;
+                OnChanged(oldValue, value, nameof(DailyMissionBonus));
+            }
+        }
+        private int _DailyMissionBonus = 10;
+
+
         [IsIdentity]
         public string Name
         {

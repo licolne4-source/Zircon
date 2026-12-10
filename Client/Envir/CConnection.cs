@@ -1117,7 +1117,7 @@ namespace Client.Envir
             if (game == null || DXControl.ActiveScene != game) return;
             if (p.Phase == FountainPhase.Closed)
             {
-                game.FortuneFountainBox?.CloseRound();
+                game.FortuneFountainBox?.Apply(p);
                 game.ReceiveChat(p.Message, MessageType.System);
                 return;
             }

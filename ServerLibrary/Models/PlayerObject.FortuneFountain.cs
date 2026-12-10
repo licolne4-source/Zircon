@@ -18,9 +18,12 @@ namespace Server.Models
             public int Distance, IdealAngle, Angle, Period, TargetPower, Tolerance;
             public long PreparedAt, PowerStartedAt;
             public int OneWayPing;
+            public DateTime Day;
         }
 
         private FountainRound _fountainRound;
+        private FortuneFountainInfo _openedFountain;
+        private long _fountainViewId;
         private long _fountainRoundSerial;
         private long _nextFountainRequest;
         private static long FountainTicks => Stopwatch.GetTimestamp();
@@ -35,8 +38,45 @@ namespace Server.Models
                 && Math.Abs((long)CurrentLocation.Y - f.Y) <= Math.Clamp(f.Radius, 1, 15);
         }
 
+        private long FountainDistance(FortuneFountainInfo f) =>
+            Math.Max(Math.Abs((long)CurrentLocation.X - f.X), Math.Abs((long)CurrentLocation.Y - f.Y));
+
         private FortuneFountainInfo NearbyFountain() =>
-            SEnvir.FortuneFountainInfoList?.Binding.Where(AtFountain).OrderBy(f => f.Index).FirstOrDefault();
+            SEnvir.FortuneFountainInfoList?.Binding.Where(AtFountain)
+                .OrderBy(FountainDistance).ThenBy(f => f.Index).FirstOrDefault();
+
+        // Called only from the existing server NPC interaction, never from client-provided NPC names.
+        public bool TryOpenFountainNpc(NPCObject npc)
+        {
+            if (npc?.NPCInfo == null || CurrentMap == null) return false;
+            var linked = SEnvir.FortuneFountainInfoList?.Binding
+                .Where(f => f.Enabled && f.Map == CurrentMap.Info && f.FountainNPC == npc.NPCInfo)
+                .OrderBy(FountainDistance).ThenBy(f => f.Index).ToList();
+            if (linked == null || linked.Count == 0) return false;
+
+            var fountain = linked.FirstOrDefault(AtFountain);
+            if (fountain == null || !npc.CanBeSeenBy(this) ||
+                !Functions.InRange(npc.CurrentLocation, CurrentLocation, 3))
+            {
+                Connection.ReceiveChat("Move closer to the Fortune Fountain NPC in the safe zone.", MessageType.System);
+                return true;
+            }
+
+            // Do not let a rapid sequence of NPC clicks restart the sweep.
+            if (FountainTicks < _nextFountainRequest) return true;
+            _nextFountainRequest = FountainTicks + Stopwatch.Frequency / 8;
+            Enqueue(new S.NPCClose { ObserverPacket = false });
+            OpenFountain(fountain);
+            return true;
+        }
+
+        private void OpenFountain(FortuneFountainInfo fountain)
+        {
+            ClearFountainRound();
+            _openedFountain = fountain;
+            _fountainViewId++;
+            SendFountain(fountain, FountainPhase.Ready, "Choose a free or coin attempt.");
+        }
 
         private void RefreshFountainDates()
         {
@@ -48,6 +88,9 @@ namespace Server.Models
                 a.FountainDay = day;
                 a.FountainFreeUsed = 0;
                 a.FountainExtraUsed = 0;
+                a.FountainDailyGood = 0;
+                a.FountainDailyMissionClaimed = false;
+                a.FountainStreak = 0;
             }
             if (a.FountainWeek != week)
             {
@@ -67,6 +110,16 @@ namespace Server.Models
             {
                 ObserverPacket = false,
                 Phase = phase,
+                ViewId = _fountainViewId,
+                TolerancePercent = f == null ? 100 : Math.Clamp(f.TolerancePercent, 50, 150),
+                BestStreak = a.FountainBestStreak,
+                DailyGood = a.FountainDailyGood,
+                DailyMissionTarget = f == null ? 0 : Math.Clamp(f.DailyMissionTarget, 0, 100),
+                DailyMissionBonus = f == null ? 0 : Math.Clamp(f.DailyMissionBonus, 0, 10000),
+                DailyMissionClaimed = a.FountainDailyMissionClaimed,
+                ComboEvery = f == null ? 0 : Math.Clamp(f.ComboEvery, 0, 100),
+                ComboBonusPoints = f == null ? 0 : Math.Clamp(f.ComboBonusPoints, 0, 10000),
+                LifetimePoints = a.FountainLifetimePoints,
                 Name = f?.Name ?? "Fortune Fountain",
                 Message = message,
                 Points = a.FountainPoints,
@@ -85,7 +138,7 @@ namespace Server.Models
             Enqueue(FountainState(f, phase, message));
 
         private void SendFountainRound(FountainRound r, FountainPhase phase, string message,
-            FountainGrade grade = FountainGrade.Miss, int power = 0)
+            FountainGrade grade = FountainGrade.Miss, int power = 0, int comboAward = 0, int missionAward = 0)
         {
             var state = FountainState(r.Fountain, phase, message);
             state.RoundId = r.Id;
@@ -96,6 +149,9 @@ namespace Server.Models
             state.TargetPower = r.TargetPower;
             state.ActualPower = power;
             state.Grade = grade;
+            state.TolerancePercent = r.Tolerance;
+            state.ComboAward = comboAward;
+            state.MissionAward = missionAward;
             Enqueue(state);
         }
 
@@ -108,15 +164,21 @@ namespace Server.Models
 
         private void ProcessFountainRound()
         {
-            var r = _fountainRound;
-            if (r == null) return;
-            if (!AtFountain(r.Fountain))
+            if (_openedFountain != null && !AtFountain(_openedFountain))
             {
+                bool hadRound = _fountainRound != null;
                 ClearFountainRound();
-                SendFountain(null, FountainPhase.Closed, "You left the fountain. The attempt was used.");
+                SendFountain(null, FountainPhase.Closed, hadRound
+                    ? "You left the fountain. The attempt was used."
+                    : "You left the fountain.");
+                _openedFountain = null;
                 return;
             }
-            if (FountainElapsed(r.PowerStartedAt == 0 ? r.PreparedAt : r.PowerStartedAt) >
+
+            var r = _fountainRound;
+            if (r == null) return;
+            if (r.Day != DateTime.UtcNow.Date ||
+                FountainElapsed(r.PowerStartedAt == 0 ? r.PreparedAt : r.PowerStartedAt) >
                 (r.PowerStartedAt == 0 ? 30000 : FortuneFountainMath.RoundTimeoutMs))
             {
                 ClearFountainRound();
@@ -137,20 +199,27 @@ namespace Server.Models
             // A prepared round costs an attempt immediately: abandoning or reconnecting cannot reroll for free.
             ProcessFountainRound();
 
-            var fountain = NearbyFountain();
-            if (request.Action == FountainAction.Cancel)
+            if (request.Action == FountainAction.Open && request.ViewId == 0)
             {
-                if (_fountainRound != null && request.RoundId == _fountainRound.Id)
-                    ClearFountainRound();
+                var nearby = NearbyFountain();
+                if (nearby != null) OpenFountain(nearby);
+                else Connection.ReceiveChat("Stand in a safe zone beside an enabled Fortune Fountain.", MessageType.System);
                 return;
             }
 
-            if (fountain == null)
+            // All UI operations require the current server-opened view. Late packets cannot
+            // cancel or purchase from a newly opened window, even at overlapping fountains.
+            if (_openedFountain == null || request.ViewId != _fountainViewId) return;
+
+            if (request.Action == FountainAction.Cancel)
             {
                 ClearFountainRound();
-                SendFountain(null, FountainPhase.Closed, "Stand in a safe zone beside an enabled Fortune Fountain.");
+                _openedFountain = null;
                 return;
             }
+
+            var fountain = _openedFountain;
+            if (!AtFountain(fountain)) return;
 
             RefreshFountainDates();
             switch (request.Action)
@@ -227,6 +296,7 @@ namespace Server.Models
                 Angle = 45,
                 Period = FortuneFountainMath.SweepPeriod(f.SweepMilliseconds),
                 Tolerance = Math.Clamp(f.TolerancePercent, 50, 150),
+                Day = DateTime.UtcNow.Date,
                 PreparedAt = FountainTicks
             };
             _fountainRound.TargetPower = FortuneFountainMath.TargetPower(_fountainRound.Distance, 45, _fountainRound.IdealAngle);
@@ -269,14 +339,54 @@ namespace Server.Models
 
             var a = Character.Account;
             a.FountainThrows++;
-            a.FountainPoints = Math.Min(1_000_000_000L, a.FountainPoints + points);
-            a.FountainWeeklyScore = Math.Min(1_000_000_000L, a.FountainWeeklyScore + points);
             a.FountainDisplayName = Name;
-            a.FountainStreak = (int)grade >= (int)FountainGrade.Good ? Math.Min(10000, a.FountainStreak + 1) : 0;
-            string message = $"{grade}! +{points} Fortune Points.";
+            bool good = FortuneFountainMath.IsGood(grade);
+            int previousStreak = a.FountainStreak;
+            a.FountainStreak = good ? Math.Min(10000, a.FountainStreak + 1) : 0;
+            a.FountainBestStreak = Math.Max(a.FountainBestStreak, a.FountainStreak);
+
+            int comboAward = a.FountainStreak > previousStreak
+                ? FortuneFountainMath.ComboReward(a.FountainStreak, f.ComboEvery, f.ComboBonusPoints) : 0;
+            int missionAward = 0;
+            bool missionCompleted = false;
+            if (good)
+            {
+                a.FountainDailyGood = Math.Min(200, a.FountainDailyGood + 1);
+                if (FortuneFountainMath.MissionCompleted(a.FountainDailyGood, f.DailyMissionTarget, a.FountainDailyMissionClaimed))
+                {
+                    a.FountainDailyMissionClaimed = true;
+                    a.FountainDailyMissionsCompleted++;
+                    missionAward = Math.Clamp(f.DailyMissionBonus, 0, 10000);
+                    missionCompleted = true;
+                }
+            }
+
+            int totalAward = points + comboAward + missionAward;
+            a.FountainPoints = Math.Min(1_000_000_000L, a.FountainPoints + totalAward);
+            a.FountainLifetimePoints = Math.Min(1_000_000_000_000L, a.FountainLifetimePoints + totalAward);
+            // Rank by precision, not by configurable daily/combination bonuses.
+            a.FountainWeeklyScore = Math.Min(1_000_000_000L, a.FountainWeeklyScore + points);
+
+            // Reuse the native achievement/title system (character-based).
+            LogMilestone(MilestoneType.FountainThrow, 1);
+            if (good)
+            {
+                LogMilestone(MilestoneType.FountainGood, 1);
+                long best = Character.MilestoneLogs.Where(x => x.Type == MilestoneType.FountainBestStreak)
+                    .Select(x => x.Count).DefaultIfEmpty(0L).Max();
+                if (a.FountainStreak > best)
+                    LogMilestone(MilestoneType.FountainBestStreak, a.FountainStreak, setAmount: true);
+            }
+            if (totalAward > 0) LogMilestone(MilestoneType.FountainPointsEarned, totalAward);
+            if (missionCompleted) LogMilestone(MilestoneType.FountainDailyMission, 1);
+
+            string message = $"{grade}! +{points} FP.";
+            if (comboAward > 0) message += $" Combo +{comboAward} FP!";
+            if (missionCompleted) message += $" Daily mission +{missionAward} FP!";
             if (grade == FountainGrade.Perfect)
             {
                 a.FountainPerfects++;
+                LogMilestone(MilestoneType.FountainPerfect, 1);
                 if (f.PerfectBonusItem != null && SEnvir.Random.Next(100) < Math.Clamp(f.PerfectBonusChance, 0, 100))
                 {
                     if (TryFountainItem(f.PerfectBonusItem, f.PerfectBonusCount))
@@ -285,7 +395,7 @@ namespace Server.Models
                         message += " Bonus unavailable (check inventory or reward configuration).";
                 }
             }
-            SendFountainRound(r, FountainPhase.Result, message, grade, power);
+            SendFountainRound(r, FountainPhase.Result, message, grade, power, comboAward, missionAward);
         }
 
         private bool TryFountainItem(ItemInfo info, int count)
@@ -338,8 +448,11 @@ namespace Server.Models
             var week = FortuneFountainMath.WeekStart(DateTime.UtcNow);
             var state = FountainState(f, FountainPhase.Ranking, "Weekly ranking (Monday UTC reset).");
             var list = SEnvir.AccountInfoList.Binding.Where(a => a.FountainWeek == week && a.FountainWeeklyScore > 0)
-                .OrderByDescending(a => a.FountainWeeklyScore).ThenBy(a => a.Index).Take(5).ToList();
-            for (int i = 0; i < list.Count; i++)
+                .OrderByDescending(a => a.FountainWeeklyScore).ThenBy(a => a.Index).ToList();
+            int rank = list.IndexOf(Character.Account);
+            state.Message = rank < 0 ? "Weekly ranking: you have not scored yet (Monday UTC reset)."
+                : $"Your weekly rank: #{rank + 1} of {list.Count} (Monday UTC reset).";
+            for (int i = 0; i < Math.Min(list.Count, 5); i++)
                 state.Rows.Add($"{i + 1}. {list[i].FountainDisplayName ?? "Unknown"} - {list[i].FountainWeeklyScore} FP");
             Enqueue(state);
         }

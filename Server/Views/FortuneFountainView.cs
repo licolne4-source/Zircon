@@ -1,3 +1,4 @@
+using Library;
 using Library.SystemModels;
 using System;
 using System.Collections.Generic;
@@ -32,6 +33,9 @@ namespace Server.Views
                 .Select(m => new Option<MapInfo>($"{m.Index}: {m.FileName} - {m.Description}", m)).ToList();
             var items = SMain.Session.GetCollection<ItemInfo>().Binding
                 .Select(i => new Option<ItemInfo>($"{i.Index}: {i.ItemName}", i)).ToList();
+            var npcs = SMain.Session.GetCollection<NPCInfo>().Binding
+                .Select(n => new Option<NPCInfo>($"{n.Index}: {n.NPCName} - {n.RegionName}", n)).ToList();
+            npcs.Insert(0, new Option<NPCInfo>("(command only)", null));
             maps.Insert(0, new Option<MapInfo>("(none)", null));
             items.Insert(0, new Option<ItemInfo>("(none)", null));
 
@@ -39,6 +43,7 @@ namespace Server.Views
             AddText(_fountains, "Name");
             AddBool(_fountains, "Enabled");
             AddCombo(_fountains, "Map", maps);
+            AddCombo(_fountains, "FountainNPC", npcs);
             foreach (var name in new[] { "X", "Y", "Radius", "MinimumLevel", "DailyFreeAttempts", "DailyExtraAttempts" })
                 AddText(_fountains, name);
             AddCombo(_fountains, "CoinItem", items);
@@ -47,6 +52,8 @@ namespace Server.Views
             AddCombo(_fountains, "PerfectBonusItem", items);
             AddText(_fountains, "PerfectBonusCount");
             AddText(_fountains, "PerfectBonusChance");
+            foreach (var name in new[] { "ComboEvery", "ComboBonusPoints", "DailyMissionTarget", "DailyMissionBonus" })
+                AddText(_fountains, name);
 
             _fountains.DataSource = SMain.Session.GetCollection<FortuneFountainInfo>().Binding;
             fTab.Controls.Add(_fountains);
@@ -78,6 +85,9 @@ namespace Server.Views
             };
             var save = new Button { Text = "Validate & Save Database", Dock = DockStyle.Right, Width = 210, Height = 32 };
             save.Click += (s, e) => SaveDatabase();
+            var titles = new Button { Text = "Create Default Titles", Dock = DockStyle.Right, Width = 190, Height = 32 };
+            titles.Click += (s, e) => CreateDefaultTitles();
+            footer.Controls.Add(titles);
             footer.Controls.Add(save);
             footer.Controls.Add(help);
             Controls.Add(tabs);
@@ -132,6 +142,42 @@ namespace Server.Views
                 DisplayStyle = DataGridViewComboBoxDisplayStyle.DropDownButton,
             });
 
+        private static void CreateDefaultTitles()
+        {
+            var milestones = SMain.Session.GetCollection<MilestoneInfo>();
+            var tasks = SMain.Session.GetCollection<MilestoneInfoTask>();
+            int created = 0;
+
+            void Add(string title, string description, MilestoneType type, int amount, MilestoneGrade grade)
+            {
+                if (milestones.Binding.Any(m => string.Equals(m.Title, title, StringComparison.OrdinalIgnoreCase))) return;
+                var m = milestones.CreateNewObject();
+                m.Title = title;
+                m.Category = "Fortune Fountain";
+                m.Grade = grade;
+                m.Description = description;
+                m.Task = description;
+                m.RequiredClass = RequiredClass.All;
+                m.ShowCount = true;
+
+                var t = tasks.CreateNewObject();
+                t.Milestone = m; // MirDB association updates m.Tasks automatically.
+                t.Type = type;
+                t.Amount = amount;
+                t.Class = RequiredClass.None;
+                created++;
+            }
+
+            Add("Coin Thrower", "Complete 10 fountain throws.", MilestoneType.FountainThrow, 10, MilestoneGrade.Low);
+            Add("Fountain Adept", "Land 25 Good or better throws.", MilestoneType.FountainGood, 25, MilestoneGrade.Low);
+            Add("Perfect Aim", "Land 10 Perfect throws.", MilestoneType.FountainPerfect, 10, MilestoneGrade.Medium);
+            Add("Fortune Streak", "Reach a combo of 5 Good or better throws.", MilestoneType.FountainBestStreak, 5, MilestoneGrade.Medium);
+            Add("Fortune Devotee", "Complete 7 daily fountain missions.", MilestoneType.FountainDailyMission, 7, MilestoneGrade.High);
+            Add("Blessed by Fortune", "Earn 1,000 Fortune Points from fountain play.", MilestoneType.FountainPointsEarned, 1000, MilestoneGrade.High);
+
+            MessageBox.Show($"Created {created} new titles. Existing titles were not changed. Click Validate & Save Database to save; edit rewards in Milestone Info.", "Fortune Fountain");
+        }
+
         private void SaveDatabase()
         {
             if (!_fountains.EndEdit() || !_shop.EndEdit()) return;
@@ -142,15 +188,25 @@ namespace Server.Views
             {
                 if (string.IsNullOrWhiteSpace(f.Name) || f.Map == null || f.X < 0 || f.Y < 0 ||
                     f.Radius < 1 || f.Radius > 15 || f.MinimumLevel < 1 ||
+                    (f.FountainNPC != null && f.FountainNPC.Region?.Map != f.Map) ||
                     f.DailyFreeAttempts < 0 || f.DailyFreeAttempts > 100 ||
                     f.DailyExtraAttempts < 0 || f.DailyExtraAttempts > 100 ||
                     f.SweepMilliseconds < 1600 || f.SweepMilliseconds > 5000 ||
                     f.TolerancePercent < 50 || f.TolerancePercent > 150 ||
                     new[] { f.NormalPoints, f.GoodPoints, f.GreatPoints, f.PerfectPoints }.Any(p => p < 0 || p > 10000) ||
                     f.PerfectBonusChance < 0 || f.PerfectBonusChance > 100 ||
+                    (f.ComboEvery != 0 && (f.ComboEvery < 2 || f.ComboEvery > 100)) ||
+                    f.ComboBonusPoints < 0 || f.ComboBonusPoints > 10000 ||
+                    f.DailyMissionTarget < 0 || f.DailyMissionTarget > 100 ||
+                    f.DailyMissionBonus < 0 || f.DailyMissionBonus > 10000 ||
                     (f.PerfectBonusItem != null && (f.PerfectBonusCount < 1 || f.PerfectBonusCount > Math.Max(1, f.PerfectBonusItem.StackSize))))
                     errors.Add($"Fountain #{f.Index}: invalid configuration.");
             }
+            var duplicateNpcs = SMain.Session.GetCollection<FortuneFountainInfo>().Binding
+                .Where(f => f.Enabled && f.FountainNPC != null)
+                .GroupBy(f => new { f.Map, f.FountainNPC }).Where(g => g.Count() > 1);
+            foreach (var group in duplicateNpcs)
+                errors.Add($"NPC {group.Key.FountainNPC.NPCName}: link it to only one enabled fountain on that map.");
             foreach (var row in SMain.Session.GetCollection<FortuneShopInfo>().Binding.Where(r => r.Enabled))
                 if (row.Item == null || row.Count < 1 || row.Count > Math.Max(1, row.Item.StackSize) || row.PointsCost < 1)
                     errors.Add($"Shop #{row.Index}: invalid item, count or price.");

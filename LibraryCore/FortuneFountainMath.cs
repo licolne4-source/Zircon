@@ -39,6 +39,18 @@ namespace Library
             return FountainGrade.Miss;
         }
 
+        public static int PerfectPowerRadius(int angle, int idealAngle, int tolerancePercent) =>
+            3 * Math.Clamp(tolerancePercent, 50, 150) / 100 - Math.Abs(angle - idealAngle) / 2;
+
+        public static bool IsGood(FountainGrade grade) => (int)grade >= (int)FountainGrade.Good;
+
+        public static int ComboReward(int streak, int interval, int points) =>
+            interval >= 2 && interval <= 100 && streak > 0 && streak % interval == 0
+                ? Math.Clamp(points, 0, 10000) : 0;
+
+        public static bool MissionCompleted(int progress, int target, bool claimed) =>
+            !claimed && target > 0 && target <= 100 && progress >= target;
+
         public static DateTime WeekStart(DateTime utc)
         {
             int offset = ((int)utc.DayOfWeek + 6) % 7;
