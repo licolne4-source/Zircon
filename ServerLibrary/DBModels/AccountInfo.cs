@@ -11,6 +11,137 @@ namespace Server.DBModels
     [UserObject]
     public sealed class AccountInfo : DBObject
     {
+        public DateTime FountainDay
+        {
+            get => _FountainDay;
+            set
+            {
+                if (_FountainDay == value) return;
+                var oldValue = _FountainDay;
+                _FountainDay = value;
+                OnChanged(oldValue, value, nameof(FountainDay));
+            }
+        }
+        private DateTime _FountainDay;
+
+        public int FountainFreeUsed
+        {
+            get => _FountainFreeUsed;
+            set
+            {
+                if (_FountainFreeUsed == value) return;
+                var oldValue = _FountainFreeUsed;
+                _FountainFreeUsed = value;
+                OnChanged(oldValue, value, nameof(FountainFreeUsed));
+            }
+        }
+        private int _FountainFreeUsed;
+
+        public int FountainExtraUsed
+        {
+            get => _FountainExtraUsed;
+            set
+            {
+                if (_FountainExtraUsed == value) return;
+                var oldValue = _FountainExtraUsed;
+                _FountainExtraUsed = value;
+                OnChanged(oldValue, value, nameof(FountainExtraUsed));
+            }
+        }
+        private int _FountainExtraUsed;
+
+        public long FountainPoints
+        {
+            get => _FountainPoints;
+            set
+            {
+                if (_FountainPoints == value) return;
+                var oldValue = _FountainPoints;
+                _FountainPoints = value;
+                OnChanged(oldValue, value, nameof(FountainPoints));
+            }
+        }
+        private long _FountainPoints;
+
+        public long FountainThrows
+        {
+            get => _FountainThrows;
+            set
+            {
+                if (_FountainThrows == value) return;
+                var oldValue = _FountainThrows;
+                _FountainThrows = value;
+                OnChanged(oldValue, value, nameof(FountainThrows));
+            }
+        }
+        private long _FountainThrows;
+
+        public long FountainPerfects
+        {
+            get => _FountainPerfects;
+            set
+            {
+                if (_FountainPerfects == value) return;
+                var oldValue = _FountainPerfects;
+                _FountainPerfects = value;
+                OnChanged(oldValue, value, nameof(FountainPerfects));
+            }
+        }
+        private long _FountainPerfects;
+
+        public int FountainStreak
+        {
+            get => _FountainStreak;
+            set
+            {
+                if (_FountainStreak == value) return;
+                var oldValue = _FountainStreak;
+                _FountainStreak = value;
+                OnChanged(oldValue, value, nameof(FountainStreak));
+            }
+        }
+        private int _FountainStreak;
+
+        public DateTime FountainWeek
+        {
+            get => _FountainWeek;
+            set
+            {
+                if (_FountainWeek == value) return;
+                var oldValue = _FountainWeek;
+                _FountainWeek = value;
+                OnChanged(oldValue, value, nameof(FountainWeek));
+            }
+        }
+        private DateTime _FountainWeek;
+
+        public long FountainWeeklyScore
+        {
+            get => _FountainWeeklyScore;
+            set
+            {
+                if (_FountainWeeklyScore == value) return;
+                var oldValue = _FountainWeeklyScore;
+                _FountainWeeklyScore = value;
+                OnChanged(oldValue, value, nameof(FountainWeeklyScore));
+            }
+        }
+        private long _FountainWeeklyScore;
+
+        public string FountainDisplayName
+        {
+            get => _FountainDisplayName;
+            set
+            {
+                if (_FountainDisplayName == value) return;
+                var oldValue = _FountainDisplayName;
+                _FountainDisplayName = value;
+                OnChanged(oldValue, value, nameof(FountainDisplayName));
+            }
+        }
+        private string _FountainDisplayName;
+
+
         public string EMailAddress
         {
             get { return _EMailAddress; }

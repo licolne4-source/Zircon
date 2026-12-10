@@ -1,0 +1,270 @@
+using Client.Controls;
+using Client.Envir;
+using Library;
+using System;
+using System.Diagnostics;
+using System.Drawing;
+using System.Windows.Forms;
+using C = Library.Network.ClientPackets;
+using S = Library.Network.ServerPackets;
+
+namespace Client.Scenes.Views
+{
+    // Original UI built with the existing Zircon controls; no external game art is required.
+    public sealed class FortuneFountainDialog : DXWindow
+    {
+        public override WindowType Type => WindowType.None;
+        public override bool CustomSize => false;
+        public override bool AutomaticVisibility => false;
+
+        private readonly DXLabel _balance, _attempts, _stats, _message, _target, _angleText, _coin, _pageText;
+        private readonly DXControl _playPanel, _bar, _targetBand, _marker, _flightPanel;
+        private readonly DXButton _free, _extra, _minus, _plus, _start, _throw, _back, _shop, _ranking, _prevPage, _nextPage;
+        private readonly DXButton[] _rows = new DXButton[5];
+        private S.FortuneFountainState _state;
+        private int _angle = 45;
+        private long _powerStarted, _flightStarted, _requestSent;
+        private bool _waiting;
+        private bool _closing;
+
+        public FortuneFountainDialog()
+        {
+            TitleLabel.Text = "Fortune Fountain";
+            DropShadow = true;
+            SetClientSize(new Size(430, 335));
+
+            int x = ClientArea.X + 10, y = ClientArea.Y + 8;
+            _balance = Label(this, x, y, 405, 20, Color.Gold);
+            _attempts = Label(this, x, y + 23, 405, 20, Color.LightSkyBlue);
+            _stats = Label(this, x, y + 44, 405, 20, Color.Wheat);
+            _message = Label(this, x, y + 65, 405, 42, Color.WhiteSmoke);
+
+            _playPanel = new DXControl
+            {
+                Parent = this, Location = new Point(x, y + 108), Size = new Size(405, 156),
+                Border = true, BorderColour = Color.DarkGoldenrod
+            };
+            _target = Label(_playPanel, 7, 5, 391, 24, Color.Gold);
+            _angleText = Label(_playPanel, 90, 32, 225, 22, Color.WhiteSmoke);
+            _minus = Button(_playPanel, 7, 30, 75, "- 5 deg", () => ChangeAngle(-5));
+            _plus = Button(_playPanel, 321, 30, 77, "+ 5 deg", () => ChangeAngle(5));
+
+            _flightPanel = Solid(_playPanel, 7, 58, 391, 40, Color.FromArgb(30, 46, 56));
+            _coin = Label(_flightPanel, 5, 12, 25, 23, Color.Gold);
+            _coin.Text = "*";
+            Label(_flightPanel, 347, 8, 42, 25, Color.Gold).Text = "GOAL";
+
+            _bar = Solid(_playPanel, 7, 106, 391, 18, Color.FromArgb(18, 30, 36));
+            _targetBand = Solid(_bar, 0, 0, 26, 18, Color.FromArgb(60, 130, 93));
+            _marker = Solid(_bar, 0, 0, 4, 18, Color.Gold);
+            _start = Button(_playPanel, 7, 129, 190, "START SWEEP", () => Request(FountainAction.BeginPower));
+            _throw = Button(_playPanel, 208, 129, 190, "THROW COIN", () => Request(FountainAction.Throw));
+
+            _free = Button(this, x, y + 272, 198, "Free attempt", () => Request(FountainAction.Prepare));
+            _extra = Button(this, x + 207, y + 272, 198, "Coin attempt", () => Request(FountainAction.Prepare, extra: true));
+
+            _back = Button(this, x, y + 299, 128, "Play / Refresh", () => Request(FountainAction.Open));
+            _shop = Button(this, x + 138, y + 299, 128, "Fortune Shop", () => Request(FountainAction.Shop));
+            _ranking = Button(this, x + 276, y + 299, 129, "Weekly Ranking", () => Request(FountainAction.Ranking));
+
+            for (int i = 0; i < _rows.Length; i++)
+            {
+                int row = i;
+                _rows[i] = Button(this, x, y + 108 + i * 27, 405, "", () => Buy(row));
+                _rows[i].Visible = false;
+            }
+            _prevPage = Button(this, x, y + 248, 100, "Previous", () => Request(FountainAction.Shop, page: _state.Page - 1));
+            _nextPage = Button(this, x + 305, y + 248, 100, "Next", () => Request(FountainAction.Shop, page: _state.Page + 1));
+            _pageText = Label(this, x + 128, y + 248, 155, 22, Color.Wheat);
+            _prevPage.Visible = _nextPage.Visible = _pageText.Visible = false;
+
+            CloseButton.MouseClick += (o, e) => CloseRound();
+            RefreshControls();
+        }
+
+        private static DXLabel Label(DXControl parent, int x, int y, int w, int h, Color colour) =>
+            new DXLabel
+            {
+                Parent = parent, Location = new Point(x, y), Size = new Size(w, h),
+                AutoSize = false, ForeColour = colour,
+                DrawFormat = TextFormatFlags.WordBreak | TextFormatFlags.NoPrefix,
+            };
+
+        private static DXButton Button(DXControl parent, int x, int y, int w, string text, Action action)
+        {
+            var b = new DXButton
+            {
+                Parent = parent, Location = new Point(x, y), Size = new Size(w, 24),
+                Label = { Text = text }, LabelStyle = ButtonLabelStyle.Gold,
+            };
+            b.MouseClick += (o, e) => action();
+            return b;
+        }
+
+        private static DXControl Solid(DXControl parent, int x, int y, int w, int h, Color color) =>
+            new DXControl
+            {
+                Parent = parent, Location = new Point(x, y), Size = new Size(w, h),
+                DrawTexture = true, BackColour = color, IsControl = false,
+            };
+
+        public void CloseRound()
+        {
+            if (_state != null && (_state.Phase == FountainPhase.Aim || _state.Phase == FountainPhase.Power))
+                CEnvir.Enqueue(new C.FortuneFountainRequest { Action = FountainAction.Cancel, RoundId = _state.RoundId });
+            _closing = true;
+            _waiting = false;
+            Visible = false;
+        }
+
+        private void Request(FountainAction action, bool extra = false, int page = 0, int shopIndex = 0)
+        {
+            if (_waiting || !Visible) return;
+            _waiting = true;
+            _requestSent = Stopwatch.GetTimestamp();
+            CEnvir.Enqueue(new C.FortuneFountainRequest
+            {
+                Action = action, Extra = extra, RoundId = _state?.RoundId ?? 0,
+                Angle = _angle, Page = page, ShopIndex = shopIndex,
+            });
+            RefreshControls();
+        }
+
+        private void Buy(int row)
+        {
+            if (_state?.Phase != FountainPhase.Shop || row >= _state.ShopIds.Count) return;
+            Request(FountainAction.Buy, page: _state.Page, shopIndex: _state.ShopIds[row]);
+        }
+
+        private void ChangeAngle(int delta)
+        {
+            if (_state?.Phase != FountainPhase.Aim || _waiting) return;
+            _angle = Math.Clamp(_angle + delta, FortuneFountainMath.MinimumAngle, FortuneFountainMath.MaximumAngle);
+            UpdateTarget();
+        }
+
+        public void Apply(S.FortuneFountainState state)
+        {
+            if (state.Phase == FountainPhase.Closed)
+            {
+                CloseRound();
+                return;
+            }
+
+            // Ignore delayed responses after an explicit close, unless the player opens again via @fortune.
+            if (_closing && state.Phase != FountainPhase.Ready)
+            {
+                if (state.Phase == FountainPhase.Aim || state.Phase == FountainPhase.Power)
+                    CEnvir.Enqueue(new C.FortuneFountainRequest { Action = FountainAction.Cancel, RoundId = state.RoundId });
+                return;
+            }
+            _closing = false;
+            _waiting = false;
+            _state = state;
+            TitleLabel.Text = state.Name;
+            _balance.Text = $"Fortune Points: {state.Points:N0}   |   Weekly: {state.WeeklyScore:N0}";
+            _attempts.Text = $"Free: {state.FreeLeft}   |   Extra: {state.ExtraLeft}   |   Coins: {state.Coins}";
+            _stats.Text = $"Throws: {state.TotalThrows}   Perfect: {state.Perfects}   Streak: {state.Streak}";
+            _message.Text = state.Message;
+            _message.ForeColour = state.Phase == FountainPhase.Result && state.Grade == FountainGrade.Perfect ? Color.Gold : Color.WhiteSmoke;
+            _angle = FortuneFountainMath.ValidAngle(state.Angle) ? state.Angle : 45;
+            _powerStarted = state.Phase == FountainPhase.Power ? Stopwatch.GetTimestamp() : 0;
+            _flightStarted = state.Phase == FountainPhase.Result ? Stopwatch.GetTimestamp() : 0;
+
+            if (!Visible)
+            {
+                Location = new Point(Math.Max(0, (GameScene.Game.UISize.Width - Size.Width) / 2),
+                    Math.Max(0, (GameScene.Game.UISize.Height - Size.Height) / 2));
+                Visible = true;
+            }
+            RefreshControls();
+            UpdateTarget();
+        }
+
+        private void UpdateTarget()
+        {
+            if (_state == null || _state.Distance == 0)
+            {
+                _target.Text = "Prepare a round to see the target.";
+                _angleText.Text = "Angle: --";
+                _targetBand.Visible = _marker.Visible = false;
+                return;
+            }
+            _target.Text = $"Distance: {_state.Distance / 10.0:F1} m   |   Recommended angle: {_state.IdealAngle} deg";
+            _angleText.Text = $"Your angle: {_angle} deg";
+            int target = FortuneFountainMath.TargetPower(_state.Distance, _angle, _state.IdealAngle);
+            int position = target * (_bar.Size.Width - 4) / 100;
+            _targetBand.Location = new Point(Math.Clamp(position - 13, 0, _bar.Size.Width - 26), 0);
+            _targetBand.Visible = true;
+            _marker.Visible = true;
+            _marker.Location = new Point((_state.Phase == FountainPhase.Result ? _state.ActualPower : 0) * (_bar.Size.Width - 4) / 100, 0);
+        }
+
+        private void RefreshControls()
+        {
+            var phase = _state?.Phase ?? FountainPhase.Ready;
+            bool playing = phase == FountainPhase.Aim || phase == FountainPhase.Power;
+            bool listMode = phase == FountainPhase.Shop || phase == FountainPhase.Ranking;
+            _playPanel.Visible = !listMode;
+            _free.Visible = _extra.Visible = !listMode;
+            _free.Enabled = !_waiting && !playing && (_state?.FreeLeft ?? 0) > 0;
+            _extra.Enabled = !_waiting && !playing && (_state?.ExtraLeft ?? 0) > 0 && (_state?.Coins ?? 0) > 0;
+            _minus.Enabled = _plus.Enabled = phase == FountainPhase.Aim && !_waiting;
+            _start.Enabled = phase == FountainPhase.Aim && !_waiting;
+            _throw.Enabled = phase == FountainPhase.Power && !_waiting;
+            _back.Enabled = !_waiting;
+            _shop.Enabled = _ranking.Enabled = !playing && !_waiting;
+            _back.Label.Text = playing ? "Abandon round" : "Play / Refresh";
+            for (int i = 0; i < _rows.Length; i++)
+            {
+                bool hasRow = listMode && i < (_state?.Rows?.Count ?? 0);
+                _rows[i].Visible = hasRow;
+                _rows[i].Enabled = hasRow && phase == FountainPhase.Shop && !_waiting;
+                if (hasRow) _rows[i].Label.Text = _state.Rows[i];
+            }
+            if (listMode && (_state?.Rows?.Count ?? 0) == 0)
+            {
+                _rows[0].Visible = true;
+                _rows[0].Enabled = false;
+                _rows[0].Label.Text = phase == FountainPhase.Shop ? "No rewards configured" : "No results yet";
+            }
+            _prevPage.Visible = _nextPage.Visible = _pageText.Visible = phase == FountainPhase.Shop;
+            if (phase == FountainPhase.Shop)
+            {
+                _prevPage.Enabled = !_waiting && _state.Page > 0;
+                _nextPage.Enabled = !_waiting && _state.Page + 1 < _state.PageCount;
+                _pageText.Text = $"Page {_state.Page + 1} / {_state.PageCount}";
+            }
+        }
+
+        private static double Elapsed(long start) => (Stopwatch.GetTimestamp() - start) * 1000.0 / Stopwatch.Frequency;
+
+        public override void Process()
+        {
+            base.Process();
+            if (_state == null || !Visible) return;
+            if (_waiting && Elapsed(_requestSent) > 3000)
+            {
+                _waiting = false;
+                RefreshControls();
+                _message.Text = "No response yet. Refresh or try again.";
+            }
+            if (_state.Phase == FountainPhase.Power && _powerStarted != 0)
+            {
+                var elapsed = Elapsed(_powerStarted);
+                int power = FortuneFountainMath.PowerAt(elapsed, _state.PeriodMs);
+                _marker.Location = new Point(power * (_bar.Size.Width - 4) / 100, 0);
+                if (elapsed > FortuneFountainMath.RoundTimeoutMs - 750 && !_waiting)
+                    Request(FountainAction.Open);
+            }
+            if (_flightStarted != 0)
+            {
+                double t = Math.Clamp(Elapsed(_flightStarted) / 700, 0, 1);
+                int end = _state.Grade == FountainGrade.Miss ? 250 : 350;
+                _coin.Location = new Point((int)(5 + end * t), (int)(15 - 14 * Math.Sin(t * Math.PI)));
+                if (t >= 1) _flightStarted = 0;
+            }
+            else if (_state.Phase != FountainPhase.Result) _coin.Location = new Point(5, 12);
+        }
+    }
+}

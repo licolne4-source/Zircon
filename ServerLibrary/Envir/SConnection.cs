@@ -477,6 +477,12 @@ namespace Server.Envir
             Player.Mount();
         }
 
+        public void Process(C.FortuneFountainRequest p)
+        {
+            if (Stage != GameStage.Game || Player == null) return;
+            Player.HandleFountainRequest(p);
+        }
+
         public void Process(C.FishingCast p)
         {
             if (Stage != GameStage.Game) return;

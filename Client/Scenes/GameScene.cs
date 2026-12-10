@@ -304,6 +304,7 @@ namespace Client.Scenes
         public CraftingProgressDialog CraftingProgressBox;
 
         public FishingDialog FishingBox;
+        public FortuneFountainDialog FortuneFountainBox;
         public FishingCatchDialog FishingCatchBox;
         public HorseTameDialog HorseTameBox;
 

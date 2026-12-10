@@ -1111,6 +1111,21 @@ namespace Client.Envir
             }
         }
 
+        public void Process(S.FortuneFountainState p)
+        {
+            var game = GameScene.Game;
+            if (game == null || DXControl.ActiveScene != game) return;
+            if (p.Phase == FountainPhase.Closed)
+            {
+                game.FortuneFountainBox?.CloseRound();
+                game.ReceiveChat(p.Message, MessageType.System);
+                return;
+            }
+            if (game.FortuneFountainBox == null || game.FortuneFountainBox.IsDisposed)
+                game.FortuneFountainBox = new FortuneFountainDialog { Parent = game, Visible = false };
+            game.FortuneFountainBox.Apply(p);
+        }
+
         public void Process(S.FishingStats p)
         {
             GameScene.Game.FishingCatchBox.Update(p);

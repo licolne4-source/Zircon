@@ -302,6 +302,7 @@ namespace Server.Models
         public override void Process()
         {
             base.Process();
+            ProcessFountainRound();
 
             // if (LastHitter != null && LastHitter.Node == null) LastHitter = null;
             if (GroupInvitation != null && GroupInvitation.Node == null) GroupInvitation = null;
@@ -961,6 +962,7 @@ namespace Server.Models
 
         public void StopGame()
         {
+            ClearFountainRound();
             CancelCrafting(false);
             Character.LastLogin = SEnvir.Now;
 

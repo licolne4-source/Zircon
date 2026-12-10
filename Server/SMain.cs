@@ -110,6 +110,24 @@ namespace Server
 
             CurrencyInfoView.AddDefaultCurrencies();
 
+            var fountainButton = new DevExpress.XtraNavBar.NavBarItem
+            {
+                Name = "FortuneFountainButton",
+                Caption = "Fortune Fountain",
+            };
+            navBarControl1.Items.Add(fountainButton);
+            navBarGroup5.ItemLinks.Add(fountainButton);
+            fountainButton.LinkClicked += (o, args) =>
+            {
+                if (SEnvir.EnvirThread != null || SEnvir.Started)
+                {
+                    XtraMessageBox.Show("Stop the server before editing Fortune Fountain settings.");
+                    return;
+                }
+                using (var view = new FortuneFountainView())
+                    view.ShowDialog(this);
+            };
+
             SetupPlugin();
 
             UpdateInterface();

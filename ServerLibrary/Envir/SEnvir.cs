@@ -262,6 +262,8 @@ namespace Server.Envir
         public static DBCollection<BuffInfo> BuffInfoList;
         public static DBCollection<MonsterInfo> MonsterInfoList;
         public static DBCollection<FishingInfo> FishingInfoList;
+        public static DBCollection<FortuneFountainInfo> FortuneFountainInfoList;
+        public static DBCollection<FortuneShopInfo> FortuneShopInfoList;
         public static DBCollection<DisciplineInfo> DisciplineInfoList;
         public static DBCollection<FameInfo> FameInfoList;
         public static DBCollection<SetInfo> SetInfoList;
@@ -456,6 +458,8 @@ namespace Server.Envir
             ItemInfoList = Session.GetCollection<ItemInfo>();
             MonsterInfoList = Session.GetCollection<MonsterInfo>();
             FishingInfoList = Session.GetCollection<FishingInfo>();
+            FortuneFountainInfoList = Session.GetCollection<FortuneFountainInfo>();
+            FortuneShopInfoList = Session.GetCollection<FortuneShopInfo>();
             DisciplineInfoList = Session.GetCollection<DisciplineInfo>();
             RespawnInfoList = Session.GetCollection<RespawnInfo>();
             MagicInfoList = Session.GetCollection<MagicInfo>();
@@ -1283,6 +1287,8 @@ namespace Server.Envir
             RespawnInfoList = null;
             MagicInfoList = null;
             FishingInfoList = null;
+            FortuneFountainInfoList = null;
+            FortuneShopInfoList = null;
             DisciplineInfoList = null;
             FameInfoList = null;
 
