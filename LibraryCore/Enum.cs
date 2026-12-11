@@ -689,6 +689,7 @@ namespace Library
         TaecheonSword = 135,
         FireSword = 136,
         FlameArt = 137, //NOT CODED
+        IronReprisal = 138,
 
         FireBall = 201,
         LightningBall = 202,
@@ -737,6 +738,7 @@ namespace Library
         IceBreaker = 245,
         FrozenDragon = 246,
         UnityWithNature = 247, //NOT CODED
+        ArcaneLance = 248,
 
         Heal = 300,
         SpiritSword = 301,
@@ -1539,7 +1541,9 @@ namespace Library
         AstralEchoBurst,
         CelestialRiftMark,
         CelestialRiftBurst,
-        SpiritSanctuaryCast
+        SpiritSanctuaryCast,
+        ArcaneLanceImpact,
+        IronReprisalImpact
     }
 
     [Flags]

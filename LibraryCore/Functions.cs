@@ -250,6 +250,7 @@ namespace Library
                 case MagicType.GeoManipulation:
                 case MagicType.Transparency:
                 case MagicType.ThunderBolt:
+                case MagicType.ArcaneLance:
                 case MagicType.Renounce:
                 case MagicType.FrostBite:
                 case MagicType.Tempest:
@@ -339,6 +340,7 @@ namespace Library
                 case MagicType.Shuriken:
                 case MagicType.SwiftBlade:
                 case MagicType.SeismicSlam:
+                case MagicType.IronReprisal:
                 case MagicType.CrushingWave:
                     return MirAnimation.Combat3;
 

@@ -1651,6 +1651,22 @@ namespace Client.Envir
 
                         //DXSoundManager.Play(SoundIndex.FlashOfLightEnd);
                         break;
+                    case Effect.ArcaneLanceImpact:
+                        ob.Effects.Add(new MirEffect(1450, 3, TimeSpan.FromMilliseconds(150), LibraryFile.Magic, 150, 50, Globals.LightningColour)
+                        {
+                            Blend = true,
+                            Target = ob
+                        });
+                        DXSoundManager.Play(SoundIndex.LightningStrikeEnd);
+                        break;
+                    case Effect.IronReprisalImpact:
+                        ob.Effects.Add(new MirEffect(2200, 6, TimeSpan.FromMilliseconds(100), LibraryFile.MagicEx5, 0, 0, Globals.NoneColour)
+                        {
+                            Blend = true,
+                            Target = ob,
+                            Direction = ob.Direction
+                        });
+                        break;
                     case Effect.SpiritSanctuaryCast:
                         ob.Effects.Add(new MirEffect(170, 8, TimeSpan.FromMilliseconds(100), LibraryFile.Magic, 20, 80, Globals.HolyColour)
                         {

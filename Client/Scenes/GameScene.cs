@@ -3440,6 +3440,7 @@ namespace Client.Scenes
                 case MagicType.AdamantineFireBall:
                 case MagicType.FireBounce:
                 case MagicType.ThunderBolt:
+                case MagicType.ArcaneLance:
                 case MagicType.ChainLightning:
                 case MagicType.IceBlades:
                 case MagicType.Cyclone:
@@ -3474,6 +3475,12 @@ namespace Client.Scenes
                         else
                             MapObject.MagicObject = null;
                     }
+                    if (magic.Info.Magic == MagicType.ArcaneLance && target == null) return;
+                    break;
+                case MagicType.IronReprisal:
+                    if (CanAttackTarget(MouseObject))
+                        target = MouseObject;
+                    if (target == null || !Functions.InRange(User.CurrentLocation, target.CurrentLocation, 1)) return;
                     break;
                 case MagicType.HundredFist:
                     if (CanAttackTarget(MagicObject))

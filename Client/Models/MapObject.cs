@@ -3719,6 +3719,7 @@ namespace Client.Models
 
                         #region Crushing Wave
 
+                        case MagicType.IronReprisal:
                         case MagicType.CrushingWave:
                             Effects.Add(spell = new MirEffect(100, 6, TimeSpan.FromMilliseconds(100), LibraryFile.MagicEx6, 0, 0, Globals.LightningColour)
                             {
@@ -3906,6 +3907,7 @@ namespace Client.Models
 
                         #region Thunder Bolt
 
+                        case MagicType.ArcaneLance:
                         case MagicType.ThunderBolt:
                             Effects.Add(spell = new MirEffect(1430, 12, TimeSpan.FromMilliseconds(50), LibraryFile.Magic, 10, 35, Globals.LightningColour)
                             {
