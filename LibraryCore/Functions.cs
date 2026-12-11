@@ -222,6 +222,7 @@ namespace Library
                 case MagicType.SearingLight:
                 case MagicType.BindingTalisman:
                 case MagicType.BrainStorm:
+                case MagicType.CelestialRift:
 
                 case MagicType.Hemorrhage:
                 case MagicType.FlamingDaggers:
@@ -281,6 +282,7 @@ namespace Library
                 case MagicType.DarkSoulPrison:
                 case MagicType.SummonDead:
                 case MagicType.HeavenlySky:
+                case MagicType.SpiritSanctuary:
                 case MagicType.PoisonCloud:
                     return MirAnimation.Combat2;
 

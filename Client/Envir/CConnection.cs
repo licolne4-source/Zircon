@@ -1651,6 +1651,13 @@ namespace Client.Envir
 
                         //DXSoundManager.Play(SoundIndex.FlashOfLightEnd);
                         break;
+                    case Effect.SpiritSanctuaryCast:
+                        ob.Effects.Add(new MirEffect(170, 8, TimeSpan.FromMilliseconds(100), LibraryFile.Magic, 20, 80, Globals.HolyColour)
+                        {
+                            Target = ob,
+                            Blend = true,
+                        });
+                        break;
                     case Effect.ParasiteExplode:
                         ob.Effects.Add(new MirEffect(700, 7, TimeSpan.FromMilliseconds(100), LibraryFile.MagicEx5, 30, 60, Globals.NoneColour)
                         {
@@ -1786,6 +1793,22 @@ namespace Client.Envir
                         Direction = p.Direction,
                         Skip = 10
                     };
+                    break;
+                case Effect.CelestialRiftMark:
+                    new MirEffect(670, 7, TimeSpan.FromMilliseconds(140), LibraryFile.Magic, 40, 60, Globals.HolyColour)
+                    {
+                        MapTarget = p.Location,
+                        Blend = true,
+                        DrawType = DrawType.Floor,
+                    };
+                    break;
+                case Effect.CelestialRiftBurst:
+                    new MirEffect(3450, 10, TimeSpan.FromMilliseconds(75), LibraryFile.Magic, 20, 80, Globals.HolyColour)
+                    {
+                        MapTarget = p.Location,
+                        Blend = true,
+                    };
+                    DXSoundManager.Play(SoundIndex.ImprovedHolyStrikeEnd);
                     break;
                 case Effect.AstralEchoBurst:
                     new MirEffect(1190, 8, TimeSpan.FromMilliseconds(70), LibraryFile.MagicEx3, 10, 35, Globals.HolyColour)

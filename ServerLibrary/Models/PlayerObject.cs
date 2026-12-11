@@ -983,6 +983,7 @@ namespace Server.Models
             BuffRemove(BuffType.Veteran);
             BuffRemove(BuffType.ElementalHurricane);
             BuffRemove(BuffType.SuperiorMagicShield);
+            BuffRemove(BuffType.SpiritSanctuary);
             BuffRemove(BuffType.ElementalSwords);
 
             SEnvir.EventLogs.RemoveAll(x => x.PlayerIndex == Character.Index);
@@ -9552,6 +9553,7 @@ namespace Server.Models
                 case BuffType.Castle:
                 case BuffType.ElementalHurricane:
                 case BuffType.SuperiorMagicShield:
+                case BuffType.SpiritSanctuary:
                 case BuffType.ElementalSwords:
                     info.IsTemporary = true;
                     break;
@@ -15924,6 +15926,18 @@ namespace Server.Models
                 }
             }
 
+            if (!ignoreShield && power > 0)
+            {
+                BuffInfo sanctuary = Buffs.FirstOrDefault(x => x.Type == BuffType.SpiritSanctuary &&
+                    !x.Pause && x.RemainingTime > TimeSpan.Zero);
+
+                if (sanctuary != null)
+                {
+                    bool pvp = attacker is PlayerObject || attacker is MonsterObject { PetOwner: not null };
+                    power = SpiritSanctuary.ReduceDamage(power, sanctuary.Extra, pvp);
+                }
+            }
+
             #region Conquest Stats
 
             UserConquestStats conquest = SEnvir.GetConquestStats(this);
@@ -16285,6 +16299,7 @@ namespace Server.Models
         {
             RevivalTime = SEnvir.Now + Config.AutoReviveDelay;
 
+            BuffRemove(BuffType.SpiritSanctuary);
             RemoveMount();
 
             TradeClose();

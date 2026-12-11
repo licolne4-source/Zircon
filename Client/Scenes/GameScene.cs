@@ -3552,6 +3552,10 @@ namespace Client.Scenes
                         target = MouseObject;
                     break;
 
+                case MagicType.SpiritSanctuary:
+                    target = User;
+                    direction = MirDirection.Down;
+                    break;
                 case MagicType.Defiance:
                 case MagicType.Invincibility:
                     direction = MirDirection.Down;
@@ -3656,6 +3660,7 @@ namespace Client.Scenes
                 case MagicType.ElementalSuperiority:
                 case MagicType.BloodLust:
                 case MagicType.MassHeal:
+                case MagicType.CelestialRift:
 
                 case MagicType.BurningFire:
                     if (!Functions.InRange(MapControl.MapLocation, User.CurrentLocation, Globals.MagicRange))

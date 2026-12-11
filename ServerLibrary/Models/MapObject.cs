@@ -1401,6 +1401,7 @@ namespace Server.Models
                         case BuffType.JudgementOfHeaven:
                         case BuffType.StrengthOfFaith:
                         case BuffType.CelestialLight:
+                        case BuffType.SpiritSanctuary:
                         case BuffType.Transparency:
                         case BuffType.Renounce:
                         case BuffType.Cloak:

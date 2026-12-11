@@ -315,6 +315,7 @@ namespace Library
         LifeSteal = 309,
         Spiritualism = 310,
         SoulResonance = 311,
+        SpiritSanctuary = 312,
 
         //Ass
         PoisonousCloud = 400,
@@ -791,6 +792,8 @@ namespace Library
         SupremeHealing = 351, //NOT CODED
         VenomousPact = 352,
         AstralEcho = 353,
+        CelestialRift = 354,
+        SpiritSanctuary = 355,
 
         WillowDance = 401,
         VineTreeDance = 402,
@@ -1533,7 +1536,10 @@ namespace Library
         HundredFistStruck,
 
         IceAuraEnd,
-        AstralEchoBurst
+        AstralEchoBurst,
+        CelestialRiftMark,
+        CelestialRiftBurst,
+        SpiritSanctuaryCast
     }
 
     [Flags]
