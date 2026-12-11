@@ -114,6 +114,12 @@ namespace Server.Envir
         public static bool EnableHermit { get; set; } = false;
         public static bool EnableGroupLoot { get; set; } = false;
 
+        [ConfigSection("TaoistParasite")]
+        public static int ParasiteSCDamagePercent { get; set; } = 25;
+        public static int ParasitePvPTickPercent { get; set; } = 35;
+        public static int ParasitePvPExplosionPercent { get; set; } = 50;
+        public static int InfectionDamagePercent { get; set; } = 60;
+
         [ConfigSection("Monsters")]
         public static TimeSpan DeadDuration { get; set; } = TimeSpan.FromMinutes(1);
         public static TimeSpan HarvestDuration { get; set; } = TimeSpan.FromMinutes(5);

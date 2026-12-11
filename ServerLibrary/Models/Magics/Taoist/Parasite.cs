@@ -4,6 +4,7 @@ using Server.Envir;
 using System;
 using System.Collections.Generic;
 using System.Drawing;
+using System.Linq;
 using S = Library.Network.ServerPackets;
 
 namespace Server.Models.Magics
@@ -15,17 +16,19 @@ namespace Server.Models.Magics
 
         public Parasite(PlayerObject player, UserMagic magic) : base(player, magic)
         {
-
         }
+
+        internal static bool IsWildMonster(MapObject target) =>
+            target is MonsterObject monster && monster.PetOwner == null;
+
+        internal static int ScaleDamage(int damage, int percent) =>
+            (int)Math.Clamp((long)Math.Max(0, damage) * Math.Clamp(percent, 0, 1000) / 100, 0, int.MaxValue);
 
         public override MagicCast MagicCast(MapObject target, Point location, MirDirection direction)
         {
-            var response = new MagicCast
-            {
-                Ob = target
-            };
+            var response = new MagicCast { Ob = target };
 
-            if (!Player.CanAttackTarget(target))
+            if (!Player.CanAttackTarget(target) || target.CurrentMap != CurrentMap)
             {
                 response.Locations.Add(location);
                 response.Ob = null;
@@ -36,52 +39,68 @@ namespace Server.Models.Magics
 
             var delay = SEnvir.Now.AddMilliseconds(500 + Functions.Distance(CurrentLocation, location) * 48);
 
-            ActionList.Add(new DelayedAction(delay, ActionType.DelayMagic, Type, target));
+            ActionList.Add(new DelayedAction(delay, ActionType.DelayMagic, Type, target, CurrentMap));
 
             return response;
         }
 
         public override void MagicComplete(params object[] data)
         {
-            var ob = (MapObject)data[1];
+            var target = (MapObject)data[1];
+            if (Player.Dead || !Player.CanAttackTarget(target) || target.CurrentMap != CurrentMap ||
+                (Map)data[2] != CurrentMap ||
+                !Functions.InRange(CurrentLocation, target.CurrentLocation, Config.MaxViewRange) ||
+                target.PoisonList.Any(p => p.Type == PoisonType.Parasite))
+                return;
 
-            if (ob?.Node == null || !Player.CanAttackTarget(ob) || (ob.Poison & PoisonType.Parasite) == PoisonType.Parasite) return;
+            bool pve = IsWildMonster(target);
+            int level = Math.Clamp(Magic.Level, 0, 3);
+            int damage = (int)Math.Clamp((long)Magic.GetPower() +
+                ScaleDamage(Player.GetSC(), Config.ParasiteSCDamagePercent), 0, int.MaxValue);
 
-            ob.ApplyPoison(new Poison
+            if (!pve) damage = ScaleDamage(damage, Config.ParasitePvPTickPercent);
+
+            if (!target.ApplyPoison(new Poison
             {
-                Value = Magic.GetPower(),
+                Value = damage,
                 Type = PoisonType.Parasite,
                 Owner = Player,
-                TickCount = 10 + Magic.Level * 5,
+                TickCount = 5 + level, // 6–9 ticks at two seconds, including the final tick.
                 TickFrequency = TimeSpan.FromSeconds(2),
-            });
+                TickTime = SEnvir.Now.AddSeconds(2),
+                CanKill = pve,
+                ParasiteSpreadBudget = pve ? 3 + level : 0
+            })) return;
 
             Player.LevelMagic(Magic);
         }
 
         public override int ModifyPowerAdditionner(bool primary, int power, MapObject ob, Stats stats = null, int extra = 0)
         {
-            power += Magic.GetPower() + Player.GetSC() / 2;
+            int explosion = (int)Math.Clamp((long)Magic.GetPower() + Player.GetSC() / 2, 0, int.MaxValue);
+            if (!IsWildMonster(ob)) explosion = ScaleDamage(explosion, Config.ParasitePvPExplosionPercent);
 
-            return power;
+            return (int)Math.Clamp((long)power + explosion, 0, int.MaxValue);
         }
 
-        public void Explode(MapObject target)
+        public void Explode(MapObject target, bool pve)
         {
-            var cells = CurrentMap.GetCells(CurrentLocation, 0, 1);
+            if (Player.Dead || Player.Node == null || target.CurrentMap != CurrentMap ||
+                !Functions.InRange(CurrentLocation, target.CurrentLocation, Config.MaxViewRange)) return;
 
-            foreach (var cell in cells)
+            // The centre is the infected target, never the caster. PvE explosions cannot
+            // splash players or pets, and PvP detonations only hit their original target.
+            var targets = pve
+                ? Player.GetTargets(target.CurrentMap, target.CurrentLocation, 1)
+                    .Where(IsWildMonster).ToList()
+                : new List<MapObject> { target };
+
+            foreach (MapObject ob in targets)
             {
-                if (cell?.Objects == null) continue;
+                if (!Player.CanAttackTarget(ob) || ob.CurrentMap != CurrentMap ||
+                    !Functions.InRange(CurrentLocation, ob.CurrentLocation, Config.MaxViewRange)) continue;
 
-                for (int j = cell.Objects.Count - 1; j >= 0; j--)
-                {
-                    if (j >= cell.Objects.Count) continue;
-                    MapObject ob = cell.Objects[j];
-                    if (!Player.CanAttackTarget(ob)) continue;
-
-                    Player.MagicAttack(new List<MagicType> { MagicType.Parasite }, ob, true);
-                }
+                Player.MagicAttack(new List<MagicType> { MagicType.Parasite }, ob, true);
             }
 
             target.Broadcast(new S.ObjectEffect { ObjectID = target.ObjectID, Effect = Effect.ParasiteExplode });

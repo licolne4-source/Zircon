@@ -218,6 +218,15 @@ namespace Server.Models
                     continue;
                 }
 
+                bool parasiteEffect = poison.Type == PoisonType.Parasite || poison.IsInfectionCopy;
+                bool wildMonster = Parasite.IsWildMonster(this);
+                if (parasiteEffect && (!poison.Owner.CanAttackTarget(this) ||
+                    (poison.CanKill && !wildMonster)))
+                {
+                    PoisonList.RemoveAt(i);
+                    continue;
+                }
+
                 current |= poison.Type;
 
                 if (SEnvir.Now < poison.TickTime) continue;
@@ -248,11 +257,13 @@ namespace Server.Models
                         {
                             damage += poison.Value;
 
+                            if (poison.IsInfectionCopy) break;
+
                             if (poison.TickCount < 0)
                             {
                                 explode = true;
                             }
-                            else
+                            else if (wildMonster && Stats[Stat.Invincibility] == 0)
                             {
                                 if ((poison.Owner is PlayerObject owner) && owner.GetMagic(MagicType.Infection, out Infection infection))
                                 {
@@ -366,41 +377,47 @@ namespace Server.Models
                         }
                         #endregion
 
+                        // Unlike ordinary poison, lethal Infection/Parasite ticks need to
+                        // establish and refresh normal monster EXP/drop ownership BEFORE death.
+                        if (parasiteEffect && wildMonster && poison.Owner is PlayerObject taoist)
+                        {
+                            mob = (MonsterObject)this;
+                            mob.EXPOwner ??= taoist;
+                            if (mob.EXPOwner == taoist)
+                                mob.EXPOwnerTime = SEnvir.Now + mob.EXPOwnerDelay;
+
+                            taoist.LogMilestone(MilestoneType.MonsterDamageDone,
+                                Math.Min(CurrentHP, damage), monster: mob.MonsterInfo);
+                        }
+
                         ChangeHP(-damage);
                     }
 
-                    if (Dead) break;
+                    if (Dead)
+                    {
+                        // A primary Parasite killing its own target detonates early, once.
+                        // Spread copies never detonate and ordinary poison is unchanged.
+                        if (poison.Type == PoisonType.Parasite && !poison.IsInfectionCopy && wildMonster &&
+                            poison.Owner is PlayerObject taoist && taoist.GetMagic(MagicType.Parasite, out Parasite parasite))
+                            parasite.Explode(this, true);
+                        break;
+                    }
 
                     RegenTime = SEnvir.Now + RegenDelay;
                     ShockTime = SEnvir.Now;
                 }
 
-                if (explode)
+                if (explode && poison.Owner is PlayerObject parasiteOwner &&
+                    parasiteOwner.GetMagic(MagicType.Parasite, out Parasite expiringParasite))
                 {
-                    switch (Race)
-                    {
-                        case ObjectType.Monster:
-                            {
-                                mob = (MonsterObject)this;
-
-                                mob.EXPOwner ??= (PlayerObject)poison.Owner;
-                            }
-                            break;
-                    }
-
-                    switch (poison.Type)
-                    {
-                        case PoisonType.Parasite:
-                            {
-                                if ((poison.Owner is PlayerObject owner) && owner.GetMagic(MagicType.Parasite, out Parasite parasite))
-                                {
-                                    parasite.Explode(this);
-                                }
-                            }
-                            break;
-                    }
+                    expiringParasite.Explode(this, poison.CanKill && wildMonster);
+                    if (Dead) break;
                 }
             }
+
+            current &= ~PoisonType.Parasite;
+            if (PoisonList.Any(p => p.Type == PoisonType.Parasite))
+                current |= PoisonType.Parasite;
 
             if (current == Poison) return;
 
@@ -1856,5 +1873,7 @@ namespace Server.Models
         public DateTime TickTime;
         public object Extra, Extra1, Extra2;
         public bool CanKill;
+        public bool IsInfectionCopy;
+        public int ParasiteSpreadBudget;
     }
 }

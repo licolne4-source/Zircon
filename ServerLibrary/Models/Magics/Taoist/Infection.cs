@@ -1,5 +1,7 @@
 ﻿using Library;
 using Server.DBModels;
+using Server.Envir;
+using System;
 using System.Linq;
 
 namespace Server.Models.Magics
@@ -11,40 +13,78 @@ namespace Server.Models.Magics
 
         public Infection(PlayerObject player, UserMagic magic) : base(player, magic)
         {
-
         }
 
+        // Passive: only a primary Parasite cast can spread. Copies cannot create more copies.
         public override void MagicComplete(params object[] data)
         {
-            var ob = (MapObject)data[1];
+            var source = (MapObject)data[1];
+            if (!Parasite.IsWildMonster(source) || source.Dead || source.CurrentMap != CurrentMap ||
+                !Player.CanAttackTarget(source))
+                return;
 
-            var targets = Player.GetTargets(ob.CurrentMap, ob.CurrentLocation, 1);
+            var parasite = source.PoisonList.FirstOrDefault(p =>
+                p.Type == PoisonType.Parasite && p.Owner == Player && !p.IsInfectionCopy);
+
+            if (parasite == null || parasite.ParasiteSpreadBudget <= 0) return;
+
+            int level = Math.Clamp(Magic.Level, 0, 3);
+            int perTick = 1 + level / 2;
+            int spread = 0;
+            var targets = Player.GetTargets(source.CurrentMap, source.CurrentLocation, 2)
+                .Where(target => target != source && Parasite.IsWildMonster(target) &&
+                    !((MonsterObject)target).MonsterInfo.IsBoss &&
+                    Functions.InRange(Player.CurrentLocation, target.CurrentLocation, Config.MaxViewRange))
+                .OrderBy(target => Functions.Distance(source.CurrentLocation, target.CurrentLocation))
+                .ThenBy(target => target.ObjectID);
 
             foreach (MapObject target in targets)
             {
-                if (target.Race != ObjectType.Monster) continue;
+                if (spread >= perTick || parasite.ParasiteSpreadBudget <= 0) break;
+                if (target.PoisonList.Any(p => p.Type == PoisonType.Parasite)) continue;
 
-                if (((MonsterObject)target).MonsterInfo.IsBoss) continue;
-
-                if (target.PoisonList.Any(x => x.Type == PoisonType.Parasite)) continue;
-
-                foreach (var p in ob.PoisonList)
+                var copy = new Poison
                 {
-                    if (target.PoisonList.Any(x => x.Type == p.Type)) continue;
+                    Type = PoisonType.Parasite,
+                    Owner = Player,
+                    Value = Parasite.ScaleDamage(parasite.Value, Config.InfectionDamagePercent),
+                    TickCount = 3 + level / 2, // Existing poison counter includes zero: 4–5 ticks.
+                    TickFrequency = parasite.TickFrequency,
+                    TickTime = SEnvir.Now + parasite.TickFrequency,
+                    CanKill = true,
+                    IsInfectionCopy = true
+                };
+
+                if (!target.ApplyPoison(copy)) continue;
+
+                parasite.ParasiteSpreadBudget--;
+                spread++;
+
+                // Preserve the Taoist's own Poison Dust synergy, not unrelated debuffs or
+                // another player's poison ownership. Leave existing poison on targets intact.
+                foreach (Poison poison in source.PoisonList)
+                {
+                    if (poison.Owner != Player || (poison.Type != PoisonType.Green && poison.Type != PoisonType.Red))
+                        continue;
+                    if (target.PoisonList.Any(p => p.Type == poison.Type)) continue;
 
                     target.ApplyPoison(new Poison
                     {
-                        Value = (p.Value * Magic.Level + 1) / 10,
-                        Owner = p.Owner,
-                        TickCount = Magic.GetPower(),
-                        TickFrequency = p.TickFrequency,
-                        Type = p.Type
+                        Type = poison.Type,
+                        Owner = Player,
+                        Value = poison.Type == PoisonType.Green
+                            ? Parasite.ScaleDamage(poison.Value, Config.InfectionDamagePercent)
+                            : poison.Value,
+                        TickCount = Math.Min(poison.TickCount, copy.TickCount),
+                        TickFrequency = poison.TickFrequency,
+                        TickTime = SEnvir.Now + poison.TickFrequency,
+                        CanKill = poison.Type == PoisonType.Green,
+                        IsInfectionCopy = true
                     });
                 }
-
-                Player.LevelMagic(Magic);
-                break;
             }
+
+            if (spread > 0) Player.LevelMagic(Magic);
         }
     }
 }
