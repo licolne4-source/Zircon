@@ -2550,8 +2550,40 @@ namespace Server.Models
             }
         }
 
+        private PlayerObject massacreDamageOwner;
+        private int massacreDamageLimit;
+
+        internal int AttackedByMassacre(PlayerObject attacker, int power, int finalLimit)
+        {
+            if (power <= 0 || finalLimit <= 0) return 0;
+
+            PlayerObject previousOwner = massacreDamageOwner;
+            int previousLimit = massacreDamageLimit;
+            massacreDamageOwner = attacker;
+            massacreDamageLimit = finalLimit;
+
+            try
+            {
+                return Attacked(attacker, power, Element.None, false, false, false);
+            }
+            finally
+            {
+                massacreDamageOwner = previousOwner;
+                massacreDamageLimit = previousLimit;
+            }
+        }
+
         public override int Attacked(MapObject attacker, int power, Element element, bool canReflect = true, bool ignoreShield = false, bool canCrit = true, bool canStruck = true)
         {
+            bool massacreHit = massacreDamageOwner != null && massacreDamageOwner == attacker;
+            int finalLimit = massacreHit ? massacreDamageLimit : int.MaxValue;
+            if (massacreHit)
+            {
+                // Consume before other combat hooks; a nested attack is not this Massacre hit.
+                massacreDamageOwner = null;
+                massacreDamageLimit = 0;
+            }
+
             if (attacker?.Node == null || power == 0 || Dead || attacker.CurrentMap != CurrentMap || !Functions.InRange(attacker.CurrentLocation, CurrentLocation, Config.MaxViewRange) || Stats[Stat.Invincibility] > 0) return 0;
 
             PlayerObject player;
@@ -2585,21 +2617,32 @@ namespace Server.Models
                 Broadcast(new S.ObjectStruck { ObjectID = ObjectID, Direction = Direction, Location = CurrentLocation, AttackerID = attacker.ObjectID, Element = element });
             }
 
-            if ((Poison & PoisonType.Red) == PoisonType.Red)
-                power = (int)(power * 1.2F);
+            if (massacreHit)
+            {
+                // The original overkill already includes combat bonuses. Do not apply
+                // red poison/rebirth again, and cap before touching shield duration.
+                power = Math.Clamp(power, 0, finalLimit);
+            }
+            else
+            {
+                if ((Poison & PoisonType.Red) == PoisonType.Red)
+                    power = (int)(power * 1.2F);
 
-            for (int i = 0; i < attacker.Stats[Stat.Rebirth]; i++)
-                power = (int)(power * 1.5F);
-
+                for (int i = 0; i < attacker.Stats[Stat.Rebirth]; i++)
+                    power = (int)(power * 1.5F);
+            }
 
             BuffInfo buff = Buffs.FirstOrDefault(x => x.Type == BuffType.MagicShield);
 
             if (buff != null)
-                buff.RemainingTime -= TimeSpan.FromMilliseconds(power * 10);
+                buff.RemainingTime -= TimeSpan.FromMilliseconds(massacreHit ? power * 10L : power * 10);
 
-            power -= power * Stats[Stat.MagicShield] / 100;
+            if (massacreHit)
+                power = (int)Math.Clamp((long)power - (long)power * Stats[Stat.MagicShield] / 100, 0L, finalLimit);
+            else
+                power -= power * Stats[Stat.MagicShield] / 100;
 
-            if (SEnvir.Random.Next(100) < attacker.Stats[Stat.CriticalChance] && canCrit && power > 0)
+            if (!massacreHit && SEnvir.Random.Next(100) < attacker.Stats[Stat.CriticalChance] && canCrit && power > 0)
             {
                 power += power + (power * attacker.Stats[Stat.CriticalDamage] / 100);
                 Critical();

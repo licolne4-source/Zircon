@@ -388,6 +388,36 @@ namespace Server.DBModels
         }
         private bool _CanFlameSplash;
 
+        public bool CanVenomousPact
+        {
+            get { return _CanVenomousPact; }
+            set
+            {
+                if (_CanVenomousPact == value) return;
+
+                var oldValue = _CanVenomousPact;
+                _CanVenomousPact = value;
+
+                OnChanged(oldValue, value, "CanVenomousPact");
+            }
+        }
+        private bool _CanVenomousPact;
+
+        public bool CanAstralEcho
+        {
+            get { return _CanAstralEcho; }
+            set
+            {
+                if (_CanAstralEcho == value) return;
+
+                var oldValue = _CanAstralEcho;
+                _CanAstralEcho = value;
+
+                OnChanged(oldValue, value, "CanAstralEcho");
+            }
+        }
+        private bool _CanAstralEcho;
+
         public Stats LastStats
         {
             get { return _LastStats; }

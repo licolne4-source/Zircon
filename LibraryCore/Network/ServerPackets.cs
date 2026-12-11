@@ -430,6 +430,11 @@ namespace Library.Network.ServerPackets
     }
 
 
+    public sealed class AstralEchoCharges : Packet
+    {
+        public byte Charges { get; set; }
+    }
+
     public sealed class DayChanged : Packet
     {
         public float DayTime { get; set; }

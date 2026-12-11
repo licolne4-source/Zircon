@@ -1651,6 +1651,58 @@ namespace Client.Envir
 
                         //DXSoundManager.Play(SoundIndex.FlashOfLightEnd);
                         break;
+                    case Effect.RallyingCryCast:
+                        ob.Effects.Add(new MirEffect(60, 10, TimeSpan.FromMilliseconds(80), LibraryFile.MagicEx2, 60, 60, Globals.NoneColour)
+                        {
+                            Target = ob,
+                            Blend = true,
+                        });
+                        break;
+                    case Effect.ManaSiphonImpact:
+                        ob.Effects.Add(new MirEffect(430, 5, TimeSpan.FromMilliseconds(100), LibraryFile.MagicEx, 35, 35, Globals.WindColour)
+                        {
+                            Target = ob,
+                            Blend = true,
+                        });
+                        break;
+                    case Effect.SpiritRelayImpact:
+                        ob.Effects.Add(new MirEffect(170, 8, TimeSpan.FromMilliseconds(100), LibraryFile.Magic, 20, 80, Globals.HolyColour)
+                        {
+                            Target = ob,
+                            Blend = true,
+                        });
+                        break;
+                    case Effect.ShadowFlankImpact:
+                        ob.Effects.Add(new MirEffect(2200, 6, TimeSpan.FromMilliseconds(100), LibraryFile.MagicEx5, 0, 0, Globals.NoneColour)
+                        {
+                            Target = ob,
+                            Blend = true,
+                            Direction = ob.Direction
+                        });
+                        break;
+                    case Effect.ArcaneLanceImpact:
+                        ob.Effects.Add(new MirEffect(1450, 3, TimeSpan.FromMilliseconds(150), LibraryFile.Magic, 150, 50, Globals.LightningColour)
+                        {
+                            Blend = true,
+                            Target = ob
+                        });
+                        DXSoundManager.Play(SoundIndex.LightningStrikeEnd);
+                        break;
+                    case Effect.IronReprisalImpact:
+                        ob.Effects.Add(new MirEffect(2200, 6, TimeSpan.FromMilliseconds(100), LibraryFile.MagicEx5, 0, 0, Globals.NoneColour)
+                        {
+                            Blend = true,
+                            Target = ob,
+                            Direction = ob.Direction
+                        });
+                        break;
+                    case Effect.SpiritSanctuaryCast:
+                        ob.Effects.Add(new MirEffect(170, 8, TimeSpan.FromMilliseconds(100), LibraryFile.Magic, 20, 80, Globals.HolyColour)
+                        {
+                            Target = ob,
+                            Blend = true,
+                        });
+                        break;
                     case Effect.ParasiteExplode:
                         ob.Effects.Add(new MirEffect(700, 7, TimeSpan.FromMilliseconds(100), LibraryFile.MagicEx5, 30, 60, Globals.NoneColour)
                         {
@@ -1785,6 +1837,29 @@ namespace Client.Envir
                         MapTarget = p.Location,
                         Direction = p.Direction,
                         Skip = 10
+                    };
+                    break;
+                case Effect.CelestialRiftMark:
+                    new MirEffect(670, 7, TimeSpan.FromMilliseconds(140), LibraryFile.Magic, 40, 60, Globals.HolyColour)
+                    {
+                        MapTarget = p.Location,
+                        Blend = true,
+                        DrawType = DrawType.Floor,
+                    };
+                    break;
+                case Effect.CelestialRiftBurst:
+                    new MirEffect(3450, 10, TimeSpan.FromMilliseconds(75), LibraryFile.Magic, 20, 80, Globals.HolyColour)
+                    {
+                        MapTarget = p.Location,
+                        Blend = true,
+                    };
+                    DXSoundManager.Play(SoundIndex.ImprovedHolyStrikeEnd);
+                    break;
+                case Effect.AstralEchoBurst:
+                    new MirEffect(1190, 8, TimeSpan.FromMilliseconds(70), LibraryFile.MagicEx3, 10, 35, Globals.HolyColour)
+                    {
+                        MapTarget = p.Location,
+                        Blend = true,
                     };
                     break;
                 case Effect.IceAuraEnd:
@@ -1945,6 +2020,12 @@ namespace Client.Envir
                 case MagicType.FlameSplash:
                     GameScene.Game.User.CanFlameSplash = p.CanUse;
                     break;
+                case MagicType.VenomousPact:
+                    GameScene.Game.User.CanVenomousPact = p.CanUse;
+                    break;
+                case MagicType.AstralEcho:
+                    GameScene.Game.User.CanAstralEcho = p.CanUse;
+                    break;
                 case MagicType.DefensiveBlow:
                     GameScene.Game.User.CanDefensiveBlow = p.CanUse;
                     if (p.CanUse)
@@ -1973,6 +2054,12 @@ namespace Client.Envir
                     GameScene.Game.User.CanWaningMoonAttack = p.CanUse;
                     break;
             }
+        }
+
+        public void Process(S.AstralEchoCharges p)
+        {
+            if (GameScene.Game?.User == null) return;
+            GameScene.Game.User.AstralEchoCharges = (byte)Math.Min(3, (int)p.Charges);
         }
 
         public void Process(S.ManaChanged p)

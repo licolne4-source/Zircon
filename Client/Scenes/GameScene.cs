@@ -3252,6 +3252,16 @@ namespace Client.Scenes
                     ToggleTime = CEnvir.Now.AddSeconds(1);
                     CEnvir.Enqueue(new C.MagicToggle { Magic = magic.Info.Magic, CanUse = !User.CanFlameSplash });
                     return;
+                case MagicType.VenomousPact:
+                    if (CEnvir.Now < ToggleTime) return;
+                    ToggleTime = CEnvir.Now.AddSeconds(1);
+                    CEnvir.Enqueue(new C.MagicToggle { Magic = magic.Info.Magic, CanUse = !User.CanVenomousPact });
+                    return;
+                case MagicType.AstralEcho:
+                    if (CEnvir.Now < ToggleTime) return;
+                    ToggleTime = CEnvir.Now.AddSeconds(1);
+                    CEnvir.Enqueue(new C.MagicToggle { Magic = magic.Info.Magic, CanUse = !User.CanAstralEcho });
+                    return;
                 case MagicType.FullBloom:
                 case MagicType.WhiteLotus:
                 case MagicType.RedLotus:
@@ -3430,6 +3440,9 @@ namespace Client.Scenes
                 case MagicType.AdamantineFireBall:
                 case MagicType.FireBounce:
                 case MagicType.ThunderBolt:
+                case MagicType.ArcaneLance:
+                case MagicType.ManaSiphon:
+                case MagicType.SpiritRelay:
                 case MagicType.ChainLightning:
                 case MagicType.IceBlades:
                 case MagicType.Cyclone:
@@ -3464,6 +3477,14 @@ namespace Client.Scenes
                         else
                             MapObject.MagicObject = null;
                     }
+                    if ((magic.Info.Magic == MagicType.ArcaneLance || magic.Info.Magic == MagicType.ManaSiphon ||
+                        magic.Info.Magic == MagicType.SpiritRelay) && target == null) return;
+                    break;
+                case MagicType.IronReprisal:
+                case MagicType.ShadowFlank:
+                    if (CanAttackTarget(MouseObject))
+                        target = MouseObject;
+                    if (target == null || !Functions.InRange(User.CurrentLocation, target.CurrentLocation, 1)) return;
                     break;
                 case MagicType.HundredFist:
                     if (CanAttackTarget(MagicObject))
@@ -3542,6 +3563,11 @@ namespace Client.Scenes
                         target = MouseObject;
                     break;
 
+                case MagicType.SpiritSanctuary:
+                case MagicType.RallyingCry:
+                    target = User;
+                    direction = MirDirection.Down;
+                    break;
                 case MagicType.Defiance:
                 case MagicType.Invincibility:
                     direction = MirDirection.Down;
@@ -3646,6 +3672,7 @@ namespace Client.Scenes
                 case MagicType.ElementalSuperiority:
                 case MagicType.BloodLust:
                 case MagicType.MassHeal:
+                case MagicType.CelestialRift:
 
                 case MagicType.BurningFire:
                     if (!Functions.InRange(MapControl.MapLocation, User.CurrentLocation, Globals.MagicRange))

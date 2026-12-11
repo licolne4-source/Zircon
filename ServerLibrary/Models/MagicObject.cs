@@ -45,7 +45,6 @@ namespace Server.Models
         {
             return false;
         }
-        public virtual bool HasMassacre => false;
 
         public MagicObject(PlayerObject player, UserMagic magic)
         {

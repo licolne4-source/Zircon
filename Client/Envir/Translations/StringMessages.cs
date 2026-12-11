@@ -66,6 +66,10 @@ namespace Client.Envir.Translations
         public abstract string DoNotUseThrusting { get; set; }
         public abstract string UseHalfMoon { get; set; }
         public abstract string DoNotUseHalfMoon { get; set; }
+        public abstract string VenomousPactEnabled { get; set; }
+        public abstract string VenomousPactDisabled { get; set; }
+        public abstract string AstralEchoEnabled { get; set; }
+        public abstract string AstralEchoDisabled { get; set; }
         public abstract string UseDestructiveSurge { get; set; }
         public abstract string DoNotUseDestructiveSurge { get; set; }
         public abstract string UseFlameSplash { get; set; }

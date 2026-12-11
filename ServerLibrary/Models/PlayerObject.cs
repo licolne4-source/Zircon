@@ -983,6 +983,8 @@ namespace Server.Models
             BuffRemove(BuffType.Veteran);
             BuffRemove(BuffType.ElementalHurricane);
             BuffRemove(BuffType.SuperiorMagicShield);
+            BuffRemove(BuffType.SpiritSanctuary);
+            BuffRemove(BuffType.RallyingCry);
             BuffRemove(BuffType.ElementalSwords);
 
             SEnvir.EventLogs.RemoveAll(x => x.PlayerIndex == Character.Index);
@@ -9552,6 +9554,8 @@ namespace Server.Models
                 case BuffType.Castle:
                 case BuffType.ElementalHurricane:
                 case BuffType.SuperiorMagicShield:
+                case BuffType.SpiritSanctuary:
+                case BuffType.RallyingCry:
                 case BuffType.ElementalSwords:
                     info.IsTemporary = true;
                     break;
@@ -15273,6 +15277,13 @@ namespace Server.Models
         {
             if (ob?.Node == null || ob.Dead) return;
 
+            // Capture eligibility and location before MonsterObject.Die can clear pet ownership.
+            Massacre massacre = null;
+            bool massacreSource = primary && Class == MirClass.Assassin &&
+                GetMagic(MagicType.Massacre, out massacre) && massacre.CanTriggerFrom(ob);
+            Map massacreMap = massacreSource ? ob.CurrentMap : null;
+            Point massacreLocation = massacreSource ? ob.CurrentLocation : Point.Empty;
+
             for (int i = Pets.Count - 1; i >= 0; i--)
                 if (Pets[i].Target == null)
                     Pets[i].Target = ob;
@@ -15280,8 +15291,6 @@ namespace Server.Models
             int power = GetDC();
 
             bool ignoreAccuracy = false, ignoreDefense = false, hasFlameSplash = false;
-            bool hasMassacre = false;
-
             int maxLifeSteal = 750;
 
             foreach (MagicType type in types)
@@ -15293,7 +15302,6 @@ namespace Server.Models
 
                     if (magicObject.MaxLifeSteal > maxLifeSteal) maxLifeSteal = magicObject.MaxLifeSteal;
 
-                    if (magicObject.HasMassacre) hasMassacre = true;
                     if (magicObject.HasFlameSplash(primary)) hasFlameSplash = true;
                 }
             }
@@ -15328,66 +15336,19 @@ namespace Server.Models
 
             Element element = Element.None;
 
-            if (!hasMassacre)
+            if (!ignoreDefense)
             {
-                if (!ignoreDefense)
+                var resistance = ob.GetAC();
+
+                if (types.Contains(MagicType.Karma))
                 {
-                    var resistance = ob.GetAC();
-
-                    if (types.Contains(MagicType.Karma))
+                    if (GetMagic(MagicType.Resolution, out Resolution resolution))
                     {
-                        if (GetMagic(MagicType.Resolution, out Resolution resolution))
-                        {
-                            resistance -= (resistance * resolution.Magic.GetPower() / 100);
-                        }
+                        resistance -= (resistance * resolution.Magic.GetPower() / 100);
                     }
-
-                    power -= resistance;
-
-                    if (ob.Race == ObjectType.Player)
-                        res = ob.Stats.GetResistanceValue(hasStone ? Equipment[(int)EquipmentSlot.Amulet].Info.Stats.GetAffinityElement() : Element.None);
-                    else
-                        res = ob.Stats.GetResistanceValue(Element.None);
-
-                    if (res > 0)
-                        power -= power * res / 10;
-                    else if (res < 0)
-                        power -= power * res / 5;
                 }
 
-                if (power < 0) power = 0;
-
-                for (Element ele = Element.Fire; ele <= Element.Phantom; ele++)
-                {
-                    if (hasFlameSplash && ele > Element.Fire) break;
-
-                    int value = Stats.GetElementValue(ele);
-
-                    if (hasStone)
-                    {
-                        value += Equipment[(int)EquipmentSlot.Amulet].Info.Stats.GetAffinityValue(ele);
-                        element = ele;
-                    }
-
-                    power += value;
-
-                    res = ob.Stats.GetResistanceValue(ele);
-
-                    if (res <= 0)
-                        power -= value * res * 3 / 10;
-                    else
-                        power -= value * res * 2 / 10;
-                }
-
-                if (hasStone && (!hasFlameSplash || element == Element.Fire))
-                    DamageDarkStone();
-
-                if (hasFlameSplash)
-                    element = Element.Fire;
-            }
-            else
-            {
-                power = extra;
+                power -= resistance;
 
                 if (ob.Race == ObjectType.Player)
                     res = ob.Stats.GetResistanceValue(hasStone ? Equipment[(int)EquipmentSlot.Amulet].Info.Stats.GetAffinityElement() : Element.None);
@@ -15399,6 +15360,36 @@ namespace Server.Models
                 else if (res < 0)
                     power -= power * res / 5;
             }
+
+            if (power < 0) power = 0;
+
+            for (Element ele = Element.Fire; ele <= Element.Phantom; ele++)
+            {
+                if (hasFlameSplash && ele > Element.Fire) break;
+
+                int value = Stats.GetElementValue(ele);
+
+                if (hasStone)
+                {
+                    value += Equipment[(int)EquipmentSlot.Amulet].Info.Stats.GetAffinityValue(ele);
+                    element = ele;
+                }
+
+                power += value;
+
+                res = ob.Stats.GetResistanceValue(ele);
+
+                if (res <= 0)
+                    power -= value * res * 3 / 10;
+                else
+                    power -= value * res * 2 / 10;
+            }
+
+            if (hasStone && (!hasFlameSplash || element == Element.Fire))
+                DamageDarkStone();
+
+            if (hasFlameSplash)
+                element = Element.Fire;
 
             if (power <= 0)
             {
@@ -15430,9 +15421,12 @@ namespace Server.Models
                     damage += ob.Attacked(this, karmaDamage, Element.None, false, true, false);
             }
 
-            damage += ob.Attacked(this, power, element, true, false, !hasMassacre);
+            damage += ob.Attacked(this, power, element, true, false, true);
 
             if (damage <= 0) return;
+
+            if (massacreSource && ob.Dead && ob.CurrentHP < 0)
+                massacre.TryTrigger(massacreMap, massacreLocation, -(long)ob.CurrentHP);
 
             CheckBrown(ob);
 
@@ -15604,6 +15598,12 @@ namespace Server.Models
                 return 0;
             }
 
+            AstralEcho astralEcho = null;
+            bool chargeEcho = primary && Character.CanAstralEcho && AstralEcho.IsSourceSpell(types) &&
+                GetMagic(MagicType.AstralEcho, out astralEcho) && astralEcho.CanChargeFrom(ob);
+            Map echoMap = chargeEcho ? ob.CurrentMap : null;
+            Point echoLocation = chargeEcho ? ob.CurrentLocation : Point.Empty;
+
             int damage = ob.Attacked(this, power, element, false, false, true, canStruck);
 
             if (damage <= 0) return damage;
@@ -15738,6 +15738,9 @@ namespace Server.Models
             }
 
             CheckBrown(ob);
+
+            if (chargeEcho)
+                astralEcho.RecordHit(echoMap, echoLocation);
 
             return damage;
         }
@@ -15912,6 +15915,18 @@ namespace Server.Models
                         SendShapeUpdate();
                         RefreshStats();
                     }
+                }
+            }
+
+            if (!ignoreShield && power > 0)
+            {
+                BuffInfo sanctuary = Buffs.FirstOrDefault(x => x.Type == BuffType.SpiritSanctuary &&
+                    !x.Pause && x.RemainingTime > TimeSpan.Zero);
+
+                if (sanctuary != null)
+                {
+                    bool pvp = attacker is PlayerObject || attacker is MonsterObject { PetOwner: not null };
+                    power = SpiritSanctuary.ReduceDamage(power, sanctuary.Extra, pvp);
                 }
             }
 
@@ -16276,6 +16291,8 @@ namespace Server.Models
         {
             RevivalTime = SEnvir.Now + Config.AutoReviveDelay;
 
+            BuffRemove(BuffType.SpiritSanctuary);
+            BuffRemove(BuffType.RallyingCry);
             RemoveMount();
 
             TradeClose();

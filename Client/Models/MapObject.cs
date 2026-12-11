@@ -3679,6 +3679,7 @@ namespace Client.Models
 
                         #region Might
 
+                        case MagicType.RallyingCry:
                         case MagicType.Might:
                             Effects.Add(new MirEffect(60, 10, TimeSpan.FromMilliseconds(100), LibraryFile.MagicEx2, 60, 60, Globals.NoneColour)
                             {
@@ -3719,6 +3720,8 @@ namespace Client.Models
 
                         #region Crushing Wave
 
+                        case MagicType.ShadowFlank:
+                        case MagicType.IronReprisal:
                         case MagicType.CrushingWave:
                             Effects.Add(spell = new MirEffect(100, 6, TimeSpan.FromMilliseconds(100), LibraryFile.MagicEx6, 0, 0, Globals.LightningColour)
                             {
@@ -3836,6 +3839,7 @@ namespace Client.Models
 
                         #region Gust Blast
 
+                        case MagicType.ManaSiphon:
                         case MagicType.GustBlast:
                             Effects.Add(spell = new MirEffect(350, 7, TimeSpan.FromMilliseconds(70), LibraryFile.MagicEx, 10, 35, Globals.WindColour)
                             {
@@ -3906,6 +3910,7 @@ namespace Client.Models
 
                         #region Thunder Bolt
 
+                        case MagicType.ArcaneLance:
                         case MagicType.ThunderBolt:
                             Effects.Add(spell = new MirEffect(1430, 12, TimeSpan.FromMilliseconds(50), LibraryFile.Magic, 10, 35, Globals.LightningColour)
                             {
@@ -4674,6 +4679,7 @@ namespace Client.Models
 
                         #region Mindfulness
 
+                        case MagicType.SpiritRelay:
                         case MagicType.SearingLight:
                             Effects.Add(spell = new MirEffect(1190, 8, TimeSpan.FromMilliseconds(70), LibraryFile.MagicEx3, 10, 35, Globals.HolyColour)
                             {

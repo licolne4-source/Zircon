@@ -292,6 +292,7 @@ namespace Library
         DefensiveBlow = 105,
         Dash = 106,
         ElementalSwords = 107,
+        RallyingCry = 108,
 
         //Wiz
         Renounce = 200,
@@ -315,6 +316,7 @@ namespace Library
         LifeSteal = 309,
         Spiritualism = 310,
         SoulResonance = 311,
+        SpiritSanctuary = 312,
 
         //Ass
         PoisonousCloud = 400,
@@ -688,6 +690,8 @@ namespace Library
         TaecheonSword = 135,
         FireSword = 136,
         FlameArt = 137, //NOT CODED
+        IronReprisal = 138,
+        RallyingCry = 139,
 
         FireBall = 201,
         LightningBall = 202,
@@ -736,6 +740,8 @@ namespace Library
         IceBreaker = 245,
         FrozenDragon = 246,
         UnityWithNature = 247, //NOT CODED
+        ArcaneLance = 248,
+        ManaSiphon = 249,
 
         Heal = 300,
         SpiritSword = 301,
@@ -789,6 +795,11 @@ namespace Library
         HeavenlySky = 349,
         PoisonCloud = 350,
         SupremeHealing = 351, //NOT CODED
+        VenomousPact = 352,
+        AstralEcho = 353,
+        CelestialRift = 354,
+        SpiritSanctuary = 355,
+        SpiritRelay = 356,
 
         WillowDance = 401,
         VineTreeDance = 402,
@@ -848,6 +859,7 @@ namespace Library
         FourWheels = 456,
         CrescentMoon = 457,
         ManaBurn = 458, //NOT CODED
+        ShadowFlank = 459,
 
         MonsterScortchedEarth = 501,
         MonsterIceStorm = 502,
@@ -1530,7 +1542,17 @@ namespace Library
         HundredFist,
         HundredFistStruck,
 
-        IceAuraEnd
+        IceAuraEnd,
+        AstralEchoBurst,
+        CelestialRiftMark,
+        CelestialRiftBurst,
+        SpiritSanctuaryCast,
+        ArcaneLanceImpact,
+        IronReprisalImpact,
+        RallyingCryCast,
+        ManaSiphonImpact,
+        SpiritRelayImpact,
+        ShadowFlankImpact
     }
 
     [Flags]
