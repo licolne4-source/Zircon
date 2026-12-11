@@ -10,6 +10,7 @@ namespace Library.Network.ClientPackets
         public int Angle { get; set; }
         public int ShopIndex { get; set; }
         public int SeasonIndex { get; set; }
+        public FountainTalentBranch TalentBranch { get; set; }
         public int Page { get; set; }
         public bool Extra { get; set; }
     }
@@ -21,6 +22,16 @@ namespace Library.Network.ServerPackets
     {
         public FountainPhase Phase { get; set; }
         public long ViewId { get; set; }
+        public FountainTalentBranch TalentBranch { get; set; }
+        public int TalentPointsTotal { get; set; }
+        public int TalentPointsAvailable { get; set; }
+        public bool TalentCanFreeReset { get; set; }
+        public bool TalentCanScrollReset { get; set; }
+        public System.DateTime TalentNextResetUtc { get; set; }
+        public string TalentResetItemName { get; set; }
+        public string TalentSummary { get; set; }
+        public int AnglePenaltyPercent { get; set; } = 100;
+        public List<string> RowHints { get; set; } = new List<string>();
         public int FortuneLevel { get; set; }
         public long FortuneXP { get; set; }
         public long LevelStartXP { get; set; }

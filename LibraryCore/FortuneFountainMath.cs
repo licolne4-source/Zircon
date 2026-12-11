@@ -2,9 +2,16 @@ using System;
 
 namespace Library
 {
-    public enum FountainAction { Open, Prepare, BeginPower, Throw, Cancel, Shop, Buy, Ranking, Season, ClaimSeasonReward, Progression }
-    public enum FountainPhase { Closed, Ready, Aim, Power, Result, Shop, Ranking, Season, Progression }
+    public enum FountainAction { Open, Prepare, BeginPower, Throw, Cancel, Shop, Buy, Ranking, Season, ClaimSeasonReward, Progression, Talents, LearnTalent, ResetTalents }
+    public enum FountainPhase { Closed, Ready, Aim, Power, Result, Shop, Ranking, Season, Progression, Talents }
     public enum FountainGrade { Miss, Normal, Good, Great, Perfect }
+    public enum FountainTalentBranch { Precision, Rewards, Growth }
+    public enum FountainTalentEffect
+    {
+        Tolerance, SweepTime, AngleForgiveness,
+        PointBonus, PerfectBonusChance, ComboBonus,
+        XPBonus, DailyMissionBonus, SeasonScoreBonus
+    }
 
     // Shared presentation/scoring math; only the server chooses targets and computes results.
     public static class FortuneFountainMath
@@ -28,9 +35,9 @@ namespace Library
             return Math.Clamp((int)Math.Round(basePower + penalty), 20, 98);
         }
 
-        public static FountainGrade Grade(int power, int targetPower, int angle, int idealAngle, int tolerancePercent)
+        public static FountainGrade Grade(int power, int targetPower, int angle, int idealAngle, int tolerancePercent, int anglePenaltyPercent = 100)
         {
-            int error = Math.Abs(power - targetPower) + Math.Abs(angle - idealAngle) / 2;
+            int error = Math.Abs(power - targetPower) + AnglePenalty(angle, idealAngle, anglePenaltyPercent);
             int tolerance = Math.Clamp(tolerancePercent, 50, 150);
             if (error <= 3 * tolerance / 100) return FountainGrade.Perfect;
             if (error <= 7 * tolerance / 100) return FountainGrade.Great;
@@ -39,8 +46,11 @@ namespace Library
             return FountainGrade.Miss;
         }
 
-        public static int PerfectPowerRadius(int angle, int idealAngle, int tolerancePercent) =>
-            3 * Math.Clamp(tolerancePercent, 50, 150) / 100 - Math.Abs(angle - idealAngle) / 2;
+        public static int AnglePenalty(int angle, int idealAngle, int anglePenaltyPercent = 100) =>
+            Math.Abs(angle - idealAngle) / 2 * Math.Clamp(anglePenaltyPercent, 50, 100) / 100;
+
+        public static int PerfectPowerRadius(int angle, int idealAngle, int tolerancePercent, int anglePenaltyPercent = 100) =>
+            3 * Math.Clamp(tolerancePercent, 50, 150) / 100 - AnglePenalty(angle, idealAngle, anglePenaltyPercent);
 
         public static bool IsGood(FountainGrade grade) => (int)grade >= (int)FountainGrade.Good;
 
@@ -100,6 +110,41 @@ namespace Library
 
         public static bool SeasonRewardEligible(long score, long xp, long requiredScore, int requiredLevel, bool claimed) =>
             !claimed && requiredScore > 0 && score >= requiredScore && LevelUnlocked(xp, requiredLevel);
+
+        public const int TalentResetHours = 72;
+        public static int TalentPointsForLevel(int level) => Math.Clamp(level, 1, MaximumFortuneLevel) / 2;
+
+        public static int TalentAvailable(int level, long spent) =>
+            (int)Math.Max(0, TalentPointsForLevel(level) - Math.Clamp(spent, 0, int.MaxValue));
+
+        public static int TalentEffectCap(FountainTalentEffect effect) => effect switch
+        {
+            FountainTalentEffect.Tolerance => 30,
+            FountainTalentEffect.SweepTime => 1200,
+            FountainTalentEffect.AngleForgiveness => 50,
+            FountainTalentEffect.PointBonus => 100,
+            FountainTalentEffect.PerfectBonusChance => 20,
+            FountainTalentEffect.ComboBonus => 50,
+            FountainTalentEffect.XPBonus => 100,
+            FountainTalentEffect.DailyMissionBonus => 50,
+            FountainTalentEffect.SeasonScoreBonus => 100,
+            _ => 0
+        };
+
+        public static int ApplyTalentPercent(int baseValue, int bonusPercent, int maximum)
+        {
+            long value = Math.Max(0, baseValue);
+            return (int)Math.Min(Math.Max(0, maximum), value + value * Math.Clamp(bonusPercent, 0, 100) / 100);
+        }
+
+        public static DateTime TalentNextFreeReset(DateTime last)
+        {
+            if (last == DateTime.MinValue) return DateTime.MinValue;
+            return last > DateTime.MaxValue.AddHours(-TalentResetHours)
+                ? DateTime.MaxValue : last.AddHours(TalentResetHours);
+        }
+
+        public static bool TalentFreeResetReady(DateTime now, DateTime last) => now >= TalentNextFreeReset(last);
 
         public static DateTime WeekStart(DateTime utc)
         {

@@ -111,3 +111,44 @@ Testy integracyjne do wykonania po kompilacji:
 
 ## Dalsze rozszerzenia
 Grafika posągów i wyraźniej animowane monety, dodatkowe nagrody dla liderów rankingu oraz buffy (np. przez skonfigurowane przedmioty) i zaawansowane zabezpieczenia przed automatyzacją. Artifact Breakthrough to osobny moduł.
+
+
+## V4 — Fortune Talent Tree
+
+Account-wide specialization, shared across every fountain. Earn one TP at each even Fortune Level (maximum 25 at level 50). Existing accounts automatically receive their level-derived budget. Nine default talents with five ranks each cost 1 TP per rank, so no account can learn everything. Bonuses only affect this minigame and never character combat stats.
+
+| Branch | Talent | Required level | Bonus per rank | Prerequisite |
+|---|---|---:|---|---|
+| Precision | Steady Hand | 2 | +3 tolerance | None |
+| Precision | Patient Aim | 10 | +120ms sweep period | Steady Hand rank 3 |
+| Precision | Wind Reader | 20 | -4% angle penalty | Patient Aim rank 3 |
+| Rewards | Lucky Pocket | 2 | +10% base FP | None |
+| Rewards | Treasure Sense | 10 | +2 percentage points Perfect item chance | Lucky Pocket rank 3 |
+| Rewards | Combo Master | 20 | +2 FP per paid combo | Treasure Sense rank 3 |
+| Growth | Fast Learner | 2 | +10% Fortune XP | None |
+| Growth | Daily Devotion | 10 | +2 FP per completed daily mission | Fast Learner rank 3 |
+| Growth | Season Scholar | 20 | +8% seasonal score | Daily Devotion rank 3 |
+
+### Administrator setup
+
+1. Stop the game server and back up the databases.
+2. Build matching Server and Client binaries from this branch.
+3. Open Fortune Fountain Configuration in the server editor. Click **Create Default Talent Tree** (does not overwrite existing records). Edit the Talents tab if desired; validate and save.
+4. To allow extra resets, create an item named exactly **Fortune Talent Reset Scroll** (recommended name; lookup uses the selected database item, not hardcoded text). Select it in the fountain's TalentResetItem field. No additional item-use script needed. Players click Scroll reset in the Talents tab.
+5. Start server and distribute matching client. Reopen the editor or switch tabs to refresh prerequisites after manually creating rows.
+
+Free reset: first reset immediately available, then every 72 hours (UTC). Scroll reset requires one configured item in inventory and leaves the free-reset cooldown unchanged. Both refund all historical TP spent, even if an administrator changed costs or disabled talents. A reset requires confirmation in the client.
+
+Effects are limited by the server (tolerance +30, sweep +1200ms, angle penalty reduction +50%, base FP/XP/season score +100%, Perfect item chance +20 percentage points, combo/daily +50 FP). Existing sweep/tolerance limits also apply. Percentage bonuses round down to whole numbers. Weekly ranking counts unboosted base FP; improved accuracy may indirectly increase score. Season score uses original grade XP, with only Season Scholar directly increasing seasonal score.
+
+### V4 verification checklist
+
+- At Fortune levels 1, 2, 10 and 50 check TP budgets 0, 1, 5 and 25.
+- Buy ranks, check prerequisite locks and insufficient TP; replay requests and try invalid talent IDs/branches. No overspending or rank >5.
+- Confirm the client shows the same Perfect target band as the server uses.
+- Verify FP / XP / seasonal bonuses separately, paid combo and daily mission only once, item bonus chance clamped to 100%.
+- Cannot allocate/reset during an active throw; move outside fountain range and try an old view request.
+- Reset once for free, then verify cooldown; consume a scroll and verify free cooldown unchanged; verify no item loss on rejected reset.
+- Relog, switch character on the same account, restart the server; verify identical TP/ranks/cooldown and no changes to V3 progression.
+- Disable a prerequisite or change cost; verify invalid chains do not provide bonuses and refunds reflect historical spending.
+- Confirm there is no PvP/PvE stat change.

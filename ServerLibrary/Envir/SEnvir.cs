@@ -265,6 +265,8 @@ namespace Server.Envir
         public static DBCollection<FortuneFountainInfo> FortuneFountainInfoList;
         public static DBCollection<FortuneShopInfo> FortuneShopInfoList;
         public static DBCollection<FortuneSeasonInfo> FortuneSeasonInfoList;
+        public static DBCollection<FortuneTalentInfo> FortuneTalentInfoList;
+        public static DBCollection<UserFortuneTalent> UserFortuneTalentList;
         public static DBCollection<FortuneSeasonRewardInfo> FortuneSeasonRewardInfoList;
         public static DBCollection<UserFortuneSeasonProgress> UserFortuneSeasonProgressList;
         public static DBCollection<UserFortuneSeasonClaim> UserFortuneSeasonClaimList;
@@ -465,6 +467,7 @@ namespace Server.Envir
             FortuneFountainInfoList = Session.GetCollection<FortuneFountainInfo>();
             FortuneShopInfoList = Session.GetCollection<FortuneShopInfo>();
             FortuneSeasonInfoList = Session.GetCollection<FortuneSeasonInfo>();
+            FortuneTalentInfoList = Session.GetCollection<FortuneTalentInfo>();
             FortuneSeasonRewardInfoList = Session.GetCollection<FortuneSeasonRewardInfo>();
             DisciplineInfoList = Session.GetCollection<DisciplineInfo>();
             RespawnInfoList = Session.GetCollection<RespawnInfo>();
@@ -518,6 +521,7 @@ namespace Server.Envir
             UserConquestStatsList = Session.GetCollection<UserConquestStats>();
             UserFortuneInfoList = Session.GetCollection<UserFortuneInfo>();
             UserFortuneSeasonProgressList = Session.GetCollection<UserFortuneSeasonProgress>();
+            UserFortuneTalentList = Session.GetCollection<UserFortuneTalent>();
             UserFortuneSeasonClaimList = Session.GetCollection<UserFortuneSeasonClaim>();
             WeaponCraftStatInfoList = Session.GetCollection<WeaponCraftStatInfo>();
             UserDisciplineList = Session.GetCollection<UserDiscipline>();
@@ -1298,6 +1302,8 @@ namespace Server.Envir
             FortuneFountainInfoList = null;
             FortuneShopInfoList = null;
             FortuneSeasonInfoList = null;
+            FortuneTalentInfoList = null;
+            UserFortuneTalentList = null;
             FortuneSeasonRewardInfoList = null;
             UserFortuneSeasonProgressList = null;
             UserFortuneSeasonClaimList = null;

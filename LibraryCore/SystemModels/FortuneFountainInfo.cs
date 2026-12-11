@@ -4,6 +4,20 @@ namespace Library.SystemModels
 {
     public sealed class FortuneFountainInfo : DBObject
     {
+        public ItemInfo TalentResetItem
+        {
+            get => _TalentResetItem;
+            set
+            {
+                if (_TalentResetItem == value) return;
+                var oldValue = _TalentResetItem;
+                _TalentResetItem = value;
+                OnChanged(oldValue, value, nameof(TalentResetItem));
+            }
+        }
+        private ItemInfo _TalentResetItem;
+
+
         public int RequiredFortuneLevel
         {
             get => _RequiredFortuneLevel;

@@ -69,4 +69,16 @@ Check(FortuneFountainMath.SeasonRewardEligible(100, 100, 100, 5, false), "Claim 
 Check(!FortuneFountainMath.SeasonRewardEligible(99, 100, 100, 5, false), "Insufficient score");
 Check(!FortuneFountainMath.SeasonRewardEligible(100, 99, 100, 5, false), "Insufficient level");
 Check(!FortuneFountainMath.SeasonRewardEligible(100, 100, 100, 5, true), "Cannot claim twice");
+Check(FortuneFountainMath.TalentPointsForLevel(1) == 0, "No TP on level 1");
+Check(FortuneFountainMath.TalentPointsForLevel(2) == 1, "First TP");
+Check(FortuneFountainMath.TalentPointsForLevel(999) == 25, "TP cap");
+Check(FortuneFountainMath.TalentAvailable(20, 7) == 3, "Spent TP");
+Check(FortuneFountainMath.TalentAvailable(10, long.MaxValue) == 0, "Never negative TP");
+Check(FortuneFountainMath.TalentEffectCap(FountainTalentEffect.AngleForgiveness) == 50, "Angle cap");
+Check(FortuneFountainMath.ApplyTalentPercent(12, 50, 1000) == 18, "XP bonus");
+Check(FortuneFountainMath.ApplyTalentPercent(100, 100, 150) == 150, "Reward cap");
+Check(FortuneFountainMath.PerfectPowerRadius(55, 45, 100, 50) > FortuneFountainMath.PerfectPowerRadius(55, 45, 100), "Angle forgiveness");
+Check(FortuneFountainMath.TalentFreeResetReady(start, DateTime.MinValue), "First free reset");
+Check(!FortuneFountainMath.TalentFreeResetReady(start.AddHours(72).AddTicks(-1), start), "Cooldown before boundary");
+Check(FortuneFountainMath.TalentFreeResetReady(start.AddHours(72), start), "Cooldown at boundary");
 Console.WriteLine("Fortune Fountain math checks passed.");

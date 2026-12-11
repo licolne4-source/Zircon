@@ -19,6 +19,7 @@ namespace Server.Models
             public long PreparedAt, PowerStartedAt;
             public int OneWayPing;
             public DateTime Day;
+            public FountainTalentBonuses Talents;
         }
 
         private FountainRound _fountainRound;
@@ -164,7 +165,11 @@ namespace Server.Models
                 WeeklyScore = a.FountainWeeklyScore,
                 Streak = a.FountainStreak
             };
-            if (f != null) FillFountainSeasonState(state);
+            if (f != null)
+            {
+                FillFountainSeasonState(state);
+                FillFountainTalentState(state, f);
+            }
             return state;
         }
 
@@ -185,6 +190,7 @@ namespace Server.Models
             state.ActualPower = power;
             state.Grade = grade;
             state.TolerancePercent = r.Tolerance;
+            state.AnglePenaltyPercent = r.Talents?.AnglePenaltyPercent ?? 100;
             state.ComboAward = comboAward;
             state.MissionAward = missionAward;
             state.XPAward = xpAward;
@@ -318,6 +324,21 @@ namespace Server.Models
                     if (_fountainRound != null) return;
                     SendFountainProgression(fountain, request.Page);
                     break;
+
+                case FountainAction.Talents:
+                    if (_fountainRound != null) return;
+                    SendFountainTalents(fountain, request.TalentBranch, request.Page);
+                    break;
+
+                case FountainAction.LearnTalent:
+                    if (_fountainRound != null) return;
+                    LearnFountainTalent(fountain, request.TalentBranch, request.ShopIndex, request.Page);
+                    break;
+
+                case FountainAction.ResetTalents:
+                    if (_fountainRound != null) return;
+                    ResetFountainTalents(fountain, request.TalentBranch, request.Page, request.Extra);
+                    break;
             }
         }
 
@@ -345,15 +366,17 @@ namespace Server.Models
                 a.FountainFreeUsed++;
             }
 
+            var talents = GetFountainTalentBonuses();
             _fountainRound = new FountainRound
             {
+                Talents = talents,
                 Id = ++_fountainRoundSerial,
                 Fountain = f,
                 Distance = SEnvir.Random.Next(15, 49),
                 IdealAngle = SEnvir.Random.Next(7, 12) * 5,
                 Angle = 45,
-                Period = FortuneFountainMath.SweepPeriod(f.SweepMilliseconds),
-                Tolerance = Math.Clamp(f.TolerancePercent, 50, 150),
+                Period = FortuneFountainMath.SweepPeriod(FortuneFountainMath.SweepPeriod(f.SweepMilliseconds) + talents.Get(FountainTalentEffect.SweepTime)),
+                Tolerance = Math.Clamp(Math.Clamp(f.TolerancePercent, 50, 150) + talents.Get(FountainTalentEffect.Tolerance), 50, 150),
                 Day = DateTime.UtcNow.Date,
                 PreparedAt = FountainTicks
             };
@@ -383,7 +406,8 @@ namespace Server.Models
             // Consume before granting anything. The client cannot submit a power, grade or reward.
             _fountainRound = null;
             int power = FortuneFountainMath.PowerAt(Math.Max(0, elapsed - 2 * r.OneWayPing), r.Period);
-            FountainGrade grade = FortuneFountainMath.Grade(power, r.TargetPower, r.Angle, r.IdealAngle, r.Tolerance);
+            var talents = r.Talents ?? new FountainTalentBonuses();
+            FountainGrade grade = FortuneFountainMath.Grade(power, r.TargetPower, r.Angle, r.IdealAngle, r.Tolerance, talents.AnglePenaltyPercent);
             var f = r.Fountain;
             int points = grade switch
             {
@@ -394,6 +418,8 @@ namespace Server.Models
                 _ => 0
             };
             points = Math.Clamp(points, 0, 10000);
+            int rankingPoints = points;
+            points = FortuneFountainMath.ApplyTalentPercent(points, talents.Get(FountainTalentEffect.PointBonus), 20000);
 
             var a = Character.Account;
             long oldXP = GetFountainXP();
@@ -406,9 +432,10 @@ namespace Server.Models
                 FountainGrade.Normal => f.NormalXP,
                 _ => 0
             }, 0, 1000);
-            a.FountainXP = Math.Min(FortuneFountainMath.MaximumXP, oldXP + gradeXP);
+            int talentXP = FortuneFountainMath.ApplyTalentPercent(gradeXP, talents.Get(FountainTalentEffect.XPBonus), 2000);
+            a.FountainXP = Math.Min(FortuneFountainMath.MaximumXP, oldXP + talentXP);
             int xpAward = (int)(a.FountainXP - oldXP);
-            int seasonAward = AwardFountainSeason(gradeXP);
+            int seasonAward = AwardFountainSeason(gradeXP, talents.Get(FountainTalentEffect.SeasonScoreBonus));
             int newLevel = CurrentFountainLevel();
 
             a.FountainThrows++;
@@ -420,6 +447,7 @@ namespace Server.Models
 
             int comboAward = a.FountainStreak > previousStreak
                 ? FortuneFountainMath.ComboReward(a.FountainStreak, f.ComboEvery, f.ComboBonusPoints) : 0;
+            if (comboAward > 0) comboAward = Math.Min(10000, comboAward + talents.Get(FountainTalentEffect.ComboBonus));
             int missionAward = 0;
             bool missionCompleted = false;
             if (good)
@@ -429,7 +457,7 @@ namespace Server.Models
                 {
                     a.FountainDailyMissionClaimed = true;
                     a.FountainDailyMissionsCompleted++;
-                    missionAward = Math.Clamp(f.DailyMissionBonus, 0, 10000);
+                    missionAward = Math.Clamp(Math.Clamp(f.DailyMissionBonus, 0, 10000) + talents.Get(FountainTalentEffect.DailyMissionBonus), 0, 10000);
                     missionCompleted = true;
                 }
             }
@@ -438,7 +466,7 @@ namespace Server.Models
             a.FountainPoints = Math.Min(1_000_000_000L, a.FountainPoints + totalAward);
             a.FountainLifetimePoints = Math.Min(1_000_000_000_000L, a.FountainLifetimePoints + totalAward);
             // Rank by precision, not by configurable daily/combination bonuses.
-            a.FountainWeeklyScore = Math.Min(1_000_000_000L, a.FountainWeeklyScore + points);
+            a.FountainWeeklyScore = Math.Min(1_000_000_000L, a.FountainWeeklyScore + rankingPoints);
 
             // Reuse the native achievement/title system (character-based).
             LogMilestone(MilestoneType.FountainThrow, 1);
@@ -466,7 +494,7 @@ namespace Server.Models
             {
                 a.FountainPerfects++;
                 LogMilestone(MilestoneType.FountainPerfect, 1);
-                if (f.PerfectBonusItem != null && SEnvir.Random.Next(100) < Math.Clamp(f.PerfectBonusChance, 0, 100))
+                if (f.PerfectBonusItem != null && SEnvir.Random.Next(100) < Math.Clamp(Math.Clamp(f.PerfectBonusChance, 0, 100) + talents.Get(FountainTalentEffect.PerfectBonusChance), 0, 100))
                 {
                     if (TryFountainItem(f.PerfectBonusItem, f.PerfectBonusCount))
                         message += $" Bonus: {f.PerfectBonusItem.ItemName}!";

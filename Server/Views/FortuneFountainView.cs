@@ -15,6 +15,7 @@ namespace Server.Views
         private readonly DataGridView _shop;
         private readonly DataGridView _seasons;
         private readonly DataGridView _seasonRewards;
+        private readonly DataGridView _talents;
 
         public FortuneFountainView()
         {
@@ -27,15 +28,18 @@ namespace Server.Views
             var sTab = new TabPage("Fortune Shop");
             var seasonsTab = new TabPage("Seasons (UTC)");
             var rewardsTab = new TabPage("Season Rewards");
+            var talentsTab = new TabPage("Talents");
             tabs.TabPages.Add(fTab);
             tabs.TabPages.Add(sTab);
             tabs.TabPages.Add(seasonsTab);
             tabs.TabPages.Add(rewardsTab);
+            tabs.TabPages.Add(talentsTab);
 
             _fountains = Grid();
             _shop = Grid();
             _seasons = Grid();
             _seasonRewards = Grid();
+            _talents = Grid();
 
             var maps = SMain.Session.GetCollection<MapInfo>().Binding
                 .Select(m => new Option<MapInfo>($"{m.Index}: {m.FileName} - {m.Description}", m)).ToList();
@@ -55,6 +59,7 @@ namespace Server.Views
             foreach (var name in new[] { "X", "Y", "Radius", "MinimumLevel", "RequiredFortuneLevel", "DailyFreeAttempts", "DailyExtraAttempts" })
                 AddText(_fountains, name);
             AddCombo(_fountains, "CoinItem", items);
+            AddCombo(_fountains, "TalentResetItem", items);
             foreach (var name in new[] { "SweepMilliseconds", "TolerancePercent", "NormalPoints", "GoodPoints", "GreatPoints", "PerfectPoints" })
                 AddText(_fountains, name);
             foreach (var name in new[] { "NormalXP", "GoodXP", "GreatXP", "PerfectXP" })
@@ -102,9 +107,23 @@ namespace Server.Views
             _seasonRewards.DataSource = SMain.Session.GetCollection<FortuneSeasonRewardInfo>().Binding;
             rewardsTab.Controls.Add(_seasonRewards);
 
+            AddText(_talents, "Index", true);
+            AddText(_talents, "Name");
+            AddBool(_talents, "Enabled");
+            _talents.Columns.Add(new DataGridViewComboBoxColumn { Name = "Branch", HeaderText = "Branch", DataPropertyName = "Branch", DataSource = Enum.GetValues(typeof(FountainTalentBranch)) });
+            _talents.Columns.Add(new DataGridViewComboBoxColumn { Name = "Effect", HeaderText = "Effect", DataPropertyName = "Effect", DataSource = Enum.GetValues(typeof(FountainTalentEffect)) });
+            foreach (var name in new[] { "Order", "RequiredFortuneLevel", "MaxRank", "CostPerRank", "ValuePerRank" })
+                AddText(_talents, name);
+            AddCombo(_talents, "Prerequisite", TalentOptions());
+            AddText(_talents, "PrerequisiteRank");
+            _talents.DataSource = SMain.Session.GetCollection<FortuneTalentInfo>().Binding;
+            talentsTab.Controls.Add(_talents);
+
             tabs.SelectedIndexChanged += (s, e) =>
             {
-                if (tabs.SelectedTab == sTab)
+                if (tabs.SelectedTab == talentsTab)
+                    ((DataGridViewComboBoxColumn)_talents.Columns["Prerequisite"]).DataSource = TalentOptions();
+                else if (tabs.SelectedTab == sTab)
                 {
                     _fountains.EndEdit();
                     (BindingContext[_fountains.DataSource] as CurrencyManager)?.EndCurrentEdit();
@@ -134,6 +153,15 @@ namespace Server.Views
                 CreateExampleSeason();
                 ((DataGridViewComboBoxColumn)_seasonRewards.Columns["Season"]).DataSource = SeasonOptions();
             };
+            var talentPreset = new Button { Text = "Create Default Talent Tree", Dock = DockStyle.Right, Width = 190, Height = 32 };
+            talentPreset.Click += (s, e) =>
+            {
+                _talents.EndEdit();
+                (BindingContext[_talents.DataSource] as CurrencyManager)?.EndCurrentEdit();
+                CreateDefaultTalentTree();
+                ((DataGridViewComboBoxColumn)_talents.Columns["Prerequisite"]).DataSource = TalentOptions();
+            };
+            footer.Controls.Add(talentPreset);
             footer.Controls.Add(seasonPreset);
             footer.Controls.Add(titles);
             footer.Controls.Add(save);
@@ -163,6 +191,49 @@ namespace Server.Views
                 .Select(s => new Option<FortuneSeasonInfo>($"{s.Index}: {s.Name}", s)).ToList();
             result.Insert(0, new Option<FortuneSeasonInfo>("(select a season)", null));
             return result;
+        }
+
+        private static List<Option<FortuneTalentInfo>> TalentOptions()
+        {
+            var result = SMain.Session.GetCollection<FortuneTalentInfo>().Binding
+                .Select(t => new Option<FortuneTalentInfo>($"{t.Index}: {t.Name}", t)).ToList();
+            result.Insert(0, new Option<FortuneTalentInfo>("(none)", null));
+            return result;
+        }
+
+        private static void CreateDefaultTalentTree()
+        {
+            var collection = SMain.Session.GetCollection<FortuneTalentInfo>();
+            int created = 0;
+            FortuneTalentInfo Add(string name, FountainTalentBranch branch, FountainTalentEffect effect, int order, int level, int value, FortuneTalentInfo prerequisite = null)
+            {
+                var old = collection.Binding.FirstOrDefault(t => string.Equals(t.Name, name, StringComparison.OrdinalIgnoreCase));
+                if (old != null) return old;
+                var row = collection.CreateNewObject();
+                row.Name = name;
+                row.Enabled = true;
+                row.Branch = branch;
+                row.Effect = effect;
+                row.Order = order;
+                row.RequiredFortuneLevel = level;
+                row.MaxRank = 5;
+                row.CostPerRank = 1;
+                row.ValuePerRank = value;
+                row.Prerequisite = prerequisite;
+                row.PrerequisiteRank = prerequisite == null ? 0 : 3;
+                created++;
+                return row;
+            }
+            var p = Add("Steady Hand", FountainTalentBranch.Precision, FountainTalentEffect.Tolerance, 1, 2, 3);
+            p = Add("Patient Aim", FountainTalentBranch.Precision, FountainTalentEffect.SweepTime, 2, 10, 120, p);
+            Add("Wind Reader", FountainTalentBranch.Precision, FountainTalentEffect.AngleForgiveness, 3, 20, 4, p);
+            var r = Add("Lucky Pocket", FountainTalentBranch.Rewards, FountainTalentEffect.PointBonus, 1, 2, 10);
+            r = Add("Treasure Sense", FountainTalentBranch.Rewards, FountainTalentEffect.PerfectBonusChance, 2, 10, 2, r);
+            Add("Combo Master", FountainTalentBranch.Rewards, FountainTalentEffect.ComboBonus, 3, 20, 2, r);
+            var g = Add("Fast Learner", FountainTalentBranch.Growth, FountainTalentEffect.XPBonus, 1, 2, 10);
+            g = Add("Daily Devotion", FountainTalentBranch.Growth, FountainTalentEffect.DailyMissionBonus, 2, 10, 2, g);
+            Add("Season Scholar", FountainTalentBranch.Growth, FountainTalentEffect.SeasonScoreBonus, 3, 20, 8, g);
+            MessageBox.Show($"Created {created} talents. Existing rows were not changed. Validate and save the database.", "Fortune Fountain");
         }
 
         private static void CreateExampleSeason()
@@ -281,7 +352,7 @@ namespace Server.Views
 
         private void SaveDatabase()
         {
-            foreach (var grid in new[] { _fountains, _shop, _seasons, _seasonRewards })
+            foreach (var grid in new[] { _fountains, _shop, _seasons, _seasonRewards, _talents })
             {
                 if (!grid.EndEdit()) return;
                 (BindingContext[grid.DataSource] as CurrencyManager)?.EndCurrentEdit();
@@ -338,6 +409,23 @@ namespace Server.Views
                     (reward.Item == null ? reward.FortunePoints == 0 :
                         reward.ItemCount < 1 || reward.ItemCount > Math.Max(1, reward.Item.StackSize)))
                     errors.Add($"Season reward #{reward.Index}: invalid season, score, level or reward.");
+            foreach (var talent in SMain.Session.GetCollection<FortuneTalentInfo>().Binding.Where(t => t.Enabled))
+            {
+                if (!FortuneTalentInfo.ValidDefinition(talent))
+                {
+                    errors.Add($"Talent #{talent.Index}: invalid name, effect, rank, level, price or prerequisite.");
+                    continue;
+                }
+                var visited = new HashSet<FortuneTalentInfo>();
+                for (var node = talent; node != null; node = node.Prerequisite)
+                {
+                    if (!visited.Add(node) || !node.Enabled || !FortuneTalentInfo.ValidDefinition(node))
+                    {
+                        errors.Add($"Talent #{talent.Index}: cyclic, disabled or invalid prerequisite chain.");
+                        break;
+                    }
+                }
+            }
             if (errors.Count > 0)
             {
                 MessageBox.Show(string.Join(Environment.NewLine, errors), "Fix these rows before saving");

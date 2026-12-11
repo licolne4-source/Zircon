@@ -43,12 +43,12 @@ namespace Server.Models
             state.SeasonScore = FindFountainSeasonProgress(season, false)?.Score ?? 0;
         }
 
-        private int AwardFountainSeason(int gradeXP)
+        private int AwardFountainSeason(int gradeXP, int talentBonusPercent = 0)
         {
             DateTime now = DateTime.UtcNow;
             var season = CurrentFountainSeason(now);
             if (season == null || !FortuneFountainMath.SeasonEarnable(now, season.StartUtc, season.EndUtc)) return 0;
-            int award = FortuneFountainMath.SeasonScoreForXP(gradeXP, season.ScorePercent);
+            int award = FortuneFountainMath.ApplyTalentPercent(FortuneFountainMath.SeasonScoreForXP(gradeXP, season.ScorePercent), talentBonusPercent, 10000);
             if (award <= 0) return 0;
 
             // Uses raw grade XP rather than XP actually added: max-level players can compete.

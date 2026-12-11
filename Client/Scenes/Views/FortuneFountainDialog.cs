@@ -19,7 +19,8 @@ namespace Client.Scenes.Views
 
         private readonly DXLabel _balance, _level, _attempts, _stats, _mission, _combo, _seasonText, _message, _target, _angleText, _coin, _pageText;
         private readonly DXControl _playPanel, _bar, _targetBand, _marker, _flightPanel, _xpBar, _xpFill;
-        private readonly DXButton _free, _extra, _minus, _plus, _start, _throw, _back, _shop, _ranking, _season, _journey, _prevPage, _nextPage;
+        private readonly DXButton _free, _extra, _minus, _plus, _start, _throw, _back, _shop, _ranking, _season, _journey, _prevPage, _nextPage, _talents, _precision, _rewards, _growth, _resetFree, _resetScroll;
+        private int _resetConfirmation;
         private readonly DXButton[] _rows = new DXButton[5];
         private S.FortuneFountainState _state;
         private int _angle = 45;
@@ -31,7 +32,7 @@ namespace Client.Scenes.Views
         {
             TitleLabel.Text = "Fortune Fountain";
             DropShadow = true;
-            SetClientSize(new Size(430, 447));
+            SetClientSize(new Size(430, 481));
 
             int x = ClientArea.X + 10, y = ClientArea.Y + 8;
             _balance = Label(this, x, y, 405, 20, Color.Gold);
@@ -70,11 +71,18 @@ namespace Client.Scenes.Views
             _free = Button(this, x, y + 384, 198, "Free attempt", () => Request(FountainAction.Prepare));
             _extra = Button(this, x + 207, y + 384, 198, "Coin attempt", () => Request(FountainAction.Prepare, extra: true));
 
-            _back = Button(this, x, y + 411, 77, "Play", () => Request(FountainAction.Open));
-            _shop = Button(this, x + 82, y + 411, 77, "Shop", () => Request(FountainAction.Shop));
-            _ranking = Button(this, x + 164, y + 411, 77, "Ranking", () => Request(FountainAction.Ranking));
-            _season = Button(this, x + 246, y + 411, 77, "Season", () => Request(FountainAction.Season));
-            _journey = Button(this, x + 328, y + 411, 77, "Journey", () => Request(FountainAction.Progression));
+            _back = Button(this, x, y + 441, 63, "Play", () => Request(FountainAction.Open));
+            _shop = Button(this, x + 68, y + 441, 63, "Shop", () => Request(FountainAction.Shop));
+            _ranking = Button(this, x + 136, y + 441, 63, "Ranking", () => Request(FountainAction.Ranking));
+            _season = Button(this, x + 204, y + 441, 63, "Season", () => Request(FountainAction.Season));
+            _journey = Button(this, x + 272, y + 441, 63, "Journey", () => Request(FountainAction.Progression));
+            _talents = Button(this, x + 340, y + 441, 63, "Talents", () => Request(FountainAction.Talents));
+            _precision = Button(this, x, y + 220, 128, "Precision", () => Request(FountainAction.Talents, branch: FountainTalentBranch.Precision));
+            _rewards = Button(this, x + 138, y + 220, 128, "Rewards", () => Request(FountainAction.Talents, branch: FountainTalentBranch.Rewards));
+            _growth = Button(this, x + 276, y + 220, 128, "Growth", () => Request(FountainAction.Talents, branch: FountainTalentBranch.Growth));
+            _resetFree = Button(this, x, y + 414, 198, "Free reset", () => ConfirmReset(false));
+            _resetScroll = Button(this, x + 207, y + 414, 198, "Scroll reset", () => ConfirmReset(true));
+            _precision.Visible = _rewards.Visible = _growth.Visible = _resetFree.Visible = _resetScroll.Visible = false;
 
             for (int i = 0; i < _rows.Length; i++)
             {
@@ -131,9 +139,10 @@ namespace Client.Scenes.Views
             Visible = false;
         }
 
-        private void Request(FountainAction action, bool extra = false, int page = 0, int shopIndex = 0)
+        private void Request(FountainAction action, bool extra = false, int page = 0, int shopIndex = 0, FountainTalentBranch? branch = null)
         {
             if (_waiting || !Visible) return;
+            _resetConfirmation = 0;
             _waiting = true;
             _requestSent = Stopwatch.GetTimestamp();
             CEnvir.Enqueue(new C.FortuneFountainRequest
@@ -141,8 +150,22 @@ namespace Client.Scenes.Views
                 Action = action, Extra = extra, ViewId = _state?.ViewId ?? 0, RoundId = _state?.RoundId ?? 0,
                 Angle = _angle, Page = page, ShopIndex = shopIndex,
                 SeasonIndex = _state?.SeasonIndex ?? 0,
+                TalentBranch = branch ?? _state?.TalentBranch ?? FountainTalentBranch.Precision,
             });
             RefreshControls();
+        }
+
+        private void ConfirmReset(bool scroll)
+        {
+            if (_waiting || _state?.Phase != FountainPhase.Talents) return;
+            int choice = scroll ? 2 : 1;
+            if (_resetConfirmation != choice)
+            {
+                _resetConfirmation = choice;
+                RefreshControls();
+                return;
+            }
+            Request(FountainAction.ResetTalents, extra: scroll, page: _state.Page);
         }
 
         private void ChangePage(int delta)
@@ -154,6 +177,8 @@ namespace Client.Scenes.Views
                 Request(FountainAction.Shop, page: _state.Page + delta);
             else if (_state.Phase == FountainPhase.Progression)
                 Request(FountainAction.Progression, page: _state.Page + delta);
+            else if (_state.Phase == FountainPhase.Talents)
+                Request(FountainAction.Talents, page: _state.Page + delta);
         }
 
         private void Buy(int row)
@@ -164,6 +189,8 @@ namespace Client.Scenes.Views
                 Request(FountainAction.Buy, page: _state.Page, shopIndex: _state.ShopIds[row]);
             else if (_state.Phase == FountainPhase.Season)
                 Request(FountainAction.ClaimSeasonReward, page: _state.Page, shopIndex: _state.ShopIds[row]);
+            else if (_state.Phase == FountainPhase.Talents)
+                Request(FountainAction.LearnTalent, page: _state.Page, shopIndex: _state.ShopIds[row]);
         }
 
         private void ChangeAngle(int delta)
@@ -209,6 +236,11 @@ namespace Client.Scenes.Views
                 ? $"Combo: {state.Streak}   |   Next bonus in {state.ComboEvery - state.Streak % state.ComboEvery} hits (+{state.ComboBonusPoints} FP)"
                 : $"Combo: {state.Streak}   |   Best: {state.BestStreak}";
             _message.Text = state.Message;
+            if (state.Phase == FountainPhase.Talents)
+            {
+                _seasonText.Text = $"Talent Points: {state.TalentPointsAvailable}/{state.TalentPointsTotal} available | {state.TalentBranch}";
+                _combo.Text = state.TalentSummary;
+            }
             _message.ForeColour = state.Phase == FountainPhase.Result && state.Grade == FountainGrade.Perfect ? Color.Gold : Color.WhiteSmoke;
             _angle = FortuneFountainMath.ValidAngle(state.Angle) ? state.Angle : 45;
             _powerStarted = state.Phase == FountainPhase.Power ? Stopwatch.GetTimestamp() : 0;
@@ -237,7 +269,7 @@ namespace Client.Scenes.Views
             _angleText.Text = $"Your angle: {_angle} deg";
             int target = FortuneFountainMath.TargetPower(_state.Distance, _angle, _state.IdealAngle);
             int position = target * (_bar.Size.Width - 4) / 100;
-            int radius = FortuneFountainMath.PerfectPowerRadius(_angle, _state.IdealAngle, _state.TolerancePercent);
+            int radius = FortuneFountainMath.PerfectPowerRadius(_angle, _state.IdealAngle, _state.TolerancePercent, _state.AnglePenaltyPercent);
             int halfWidth = Math.Max(2, Math.Max(0, radius) * (_bar.Size.Width - 4) / 100);
             int left = Math.Max(0, position - halfWidth);
             int right = Math.Min(_bar.Size.Width, position + halfWidth + 4);
@@ -254,8 +286,9 @@ namespace Client.Scenes.Views
         {
             var phase = _state?.Phase ?? FountainPhase.Ready;
             bool playing = phase == FountainPhase.Aim || phase == FountainPhase.Power;
-            bool listMode = phase == FountainPhase.Shop || phase == FountainPhase.Ranking || phase == FountainPhase.Season || phase == FountainPhase.Progression;
-            bool rewardList = phase == FountainPhase.Shop || phase == FountainPhase.Season;
+            bool talentMode = phase == FountainPhase.Talents;
+            bool listMode = talentMode || phase == FountainPhase.Shop || phase == FountainPhase.Ranking || phase == FountainPhase.Season || phase == FountainPhase.Progression;
+            bool rewardList = talentMode || phase == FountainPhase.Shop || phase == FountainPhase.Season;
             bool paged = rewardList || phase == FountainPhase.Progression;
             _playPanel.Visible = !listMode;
             _free.Visible = _extra.Visible = !listMode;
@@ -265,10 +298,29 @@ namespace Client.Scenes.Views
             _start.Enabled = phase == FountainPhase.Aim && !_waiting;
             _throw.Enabled = phase == FountainPhase.Power && !_waiting;
             _back.Enabled = !_waiting;
-            _shop.Enabled = _ranking.Enabled = _season.Enabled = _journey.Enabled = !playing && !_waiting;
+            _shop.Enabled = _ranking.Enabled = _season.Enabled = _journey.Enabled = _talents.Enabled = !playing && !_waiting;
             _back.Label.Text = playing ? "Abandon" : "Play";
+            _precision.Visible = _rewards.Visible = _growth.Visible = _resetFree.Visible = _resetScroll.Visible = talentMode;
+            _precision.Enabled = talentMode && !_waiting && _state.TalentBranch != FountainTalentBranch.Precision;
+            _rewards.Enabled = talentMode && !_waiting && _state.TalentBranch != FountainTalentBranch.Rewards;
+            _growth.Enabled = talentMode && !_waiting && _state.TalentBranch != FountainTalentBranch.Growth;
+            _resetFree.Enabled = talentMode && !_waiting && _state.TalentCanFreeReset;
+            _resetScroll.Enabled = talentMode && !_waiting && _state.TalentCanScrollReset;
+            _resetFree.Label.Text = _resetConfirmation == 1 ? "Confirm free reset" : "Free reset (72h)";
+            _resetScroll.Label.Text = _resetConfirmation == 2 ? "Confirm scroll reset" : "Scroll reset";
+            if (talentMode)
+            {
+                _resetFree.Hint = $"Next free reset: {_state.TalentNextResetUtc:yyyy-MM-dd HH:mm} UTC";
+                _resetScroll.Hint = $"Consumes one {_state.TalentResetItemName}";
+            }
+            int top = ClientArea.Y + 8;
+            _prevPage.Location = new Point(_prevPage.Location.X, top + (talentMode ? 387 : 360));
+            _nextPage.Location = new Point(_nextPage.Location.X, top + (talentMode ? 387 : 360));
+            _pageText.Location = new Point(_pageText.Location.X, top + (talentMode ? 387 : 360));
             for (int i = 0; i < _rows.Length; i++)
             {
+                _rows[i].Location = new Point(_rows[i].Location.X, top + (talentMode ? 247 : 220) + i * 27);
+                _rows[i].Hint = talentMode && i < _state.RowHints.Count ? _state.RowHints[i] : "";
                 bool hasRow = listMode && i < (_state?.Rows?.Count ?? 0);
                 _rows[i].Visible = hasRow;
                 _rows[i].Enabled = hasRow && rewardList && !_waiting && i < _state.RowEnabled.Count && _state.RowEnabled[i];
@@ -278,7 +330,7 @@ namespace Client.Scenes.Views
             {
                 _rows[0].Visible = true;
                 _rows[0].Enabled = false;
-                _rows[0].Label.Text = rewardList ? "No rewards configured" : "No results yet";
+                _rows[0].Label.Text = talentMode ? "No talents configured" : rewardList ? "No rewards configured" : "No results yet";
             }
             _prevPage.Visible = _nextPage.Visible = _pageText.Visible = paged;
             if (paged)
