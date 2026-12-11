@@ -120,6 +120,13 @@ namespace Server.Envir
         public static int ParasitePvPExplosionPercent { get; set; } = 50;
         public static int InfectionDamagePercent { get; set; } = 60;
 
+        [ConfigSection("AssassinMassacre")]
+        public static int MassacreRadius { get; set; } = 1;
+        public static int MassacreMaxTargets { get; set; } = 3;
+        public static int MassacreCooldownMs { get; set; } = 2000;
+        public static int MassacreMaxDamagePercentOfDC { get; set; } = 100;
+        public static int MassacreMaxTargetHPPercent { get; set; } = 35;
+
         [ConfigSection("Monsters")]
         public static TimeSpan DeadDuration { get; set; } = TimeSpan.FromMinutes(1);
         public static TimeSpan HarvestDuration { get; set; } = TimeSpan.FromMinutes(5);
