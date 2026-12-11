@@ -11,6 +11,36 @@ namespace Server.DBModels
     [UserObject]
     public sealed class AccountInfo : DBObject
     {
+        [Association("FountainSeasonProgress", true)]
+        public DBBindingList<UserFortuneSeasonProgress> FountainSeasonProgress { get; set; }
+
+        public long FountainXP
+        {
+            get => _FountainXP;
+            set
+            {
+                if (_FountainXP == value) return;
+                var oldValue = _FountainXP;
+                _FountainXP = value;
+                OnChanged(oldValue, value, nameof(FountainXP));
+            }
+        }
+        private long _FountainXP;
+
+        public bool FountainXPInitialized
+        {
+            get => _FountainXPInitialized;
+            set
+            {
+                if (_FountainXPInitialized == value) return;
+                var oldValue = _FountainXPInitialized;
+                _FountainXPInitialized = value;
+                OnChanged(oldValue, value, nameof(FountainXPInitialized));
+            }
+        }
+        private bool _FountainXPInitialized;
+
+
         public int FountainBestStreak
         {
             get => _FountainBestStreak;

@@ -9,6 +9,7 @@ namespace Library.Network.ClientPackets
         public long RoundId { get; set; }
         public int Angle { get; set; }
         public int ShopIndex { get; set; }
+        public int SeasonIndex { get; set; }
         public int Page { get; set; }
         public bool Extra { get; set; }
     }
@@ -20,6 +21,19 @@ namespace Library.Network.ServerPackets
     {
         public FountainPhase Phase { get; set; }
         public long ViewId { get; set; }
+        public int FortuneLevel { get; set; }
+        public long FortuneXP { get; set; }
+        public long LevelStartXP { get; set; }
+        public long LevelNextXP { get; set; }
+        public int XPAward { get; set; }
+        public int SeasonAward { get; set; }
+        public int SeasonIndex { get; set; }
+        public string SeasonName { get; set; }
+        public long SeasonScore { get; set; }
+        public bool SeasonEarning { get; set; }
+        public System.DateTime SeasonEndUtc { get; set; }
+        public System.DateTime SeasonClaimUntilUtc { get; set; }
+        public List<bool> RowEnabled { get; set; } = new List<bool>();
         public int TolerancePercent { get; set; }
         public int BestStreak { get; set; }
         public int DailyGood { get; set; }

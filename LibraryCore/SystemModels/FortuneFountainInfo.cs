@@ -4,6 +4,72 @@ namespace Library.SystemModels
 {
     public sealed class FortuneFountainInfo : DBObject
     {
+        public int RequiredFortuneLevel
+        {
+            get => _RequiredFortuneLevel;
+            set
+            {
+                if (_RequiredFortuneLevel == value) return;
+                var oldValue = _RequiredFortuneLevel;
+                _RequiredFortuneLevel = value;
+                OnChanged(oldValue, value, nameof(RequiredFortuneLevel));
+            }
+        }
+        private int _RequiredFortuneLevel = 1;
+
+        public int NormalXP
+        {
+            get => _NormalXP;
+            set
+            {
+                if (_NormalXP == value) return;
+                var oldValue = _NormalXP;
+                _NormalXP = value;
+                OnChanged(oldValue, value, nameof(NormalXP));
+            }
+        }
+        private int _NormalXP = 2;
+
+        public int GoodXP
+        {
+            get => _GoodXP;
+            set
+            {
+                if (_GoodXP == value) return;
+                var oldValue = _GoodXP;
+                _GoodXP = value;
+                OnChanged(oldValue, value, nameof(GoodXP));
+            }
+        }
+        private int _GoodXP = 5;
+
+        public int GreatXP
+        {
+            get => _GreatXP;
+            set
+            {
+                if (_GreatXP == value) return;
+                var oldValue = _GreatXP;
+                _GreatXP = value;
+                OnChanged(oldValue, value, nameof(GreatXP));
+            }
+        }
+        private int _GreatXP = 8;
+
+        public int PerfectXP
+        {
+            get => _PerfectXP;
+            set
+            {
+                if (_PerfectXP == value) return;
+                var oldValue = _PerfectXP;
+                _PerfectXP = value;
+                OnChanged(oldValue, value, nameof(PerfectXP));
+            }
+        }
+        private int _PerfectXP = 12;
+
+
         public NPCInfo FountainNPC
         {
             get => _FountainNPC;
@@ -322,6 +388,20 @@ namespace Library.SystemModels
 
     public sealed class FortuneShopInfo : DBObject
     {
+        public int RequiredFortuneLevel
+        {
+            get => _RequiredFortuneLevel;
+            set
+            {
+                if (_RequiredFortuneLevel == value) return;
+                var oldValue = _RequiredFortuneLevel;
+                _RequiredFortuneLevel = value;
+                OnChanged(oldValue, value, nameof(RequiredFortuneLevel));
+            }
+        }
+        private int _RequiredFortuneLevel = 1;
+
+
         public bool Enabled
         {
             get => _Enabled;

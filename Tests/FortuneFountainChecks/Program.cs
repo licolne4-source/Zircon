@@ -35,4 +35,38 @@ Check(!FortuneFountainMath.MissionCompleted(2, 3, false), "Mission incomplete");
 Check(FortuneFountainMath.MissionCompleted(3, 3, false), "Mission earned");
 Check(!FortuneFountainMath.MissionCompleted(3, 3, true), "Cannot repeat claimed mission");
 Check(!FortuneFountainMath.MissionCompleted(100, 0, false), "Mission disabled");
+Check(FortuneFountainMath.LevelThreshold(1) == 0, "Level one starts at zero");
+Check(FortuneFountainMath.LevelThreshold(2) == 10, "Level two requires ten XP");
+Check(FortuneFountainMath.LevelThreshold(10) == 450, "Level ten threshold");
+Check(FortuneFountainMath.MaximumXP == 12250, "Level cap");
+for (int level = 1; level <= FortuneFountainMath.MaximumFortuneLevel; level++)
+{
+    long threshold = FortuneFountainMath.LevelThreshold(level);
+    Check(FortuneFountainMath.LevelForXP(threshold) == level, "Exact level threshold");
+    if (level > 1)
+        Check(FortuneFountainMath.LevelForXP(threshold - 1) == level - 1, "One below level threshold");
+}
+Check(FortuneFountainMath.LevelForXP(long.MaxValue) == 50, "Clamp above cap");
+Check(FortuneFountainMath.LevelForXP(-1) == 1, "Clamp negative XP");
+Check(!FortuneFountainMath.LevelUnlocked(99, 5), "Level gate locked");
+Check(FortuneFountainMath.LevelUnlocked(100, 5), "Level gate unlocked");
+Check(FortuneFountainMath.SeedXP(10, 2) == 40, "V2 migration");
+Check(FortuneFountainMath.SeedXP(long.MaxValue, long.MaxValue) == 12250, "Migration safely capped");
+Check(FortuneFountainMath.SeasonScoreForXP(12, 150) == 18, "Season multiplier");
+Check(FortuneFountainMath.SeasonScoreForXP(0, 100) == 0, "Miss no season score");
+var start = new DateTime(2027, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+var end = start.AddDays(30);
+var grace = end.AddDays(7);
+Check(FortuneFountainMath.ValidSeasonWindow(start, end, grace), "Valid season");
+Check(!FortuneFountainMath.ValidSeasonWindow(end, start, grace), "Invalid dates");
+Check(FortuneFountainMath.SeasonEarnable(start, start, end), "Earn from start inclusive");
+Check(!FortuneFountainMath.SeasonEarnable(end, start, end), "Earn ends exclusive");
+Check(FortuneFountainMath.SeasonClaimable(end, start, grace), "Grace permits claim");
+Check(!FortuneFountainMath.SeasonClaimable(grace, start, grace), "Grace ends exclusive");
+Check(FortuneFountainMath.SeasonWindowsOverlap(start, grace, end, grace.AddDays(1)), "Reject overlap during claim grace");
+Check(!FortuneFountainMath.SeasonWindowsOverlap(start, grace, grace, grace.AddDays(1)), "Adjacent windows permitted");
+Check(FortuneFountainMath.SeasonRewardEligible(100, 100, 100, 5, false), "Claim eligible");
+Check(!FortuneFountainMath.SeasonRewardEligible(99, 100, 100, 5, false), "Insufficient score");
+Check(!FortuneFountainMath.SeasonRewardEligible(100, 99, 100, 5, false), "Insufficient level");
+Check(!FortuneFountainMath.SeasonRewardEligible(100, 100, 100, 5, true), "Cannot claim twice");
 Console.WriteLine("Fortune Fountain math checks passed.");

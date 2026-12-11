@@ -2060,6 +2060,8 @@ namespace Library
         FountainBestStreak = 203, // Set to the character's highest recorded streak
         FountainPointsEarned = 204,
         FountainDailyMission = 205,
+        FountainLevelReached = 206, // Set to the highest Fortune Level observed by this character
+        FountainSeasonReward = 207,
     }
 
     public enum MovementEffect

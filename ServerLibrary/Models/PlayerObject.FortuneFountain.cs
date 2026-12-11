@@ -30,13 +30,33 @@ namespace Server.Models
         private static double FountainElapsed(long tick) =>
             (FountainTicks - tick) * 1000.0 / Stopwatch.Frequency;
 
-        private bool AtFountain(FortuneFountainInfo f)
+        private long GetFountainXP()
+        {
+            var a = Character.Account;
+            if (!a.FountainXPInitialized)
+            {
+                a.FountainXP = Math.Min(FortuneFountainMath.MaximumXP,
+                    Math.Max(a.FountainXP, FortuneFountainMath.SeedXP(a.FountainThrows, a.FountainPerfects)));
+                a.FountainXPInitialized = true;
+            }
+            return Math.Clamp(a.FountainXP, 0, FortuneFountainMath.MaximumXP);
+        }
+
+        private int CurrentFountainLevel() => FortuneFountainMath.LevelForXP(GetFountainXP());
+
+        private bool NearFountain(FortuneFountainInfo f)
         {
             return f != null && f.Enabled && f.Map != null && CurrentMap?.Info == f.Map
                 && Node != null && !Dead && InSafeZone && Level >= Math.Max(1, f.MinimumLevel)
                 && Math.Abs((long)CurrentLocation.X - f.X) <= Math.Clamp(f.Radius, 1, 15)
                 && Math.Abs((long)CurrentLocation.Y - f.Y) <= Math.Clamp(f.Radius, 1, 15);
         }
+
+        private bool AtFountain(FortuneFountainInfo f) =>
+            NearFountain(f) && FortuneFountainMath.LevelUnlocked(GetFountainXP(), f.RequiredFortuneLevel);
+
+        private string FountainLevelMessage(FortuneFountainInfo f) =>
+            $"Requires Fortune Level {Math.Clamp(f.RequiredFortuneLevel, 1, FortuneFountainMath.MaximumFortuneLevel)} (your level: {CurrentFountainLevel()}).";
 
         private long FountainDistance(FortuneFountainInfo f) =>
             Math.Max(Math.Abs((long)CurrentLocation.X - f.X), Math.Abs((long)CurrentLocation.Y - f.Y));
@@ -54,11 +74,17 @@ namespace Server.Models
                 .OrderBy(FountainDistance).ThenBy(f => f.Index).ToList();
             if (linked == null || linked.Count == 0) return false;
 
-            var fountain = linked.FirstOrDefault(AtFountain);
+            var fountain = linked.FirstOrDefault(NearFountain);
             if (fountain == null || !npc.CanBeSeenBy(this) ||
                 !Functions.InRange(npc.CurrentLocation, CurrentLocation, 3))
             {
                 Connection.ReceiveChat("Move closer to the Fortune Fountain NPC in the safe zone.", MessageType.System);
+                return true;
+            }
+
+            if (!AtFountain(fountain))
+            {
+                Connection.ReceiveChat(FountainLevelMessage(fountain), MessageType.System);
                 return true;
             }
 
@@ -106,11 +132,17 @@ namespace Server.Models
         {
             RefreshFountainDates();
             var a = Character.Account;
-            return new S.FortuneFountainState
+            long xp = GetFountainXP();
+            int level = FortuneFountainMath.LevelForXP(xp);
+            var state = new S.FortuneFountainState
             {
                 ObserverPacket = false,
                 Phase = phase,
                 ViewId = _fountainViewId,
+                FortuneLevel = level,
+                FortuneXP = xp,
+                LevelStartXP = FortuneFountainMath.LevelThreshold(level),
+                LevelNextXP = FortuneFountainMath.LevelThreshold(level + 1),
                 TolerancePercent = f == null ? 100 : Math.Clamp(f.TolerancePercent, 50, 150),
                 BestStreak = a.FountainBestStreak,
                 DailyGood = a.FountainDailyGood,
@@ -132,13 +164,16 @@ namespace Server.Models
                 WeeklyScore = a.FountainWeeklyScore,
                 Streak = a.FountainStreak
             };
+            if (f != null) FillFountainSeasonState(state);
+            return state;
         }
 
         private void SendFountain(FortuneFountainInfo f, FountainPhase phase, string message) =>
             Enqueue(FountainState(f, phase, message));
 
         private void SendFountainRound(FountainRound r, FountainPhase phase, string message,
-            FountainGrade grade = FountainGrade.Miss, int power = 0, int comboAward = 0, int missionAward = 0)
+            FountainGrade grade = FountainGrade.Miss, int power = 0, int comboAward = 0, int missionAward = 0,
+            int xpAward = 0, int seasonAward = 0)
         {
             var state = FountainState(r.Fountain, phase, message);
             state.RoundId = r.Id;
@@ -152,6 +187,8 @@ namespace Server.Models
             state.TolerancePercent = r.Tolerance;
             state.ComboAward = comboAward;
             state.MissionAward = missionAward;
+            state.XPAward = xpAward;
+            state.SeasonAward = seasonAward;
             Enqueue(state);
         }
 
@@ -203,7 +240,13 @@ namespace Server.Models
             {
                 var nearby = NearbyFountain();
                 if (nearby != null) OpenFountain(nearby);
-                else Connection.ReceiveChat("Stand in a safe zone beside an enabled Fortune Fountain.", MessageType.System);
+                else
+                {
+                    var locked = SEnvir.FortuneFountainInfoList?.Binding.Where(NearFountain)
+                        .OrderBy(FountainDistance).ThenBy(f => f.Index).FirstOrDefault();
+                    Connection.ReceiveChat(locked != null ? FountainLevelMessage(locked) :
+                        "Stand in a safe zone beside an enabled Fortune Fountain.", MessageType.System);
+                }
                 return;
             }
 
@@ -259,6 +302,21 @@ namespace Server.Models
                 case FountainAction.Ranking:
                     if (_fountainRound != null) return;
                     SendFountainRanking(fountain);
+                    break;
+
+                case FountainAction.Season:
+                    if (_fountainRound != null) return;
+                    SendFountainSeason(fountain, request.Page);
+                    break;
+
+                case FountainAction.ClaimSeasonReward:
+                    if (_fountainRound != null) return;
+                    ClaimFountainSeasonReward(fountain, request.SeasonIndex, request.ShopIndex, request.Page);
+                    break;
+
+                case FountainAction.Progression:
+                    if (_fountainRound != null) return;
+                    SendFountainProgression(fountain, request.Page);
                     break;
             }
         }
@@ -338,6 +396,21 @@ namespace Server.Models
             points = Math.Clamp(points, 0, 10000);
 
             var a = Character.Account;
+            long oldXP = GetFountainXP();
+            int oldLevel = FortuneFountainMath.LevelForXP(oldXP);
+            int gradeXP = Math.Clamp(grade switch
+            {
+                FountainGrade.Perfect => f.PerfectXP,
+                FountainGrade.Great => f.GreatXP,
+                FountainGrade.Good => f.GoodXP,
+                FountainGrade.Normal => f.NormalXP,
+                _ => 0
+            }, 0, 1000);
+            a.FountainXP = Math.Min(FortuneFountainMath.MaximumXP, oldXP + gradeXP);
+            int xpAward = (int)(a.FountainXP - oldXP);
+            int seasonAward = AwardFountainSeason(gradeXP);
+            int newLevel = CurrentFountainLevel();
+
             a.FountainThrows++;
             a.FountainDisplayName = Name;
             bool good = FortuneFountainMath.IsGood(grade);
@@ -369,6 +442,10 @@ namespace Server.Models
 
             // Reuse the native achievement/title system (character-based).
             LogMilestone(MilestoneType.FountainThrow, 1);
+            long recordedLevel = Character.MilestoneLogs.Where(x => x.Type == MilestoneType.FountainLevelReached)
+                .Select(x => x.Count).DefaultIfEmpty(0L).Max();
+            if (newLevel > recordedLevel)
+                LogMilestone(MilestoneType.FountainLevelReached, newLevel, setAmount: true);
             if (good)
             {
                 LogMilestone(MilestoneType.FountainGood, 1);
@@ -380,7 +457,9 @@ namespace Server.Models
             if (totalAward > 0) LogMilestone(MilestoneType.FountainPointsEarned, totalAward);
             if (missionCompleted) LogMilestone(MilestoneType.FountainDailyMission, 1);
 
-            string message = $"{grade}! +{points} FP.";
+            string message = $"{grade}! +{points} FP, +{xpAward} XP.";
+            if (newLevel > oldLevel) message += $" Fortune Level {newLevel} reached!";
+            if (seasonAward > 0) message += $" Season +{seasonAward} score!";
             if (comboAward > 0) message += $" Combo +{comboAward} FP!";
             if (missionCompleted) message += $" Daily mission +{missionAward} FP!";
             if (grade == FountainGrade.Perfect)
@@ -395,7 +474,7 @@ namespace Server.Models
                         message += " Bonus unavailable (check inventory or reward configuration).";
                 }
             }
-            SendFountainRound(r, FountainPhase.Result, message, grade, power, comboAward, missionAward);
+            SendFountainRound(r, FountainPhase.Result, message, grade, power, comboAward, missionAward, xpAward, seasonAward);
         }
 
         private bool TryFountainItem(ItemInfo info, int count)
@@ -421,8 +500,12 @@ namespace Server.Models
             state.Page = Math.Clamp(page, 0, state.PageCount - 1);
             foreach (var row in rows.Skip(state.Page * pageSize).Take(pageSize))
             {
+                int required = Math.Clamp(row.RequiredFortuneLevel, 1, FortuneFountainMath.MaximumFortuneLevel);
+                bool unlocked = state.FortuneLevel >= required;
                 state.ShopIds.Add(row.Index);
-                state.Rows.Add($"{row.Item.ItemName} x{row.Count} - {row.PointsCost} FP");
+                state.RowEnabled.Add(unlocked && state.Points >= row.PointsCost);
+                state.Rows.Add($"{row.Item.ItemName} x{row.Count} - {row.PointsCost} FP" +
+                    (unlocked ? "" : $" [Locked Lv.{required}]"));
             }
             Enqueue(state);
         }
@@ -433,6 +516,8 @@ namespace Server.Models
             var a = Character.Account;
             string message;
             if (row == null) message = "This reward is not available.";
+            else if (!FortuneFountainMath.LevelUnlocked(GetFountainXP(), row.RequiredFortuneLevel))
+                message = $"Requires Fortune Level {Math.Clamp(row.RequiredFortuneLevel, 1, FortuneFountainMath.MaximumFortuneLevel)}.";
             else if (a.FountainPoints < row.PointsCost) message = "Not enough Fortune Points.";
             else if (!TryFountainItem(row.Item, row.Count)) message = "Not enough inventory space or invalid reward.";
             else
@@ -441,6 +526,25 @@ namespace Server.Models
                 message = $"Purchased {row.Item.ItemName} x{row.Count}.";
             }
             SendFountainShop(f, page, message);
+        }
+
+        private void SendFountainProgression(FortuneFountainInfo f, int page)
+        {
+            var state = FountainState(f, FountainPhase.Progression, "Fortune Journey: discover configured fountains and their unlock levels.");
+            var rows = SEnvir.FortuneFountainInfoList.Binding.Where(x => x.Enabled && x.Map != null)
+                .OrderBy(x => Math.Clamp(x.RequiredFortuneLevel, 1, FortuneFountainMath.MaximumFortuneLevel))
+                .ThenBy(x => x.Index).ToArray();
+            const int pageSize = 5;
+            state.PageCount = Math.Max(1, (rows.Length + pageSize - 1) / pageSize);
+            state.Page = Math.Clamp(page, 0, state.PageCount - 1);
+            foreach (var row in rows.Skip(state.Page * pageSize).Take(pageSize))
+            {
+                int required = Math.Clamp(row.RequiredFortuneLevel, 1, FortuneFountainMath.MaximumFortuneLevel);
+                bool unlocked = state.FortuneLevel >= required && Level >= Math.Max(1, row.MinimumLevel);
+                state.Rows.Add($"Lv.{required} {row.Name} | {row.Map.Description} ({row.X},{row.Y})" +
+                    (unlocked ? " [OPEN]" : " [LOCKED]"));
+            }
+            Enqueue(state);
         }
 
         private void SendFountainRanking(FortuneFountainInfo f)

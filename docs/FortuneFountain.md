@@ -1,4 +1,4 @@
-# Fortune Fountain V2 – installation and tests (PL)
+# Fortune Fountain V3 – installation and tests (PL)
 
 ## Status
 Autorska minigra przygotowana dla Zircona: nowe okno, rzut na czas, konto Fortune Points, konfigurowalne nagrody i sklep, ranking tygodniowy. Kod wymaga kompilacji i testu na kopii bazy przed wdrożeniem produkcyjnym.
@@ -14,6 +14,40 @@ Autorska minigra przygotowana dla Zircona: nowe okno, rzut na czas, konto Fortun
 8. W zakładce Fortune Shop dodaj aktywne rekordy: Fountain (opcjonalnie puste = wszystkie fontanny), Item, Count, PointsCost. Wymaga istniejącego przedmiotu i liczby nie większej niż StackSize.
 9. Kliknij Validate & Save Database. Uruchom serwer i zaktualizowanego klienta.
 10. Podejdź do wybranych koordynatów i wpisz w czacie **@fortune**. Opcjonalnie skonfiguruj istniejący NPC w polu FountainNPC. Wtedy kliknięcie NPC z maksymalnie 3 pól, w strefie fontanny, otworzy okno; jego zwykły dialog zostanie zastąpiony tylko dla aktywnej fontanny. Ustaw NPC na tej samej mapie i w bezpiecznej strefie. Grafika NPC nadal pochodzi z Twojej mapy; nie jest automatycznie tworzony.
+
+## Nowości V3 – Fortune Journey oraz sezony
+
+### Fortune Level (1–50)
+- XP jest wspólne dla konta, a FP i wcześniejsze statystyki pozostają bez zmian. Nowa kolumna FountainXP jest inicjalizowana przy pierwszym użyciu: dla istniejących kont startowy XP wynosi 2 × liczba historycznych ukończonych rzutów + 10 × liczba historycznych Perfect, do limitu 12 250 XP. To przybliżony import, ponieważ V2 nie przechowywało wszystkich historycznych ocen.
+- Domyślne XP: Miss 0, Normal 2, Good 5, Great 8, Perfect 12. Edytor Fountains pozwala ustawić NormalXP, GoodXP, GreatXP, PerfectXP indywidualnie (0–1000).
+- Całkowity próg XP dla poziomu L to 5 × (L−1) × L: L2 = 10, L5 = 100, L10 = 450, L15 = 1050, L20 = 1900, L25 = 3000, L30 = 4350, L40 = 7800, L50 = 12250. XP jest ograniczone na poziomie 50.
+- RequiredFortuneLevel w Fountains i Fortune Shop (1–50) odblokowuje wyzwania/oferty; niezależnie działa dotychczasowe MinimumLevel postaci. Zakup z pominięciem poziomu jest odrzucany przez serwer.
+- W kliencie znajdziesz pasek doświadczenia, komunikat o awansie i zakładkę Journey: lista aktywnych fontann, wymagania i koordynaty. Zablokowany NPC informuje o wymaganym poziomie.
+- Przycisk Create Default Titles tworzy również Fortune Apprentice (Lv10), Fortune Master (Lv25), Fortune Legend (Lv50) i Season Collector (5 odebranych nagród sezonowych). Tytuły poziomów są aktualizowane po ukończeniu rzutu daną postacią.
+- Nie mieszaj wersji pakietów; wszystkie trzy projekty (LibraryCore, Client, Server) wymagają ponownej kompilacji.
+
+### Przykładowe fontanny do skonfigurowania
+| Nazwa | Fortune Level | CoinItem | SweepMilliseconds | TolerancePercent | XP Normal/Good/Great/Perfect |
+|---|---:|---|---:|---:|---|
+| Town Fountain | 1 | Fortune Coin | 2400 | 100 | 2/5/8/12 |
+| Mystic Fountain | 5 | Mystic Fortune Coin | 2200 | 90 | 3/7/11/16 |
+| Dragon Fountain | 15 | Dragon Fortune Coin | 2000 | 80 | 4/9/14/20 |
+| Celestial Fountain | 30 | Celestial Fortune Coin | 1800 | 65 | 5/12/18/26 |
+| Ancient Fountain | 40 | Ancient Fortune Coin | 1600 | 50 | 6/14/21/30 |
+
+Nazwy to propozycje, nie automatycznie tworzone obiekty gry. Dodaj przedmioty o dokładnie wybranych nazwach w ItemInfo, wybierz każdy w CoinItem właściwej fontanny, skonfiguruj DropInfo i przypisz mapę/NPC/safe zone. Jeśli nie dodasz dodatkowych fontann, istniejąca działa na poziomie 1. Dla uczciwego rankingu ustaw porównywalną punktację podstawową i wspólne limity prób na wszystkich fontannach.
+
+### Fortune Seasons
+W Server.exe > Fortune Fountain są nowe zakładki Seasons (UTC) i Season Rewards.
+1. Opcjonalnie kliknij **Create Example Season**. Powstaje wyłączony sezon 30-dniowy z 7-dniowym okresem na odbiór nagród i sześcioma progami (100/300/600/1000/1800/3000 score). Nie nadpisuje istniejących danych.
+2. Ustaw Name, StartUtc, EndUtc i ClaimUntilUtc (daty i godziny UTC, zakończenie wyłączne), ScorePercent (100 = 1 punkt sezonu za 1 XP). Wszystkie włączone sezony muszą być rozłączne także podczas okresu odbioru. Możesz ustawić EndUtc = ClaimUntilUtc, jeśli nie chcesz okresu odbioru.
+3. W Season Rewards ustaw rekordy: Season, Name, RequiredScore, RequiredFortuneLevel, FortunePoints i/lub Item oraz ItemCount. Nagrody są przypisane do konkretnych rekordów sezonu, a nie do kolejności na liście. Nie usuwaj i nie twórz ponownie istniejącego rekordu po rozpoczęciu wydarzenia; zmieniałoby to identyfikator nagrody. Nie zmieniaj dat/warunków aktywnego wydarzenia bez świadomej decyzji administracyjnej.
+4. Dopiero po sprawdzeniu warunków zaznacz Enabled, wybierz Validate & Save Database i uruchom serwer.
+5. Gracze na każdym poziomie zdobywają score z surowego XP oceny rzutu, także na maksymalnym poziomie. Premie combo, misje i zakupy nie zwiększają score. Po EndUtc nie nalicza się nowego score, ale można odebrać odblokowane nagrody aż do ClaimUntilUtc.
+6. W oknie fontanny kliknij Season, aby zobaczyć progi i odebrać nagrody. Każdy próg można odebrać tylko raz na konto. Przedmioty są Bound; przy pełnym plecaku można ponowić próbę później. Odbiór nagród nie zwiększa wyniku rankingu tygodniowego.
+7. Sezonowe rekordy postępu i odbioru zostają w bazie także po zakończeniu sezonu. Kolejny sezon ma własny wynik od zera; istniejące FP i poziom gracza pozostają.
+
+Nowe tabele: FortuneSeasonInfo, FortuneSeasonRewardInfo, UserFortuneSeasonProgress, UserFortuneSeasonClaim.
 
 ## Nowości V2
 - **ComboEvery = 3**, **ComboBonusPoints = 5**: co trzy trafienia Good lub lepsze przyznawany jest bonus. Normal, Miss, porzucenie próby, timeout lub reset dzienny przerywają serię. Ustaw ComboEvery = 0, aby wyłączyć.
@@ -65,6 +99,15 @@ Testy integracyjne do wykonania po kompilacji:
 - [ ] Opóźniony pakiet Cancel/Buy z poprzedniego okna nie wpływa na nowo otwarte okno.
 - [ ] Przycisk Title Presets tworzy brakujące tytuły tylko raz i umożliwia zdobycie/aktywację w Milestone.
 - [ ] Osobisty wynik rankingu działa również poza TOP 5; premie combo/misji nie zwiększają rankingu.
+- [ ] V3: pierwszy login istniejącego konta importuje XP tylko raz, zachowuje FP, tytuły i liczniki; nowe konto zaczyna od Lv1.
+- [ ] V3: XP po Normal/Good/Great/Perfect, próg awansu, limit 50 i pasek XP, restart i zmiana postaci; Miss nie daje XP.
+- [ ] V3: Journey pokazuje wymagania; NPC i zakup w sklepie weryfikują Fortune Level również przy spreparowanym pakiecie.
+- [ ] V3: przykład sezonu pozostaje disabled, nowe progi są trwałe po zapisie; walidacja blokuje nakładające się okna claim.
+- [ ] V3: przed StartUtc/po EndUtc brak przyrostu score; od EndUtc do ClaimUntilUtc odbiór nadal możliwy, po ClaimUntilUtc odrzucony.
+- [ ] V3: gracz Lv50 nadal zdobywa score, nie przekracza limitu XP.
+- [ ] V3: nagroda sezonowa odrzucana przy braku score, niższym levelu, pełnym plecaku, nieaktywnym rekordzie lub złym SeasonIndex; poprawny claim jest jednokrotny po relogu i na innej postaci.
+- [ ] V3: kolejny sezon startuje z zerowym score i nie traci historii poprzedniego; FP/XP pozostają.
+- [ ] V3: dodatkowe tytuły poziomów i za claim działają przez native Milestone, stare tytuły bez zmian.
 
 ## Dalsze rozszerzenia
-Grafika posągów i wyraźniej animowane monety, nagrody sezonowe oraz buffy (np. przez skonfigurowane przedmioty) i zaawansowane zabezpieczenia przed automatyzacją. Artifact Breakthrough to osobny moduł.
+Grafika posągów i wyraźniej animowane monety, dodatkowe nagrody dla liderów rankingu oraz buffy (np. przez skonfigurowane przedmioty) i zaawansowane zabezpieczenia przed automatyzacją. Artifact Breakthrough to osobny moduł.

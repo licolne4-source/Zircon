@@ -264,6 +264,10 @@ namespace Server.Envir
         public static DBCollection<FishingInfo> FishingInfoList;
         public static DBCollection<FortuneFountainInfo> FortuneFountainInfoList;
         public static DBCollection<FortuneShopInfo> FortuneShopInfoList;
+        public static DBCollection<FortuneSeasonInfo> FortuneSeasonInfoList;
+        public static DBCollection<FortuneSeasonRewardInfo> FortuneSeasonRewardInfoList;
+        public static DBCollection<UserFortuneSeasonProgress> UserFortuneSeasonProgressList;
+        public static DBCollection<UserFortuneSeasonClaim> UserFortuneSeasonClaimList;
         public static DBCollection<DisciplineInfo> DisciplineInfoList;
         public static DBCollection<FameInfo> FameInfoList;
         public static DBCollection<SetInfo> SetInfoList;
@@ -460,6 +464,8 @@ namespace Server.Envir
             FishingInfoList = Session.GetCollection<FishingInfo>();
             FortuneFountainInfoList = Session.GetCollection<FortuneFountainInfo>();
             FortuneShopInfoList = Session.GetCollection<FortuneShopInfo>();
+            FortuneSeasonInfoList = Session.GetCollection<FortuneSeasonInfo>();
+            FortuneSeasonRewardInfoList = Session.GetCollection<FortuneSeasonRewardInfo>();
             DisciplineInfoList = Session.GetCollection<DisciplineInfo>();
             RespawnInfoList = Session.GetCollection<RespawnInfo>();
             MagicInfoList = Session.GetCollection<MagicInfo>();
@@ -511,6 +517,8 @@ namespace Server.Envir
             GuildWarInfoList = Session.GetCollection<GuildWarInfo>();
             UserConquestStatsList = Session.GetCollection<UserConquestStats>();
             UserFortuneInfoList = Session.GetCollection<UserFortuneInfo>();
+            UserFortuneSeasonProgressList = Session.GetCollection<UserFortuneSeasonProgress>();
+            UserFortuneSeasonClaimList = Session.GetCollection<UserFortuneSeasonClaim>();
             WeaponCraftStatInfoList = Session.GetCollection<WeaponCraftStatInfo>();
             UserDisciplineList = Session.GetCollection<UserDiscipline>();
             BundleInfoList = Session.GetCollection<BundleInfo>();
@@ -1289,6 +1297,10 @@ namespace Server.Envir
             FishingInfoList = null;
             FortuneFountainInfoList = null;
             FortuneShopInfoList = null;
+            FortuneSeasonInfoList = null;
+            FortuneSeasonRewardInfoList = null;
+            UserFortuneSeasonProgressList = null;
+            UserFortuneSeasonClaimList = null;
             DisciplineInfoList = null;
             FameInfoList = null;
 

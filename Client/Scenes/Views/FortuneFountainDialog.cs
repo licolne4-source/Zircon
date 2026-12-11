@@ -17,9 +17,9 @@ namespace Client.Scenes.Views
         public override bool CustomSize => false;
         public override bool AutomaticVisibility => false;
 
-        private readonly DXLabel _balance, _attempts, _stats, _mission, _combo, _message, _target, _angleText, _coin, _pageText;
-        private readonly DXControl _playPanel, _bar, _targetBand, _marker, _flightPanel;
-        private readonly DXButton _free, _extra, _minus, _plus, _start, _throw, _back, _shop, _ranking, _prevPage, _nextPage;
+        private readonly DXLabel _balance, _level, _attempts, _stats, _mission, _combo, _seasonText, _message, _target, _angleText, _coin, _pageText;
+        private readonly DXControl _playPanel, _bar, _targetBand, _marker, _flightPanel, _xpBar, _xpFill;
+        private readonly DXButton _free, _extra, _minus, _plus, _start, _throw, _back, _shop, _ranking, _season, _journey, _prevPage, _nextPage;
         private readonly DXButton[] _rows = new DXButton[5];
         private S.FortuneFountainState _state;
         private int _angle = 45;
@@ -31,19 +31,24 @@ namespace Client.Scenes.Views
         {
             TitleLabel.Text = "Fortune Fountain";
             DropShadow = true;
-            SetClientSize(new Size(430, 391));
+            SetClientSize(new Size(430, 447));
 
             int x = ClientArea.X + 10, y = ClientArea.Y + 8;
             _balance = Label(this, x, y, 405, 20, Color.Gold);
-            _attempts = Label(this, x, y + 23, 405, 20, Color.LightSkyBlue);
-            _stats = Label(this, x, y + 44, 405, 20, Color.Wheat);
-            _mission = Label(this, x, y + 65, 405, 22, Color.LightGreen);
-            _combo = Label(this, x, y + 86, 405, 22, Color.Goldenrod);
-            _message = Label(this, x, y + 108, 405, 55, Color.WhiteSmoke);
+            _level = Label(this, x, y + 23, 405, 20, Color.Gold);
+            _xpBar = Solid(this, x, y + 44, 405, 7, Color.FromArgb(30, 42, 48));
+            _xpFill = Solid(_xpBar, 0, 0, 1, 7, Color.FromArgb(222, 169, 55));
+            _xpFill.Visible = false;
+            _attempts = Label(this, x, y + 56, 405, 20, Color.LightSkyBlue);
+            _stats = Label(this, x, y + 77, 405, 20, Color.Wheat);
+            _mission = Label(this, x, y + 98, 405, 22, Color.LightGreen);
+            _combo = Label(this, x, y + 119, 405, 22, Color.Goldenrod);
+            _seasonText = Label(this, x, y + 141, 405, 22, Color.Plum);
+            _message = Label(this, x, y + 163, 405, 55, Color.WhiteSmoke);
 
             _playPanel = new DXControl
             {
-                Parent = this, Location = new Point(x, y + 164), Size = new Size(405, 156),
+                Parent = this, Location = new Point(x, y + 220), Size = new Size(405, 156),
                 Border = true, BorderColour = Color.DarkGoldenrod
             };
             _target = Label(_playPanel, 7, 5, 391, 24, Color.Gold);
@@ -62,22 +67,24 @@ namespace Client.Scenes.Views
             _start = Button(_playPanel, 7, 129, 190, "START SWEEP", () => Request(FountainAction.BeginPower));
             _throw = Button(_playPanel, 208, 129, 190, "THROW COIN", () => Request(FountainAction.Throw));
 
-            _free = Button(this, x, y + 328, 198, "Free attempt", () => Request(FountainAction.Prepare));
-            _extra = Button(this, x + 207, y + 328, 198, "Coin attempt", () => Request(FountainAction.Prepare, extra: true));
+            _free = Button(this, x, y + 384, 198, "Free attempt", () => Request(FountainAction.Prepare));
+            _extra = Button(this, x + 207, y + 384, 198, "Coin attempt", () => Request(FountainAction.Prepare, extra: true));
 
-            _back = Button(this, x, y + 355, 128, "Play / Refresh", () => Request(FountainAction.Open));
-            _shop = Button(this, x + 138, y + 355, 128, "Fortune Shop", () => Request(FountainAction.Shop));
-            _ranking = Button(this, x + 276, y + 355, 129, "Weekly Ranking", () => Request(FountainAction.Ranking));
+            _back = Button(this, x, y + 411, 77, "Play", () => Request(FountainAction.Open));
+            _shop = Button(this, x + 82, y + 411, 77, "Shop", () => Request(FountainAction.Shop));
+            _ranking = Button(this, x + 164, y + 411, 77, "Ranking", () => Request(FountainAction.Ranking));
+            _season = Button(this, x + 246, y + 411, 77, "Season", () => Request(FountainAction.Season));
+            _journey = Button(this, x + 328, y + 411, 77, "Journey", () => Request(FountainAction.Progression));
 
             for (int i = 0; i < _rows.Length; i++)
             {
                 int row = i;
-                _rows[i] = Button(this, x, y + 164 + i * 27, 405, "", () => Buy(row));
+                _rows[i] = Button(this, x, y + 220 + i * 27, 405, "", () => Buy(row));
                 _rows[i].Visible = false;
             }
-            _prevPage = Button(this, x, y + 304, 100, "Previous", () => Request(FountainAction.Shop, page: _state.Page - 1));
-            _nextPage = Button(this, x + 305, y + 304, 100, "Next", () => Request(FountainAction.Shop, page: _state.Page + 1));
-            _pageText = Label(this, x + 128, y + 304, 155, 22, Color.Wheat);
+            _prevPage = Button(this, x, y + 360, 100, "Previous", () => ChangePage(-1));
+            _nextPage = Button(this, x + 305, y + 360, 100, "Next", () => ChangePage(1));
+            _pageText = Label(this, x + 128, y + 360, 155, 22, Color.Wheat);
             _prevPage.Visible = _nextPage.Visible = _pageText.Visible = false;
 
             CloseButton.MouseClick += (o, e) => CloseRound();
@@ -133,14 +140,30 @@ namespace Client.Scenes.Views
             {
                 Action = action, Extra = extra, ViewId = _state?.ViewId ?? 0, RoundId = _state?.RoundId ?? 0,
                 Angle = _angle, Page = page, ShopIndex = shopIndex,
+                SeasonIndex = _state?.SeasonIndex ?? 0,
             });
             RefreshControls();
         }
 
+        private void ChangePage(int delta)
+        {
+            if (_state == null) return;
+            if (_state.Phase == FountainPhase.Season)
+                Request(FountainAction.Season, page: _state.Page + delta);
+            else if (_state.Phase == FountainPhase.Shop)
+                Request(FountainAction.Shop, page: _state.Page + delta);
+            else if (_state.Phase == FountainPhase.Progression)
+                Request(FountainAction.Progression, page: _state.Page + delta);
+        }
+
         private void Buy(int row)
         {
-            if (_state?.Phase != FountainPhase.Shop || row >= _state.ShopIds.Count) return;
-            Request(FountainAction.Buy, page: _state.Page, shopIndex: _state.ShopIds[row]);
+            if (_state == null || row < 0 || row >= _state.ShopIds.Count || row >= _state.RowEnabled.Count ||
+                !_state.RowEnabled[row]) return;
+            if (_state.Phase == FountainPhase.Shop)
+                Request(FountainAction.Buy, page: _state.Page, shopIndex: _state.ShopIds[row]);
+            else if (_state.Phase == FountainPhase.Season)
+                Request(FountainAction.ClaimSeasonReward, page: _state.Page, shopIndex: _state.ShopIds[row]);
         }
 
         private void ChangeAngle(int delta)
@@ -165,7 +188,18 @@ namespace Client.Scenes.Views
             _state = state;
             TitleLabel.Text = state.Name;
             _balance.Text = $"Fortune Points: {state.Points:N0}   |   Weekly: {state.WeeklyScore:N0}";
+            bool maxLevel = state.FortuneLevel >= FortuneFountainMath.MaximumFortuneLevel;
+            long levelXP = Math.Max(0, state.FortuneXP - state.LevelStartXP);
+            long requiredXP = Math.Max(1, state.LevelNextXP - state.LevelStartXP);
+            _level.Text = maxLevel ? $"Fortune Level {state.FortuneLevel}  |  MAX LEVEL"
+                : $"Fortune Level {state.FortuneLevel}  |  XP {levelXP:N0}/{requiredXP:N0}";
+            double fraction = maxLevel ? 1 : Math.Clamp((double)levelXP / requiredXP, 0, 1);
+            _xpFill.Size = new Size(Math.Max(1, (int)Math.Round(_xpBar.Size.Width * fraction)), _xpBar.Size.Height);
+            _xpFill.Visible = fraction > 0;
             _attempts.Text = $"Free: {state.FreeLeft}   |   Extra: {state.ExtraLeft}   |   Coins: {state.Coins}";
+            _extra.Hint = $"Consumes one {state.CoinName} from your main inventory.";
+            _seasonText.Text = state.SeasonIndex == 0 ? "Season: not active"
+                : $"Season: {state.SeasonName} | {state.SeasonScore:N0} score" + (state.SeasonEarning ? "" : " (claim only)");
             _stats.Text = $"Throws: {state.TotalThrows}   Perfect: {state.Perfects}   Best combo: {state.BestStreak}";
             _mission.Text = state.DailyMissionClaimed ? "Daily mission: COMPLETED"
                 : state.DailyMissionTarget > 0
@@ -220,7 +254,9 @@ namespace Client.Scenes.Views
         {
             var phase = _state?.Phase ?? FountainPhase.Ready;
             bool playing = phase == FountainPhase.Aim || phase == FountainPhase.Power;
-            bool listMode = phase == FountainPhase.Shop || phase == FountainPhase.Ranking;
+            bool listMode = phase == FountainPhase.Shop || phase == FountainPhase.Ranking || phase == FountainPhase.Season || phase == FountainPhase.Progression;
+            bool rewardList = phase == FountainPhase.Shop || phase == FountainPhase.Season;
+            bool paged = rewardList || phase == FountainPhase.Progression;
             _playPanel.Visible = !listMode;
             _free.Visible = _extra.Visible = !listMode;
             _free.Enabled = !_waiting && !playing && (_state?.FreeLeft ?? 0) > 0;
@@ -229,23 +265,23 @@ namespace Client.Scenes.Views
             _start.Enabled = phase == FountainPhase.Aim && !_waiting;
             _throw.Enabled = phase == FountainPhase.Power && !_waiting;
             _back.Enabled = !_waiting;
-            _shop.Enabled = _ranking.Enabled = !playing && !_waiting;
-            _back.Label.Text = playing ? "Abandon round" : "Play / Refresh";
+            _shop.Enabled = _ranking.Enabled = _season.Enabled = _journey.Enabled = !playing && !_waiting;
+            _back.Label.Text = playing ? "Abandon" : "Play";
             for (int i = 0; i < _rows.Length; i++)
             {
                 bool hasRow = listMode && i < (_state?.Rows?.Count ?? 0);
                 _rows[i].Visible = hasRow;
-                _rows[i].Enabled = hasRow && phase == FountainPhase.Shop && !_waiting;
+                _rows[i].Enabled = hasRow && rewardList && !_waiting && i < _state.RowEnabled.Count && _state.RowEnabled[i];
                 if (hasRow) _rows[i].Label.Text = _state.Rows[i];
             }
             if (listMode && (_state?.Rows?.Count ?? 0) == 0)
             {
                 _rows[0].Visible = true;
                 _rows[0].Enabled = false;
-                _rows[0].Label.Text = phase == FountainPhase.Shop ? "No rewards configured" : "No results yet";
+                _rows[0].Label.Text = rewardList ? "No rewards configured" : "No results yet";
             }
-            _prevPage.Visible = _nextPage.Visible = _pageText.Visible = phase == FountainPhase.Shop;
-            if (phase == FountainPhase.Shop)
+            _prevPage.Visible = _nextPage.Visible = _pageText.Visible = paged;
+            if (paged)
             {
                 _prevPage.Enabled = !_waiting && _state.Page > 0;
                 _nextPage.Enabled = !_waiting && _state.Page + 1 < _state.PageCount;
