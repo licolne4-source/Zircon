@@ -1945,6 +1945,9 @@ namespace Client.Envir
                 case MagicType.FlameSplash:
                     GameScene.Game.User.CanFlameSplash = p.CanUse;
                     break;
+                case MagicType.VenomousPact:
+                    GameScene.Game.User.CanVenomousPact = p.CanUse;
+                    break;
                 case MagicType.DefensiveBlow:
                     GameScene.Game.User.CanDefensiveBlow = p.CanUse;
                     if (p.CanUse)

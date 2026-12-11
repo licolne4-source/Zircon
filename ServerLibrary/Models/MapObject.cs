@@ -308,6 +308,15 @@ namespace Server.Models
 
                     if (damage > 0)
                     {
+                        if (wildMonster && poison.Owner is PlayerObject pactOwner &&
+                            pactOwner.Character.CanVenomousPact &&
+                            (poison.Type == PoisonType.Green || poison.Type == PoisonType.Parasite) &&
+                            pactOwner.GetMagic(MagicType.VenomousPact, out VenomousPact pact))
+                        {
+                            int maxDamage = poison.CanKill ? CurrentHP : Math.Max(0, CurrentHP - 1);
+                            damage = pact.EnhanceTick(this, damage, maxDamage);
+                        }
+
                         #region Conquest Stats
 
                         UserConquestStats conquest;

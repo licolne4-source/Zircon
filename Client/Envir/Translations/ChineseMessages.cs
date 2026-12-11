@@ -66,6 +66,8 @@ namespace Client.Envir.Translations
         public override string DoNotUseThrusting { get; set; } = "不用刺杀.";
         public override string UseHalfMoon { get; set; } = "使用半月攻击.";
         public override string DoNotUseHalfMoon { get; set; } = "不用半月攻击.";
+        public override string VenomousPactEnabled { get; set; } = "剧毒契约：开启";
+        public override string VenomousPactDisabled { get; set; } = "剧毒契约：关闭";
         public override string UseDestructiveSurge { get; set; } = "启用毁灭冲击。";
         public override string DoNotUseDestructiveSurge { get; set; } = "停用毁灭冲击。";
         public override string UseFlameSplash { get; set; } = "启用火焰飞溅。";

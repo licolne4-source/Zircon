@@ -274,6 +274,19 @@ namespace Client.Models
         }
         private bool _CanFlameSplash;
 
+        public bool CanVenomousPact
+        {
+            get { return _CanVenomousPact; }
+            set
+            {
+                if (_CanVenomousPact == value) return;
+
+                _CanVenomousPact = value;
+                GameScene.Game.ReceiveChat(value ? CEnvir.Language.VenomousPactEnabled : CEnvir.Language.VenomousPactDisabled, MessageType.Hint);
+            }
+        }
+        private bool _CanVenomousPact;
+
         public UserObject(StartInformation info)
         {
             CharacterIndex = info.Index;

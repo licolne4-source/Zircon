@@ -283,6 +283,10 @@ namespace Client.Scenes.Views
             {
                 MagicInfo info = pair.Value.Tag as MagicInfo;
 
+                IconBorders[pair.Key].BorderColour =
+                    info?.Magic == MagicType.VenomousPact && GameScene.Game.User.CanVenomousPact
+                        ? Color.LimeGreen : Constants.PrimaryColour;
+
                 if (info == null)
                 {
                     Cooldowns[pair.Key].Visible = false;
@@ -299,6 +303,7 @@ namespace Client.Scenes.Views
                     case MagicType.HalfMoon:
                     case MagicType.DestructiveSurge:
                     case MagicType.FlameSplash:
+                    case MagicType.VenomousPact:
                     case MagicType.FullBloom:
                     case MagicType.WhiteLotus:
                     case MagicType.RedLotus:

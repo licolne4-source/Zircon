@@ -3252,6 +3252,11 @@ namespace Client.Scenes
                     ToggleTime = CEnvir.Now.AddSeconds(1);
                     CEnvir.Enqueue(new C.MagicToggle { Magic = magic.Info.Magic, CanUse = !User.CanFlameSplash });
                     return;
+                case MagicType.VenomousPact:
+                    if (CEnvir.Now < ToggleTime) return;
+                    ToggleTime = CEnvir.Now.AddSeconds(1);
+                    CEnvir.Enqueue(new C.MagicToggle { Magic = magic.Info.Magic, CanUse = !User.CanVenomousPact });
+                    return;
                 case MagicType.FullBloom:
                 case MagicType.WhiteLotus:
                 case MagicType.RedLotus:

@@ -789,6 +789,7 @@ namespace Library
         HeavenlySky = 349,
         PoisonCloud = 350,
         SupremeHealing = 351, //NOT CODED
+        VenomousPact = 352,
 
         WillowDance = 401,
         VineTreeDance = 402,

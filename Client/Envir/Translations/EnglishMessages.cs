@@ -66,6 +66,8 @@ namespace Client.Envir.Translations
         public override string DoNotUseThrusting { get; set; } = "Do not use Thrusting.";
         public override string UseHalfMoon { get; set; } = "Use Half Moon Strike.";
         public override string DoNotUseHalfMoon { get; set; } = "Do not use Half Moon Strike.";
+        public override string VenomousPactEnabled { get; set; } = "Venomous Pact: ON";
+        public override string VenomousPactDisabled { get; set; } = "Venomous Pact: OFF";
         public override string UseDestructiveSurge { get; set; } = "Use Destructive Blow.";
         public override string DoNotUseDestructiveSurge { get; set; } = "Do not use Destructive Blow.";
         public override string UseFlameSplash { get; set; } = "Use Flame Splash.";
