@@ -790,6 +790,7 @@ namespace Library
         PoisonCloud = 350,
         SupremeHealing = 351, //NOT CODED
         VenomousPact = 352,
+        AstralEcho = 353,
 
         WillowDance = 401,
         VineTreeDance = 402,
@@ -1531,7 +1532,8 @@ namespace Library
         HundredFist,
         HundredFistStruck,
 
-        IceAuraEnd
+        IceAuraEnd,
+        AstralEchoBurst
     }
 
     [Flags]

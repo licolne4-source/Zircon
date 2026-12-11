@@ -287,6 +287,22 @@ namespace Client.Models
         }
         private bool _CanVenomousPact;
 
+        public byte AstralEchoCharges;
+
+        public bool CanAstralEcho
+        {
+            get { return _CanAstralEcho; }
+            set
+            {
+                if (_CanAstralEcho == value) return;
+
+                _CanAstralEcho = value;
+                if (!value) AstralEchoCharges = 0;
+                GameScene.Game.ReceiveChat(value ? CEnvir.Language.AstralEchoEnabled : CEnvir.Language.AstralEchoDisabled, MessageType.Hint);
+            }
+        }
+        private bool _CanAstralEcho;
+
         public UserObject(StartInformation info)
         {
             CharacterIndex = info.Index;

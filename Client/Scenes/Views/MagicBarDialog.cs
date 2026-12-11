@@ -50,6 +50,7 @@ namespace Client.Scenes.Views
         Dictionary<SpellKey, DXImageControl> IconBorders = new Dictionary<SpellKey, DXImageControl>();
         Dictionary<SpellKey, DXImageControl> Icons = new Dictionary<SpellKey, DXImageControl>();
         Dictionary<SpellKey, DXLabel> Cooldowns = new Dictionary<SpellKey, DXLabel>();
+        Dictionary<SpellKey, DXLabel> AstralCharges = new Dictionary<SpellKey, DXLabel>();
 
         public override WindowType Type => WindowType.MagicBarBox;
         public override bool CustomSize => false;
@@ -145,6 +146,18 @@ namespace Client.Scenes.Views
                     OutlineColour = Color.Black,
                 };
 
+                AstralCharges[pair.Key] = new DXLabel
+                {
+                    Parent = pair.Value,
+                    Text = "0/3",
+                    Location = new Point(1, 1),
+                    Font = new Font(Config.FontName, CEnvir.FontSize(8F), FontStyle.Bold),
+                    BackColour = Color.FromArgb(190, 30, 30, 30),
+                    ForeColour = Color.Gold,
+                    IsControl = false,
+                    Visible = false,
+                };
+
                 count++;
             }
 
@@ -199,6 +212,7 @@ namespace Client.Scenes.Views
                 });
 
                 pair.Value.Tag = magic?.Info;
+                AstralCharges[pair.Key].Visible = false;
 
                 if (magic != null)
                 {
@@ -283,9 +297,18 @@ namespace Client.Scenes.Views
             {
                 MagicInfo info = pair.Value.Tag as MagicInfo;
 
-                IconBorders[pair.Key].BorderColour =
-                    info?.Magic == MagicType.VenomousPact && GameScene.Game.User.CanVenomousPact
-                        ? Color.LimeGreen : Constants.PrimaryColour;
+                bool astralActive = info?.Magic == MagicType.AstralEcho && GameScene.Game.User.CanAstralEcho;
+                bool venomActive = info?.Magic == MagicType.VenomousPact && GameScene.Game.User.CanVenomousPact;
+                IconBorders[pair.Key].BorderColour = astralActive || venomActive
+                    ? Color.LimeGreen : Constants.PrimaryColour;
+
+                AstralCharges[pair.Key].Visible = astralActive;
+                if (astralActive)
+                {
+                    byte charges = GameScene.Game.User.AstralEchoCharges;
+                    AstralCharges[pair.Key].Text = $"{charges}/3";
+                    AstralCharges[pair.Key].ForeColour = charges == 3 ? Color.LimeGreen : Color.Gold;
+                }
 
                 if (info == null)
                 {
@@ -304,6 +327,7 @@ namespace Client.Scenes.Views
                     case MagicType.DestructiveSurge:
                     case MagicType.FlameSplash:
                     case MagicType.VenomousPact:
+                    case MagicType.AstralEcho:
                     case MagicType.FullBloom:
                     case MagicType.WhiteLotus:
                     case MagicType.RedLotus:
@@ -456,6 +480,15 @@ namespace Client.Scenes.Views
 
                 Icons.Clear();
                 Icons = null;
+            }
+
+            if (AstralCharges != null)
+            {
+                foreach (DXLabel label in AstralCharges.Values)
+                    if (label != null && !label.IsDisposed) label.Dispose();
+
+                AstralCharges.Clear();
+                AstralCharges = null;
             }
 
             if (Cooldowns != null)

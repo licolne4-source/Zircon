@@ -15604,6 +15604,12 @@ namespace Server.Models
                 return 0;
             }
 
+            AstralEcho astralEcho = null;
+            bool chargeEcho = primary && Character.CanAstralEcho && AstralEcho.IsSourceSpell(types) &&
+                GetMagic(MagicType.AstralEcho, out astralEcho) && astralEcho.CanChargeFrom(ob);
+            Map echoMap = chargeEcho ? ob.CurrentMap : null;
+            Point echoLocation = chargeEcho ? ob.CurrentLocation : Point.Empty;
+
             int damage = ob.Attacked(this, power, element, false, false, true, canStruck);
 
             if (damage <= 0) return damage;
@@ -15738,6 +15744,9 @@ namespace Server.Models
             }
 
             CheckBrown(ob);
+
+            if (chargeEcho)
+                astralEcho.RecordHit(echoMap, echoLocation);
 
             return damage;
         }

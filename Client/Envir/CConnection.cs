@@ -1787,6 +1787,13 @@ namespace Client.Envir
                         Skip = 10
                     };
                     break;
+                case Effect.AstralEchoBurst:
+                    new MirEffect(1190, 8, TimeSpan.FromMilliseconds(70), LibraryFile.MagicEx3, 10, 35, Globals.HolyColour)
+                    {
+                        MapTarget = p.Location,
+                        Blend = true,
+                    };
+                    break;
                 case Effect.IceAuraEnd:
                     new MirEffect(2700, 11, TimeSpan.FromMilliseconds(100), LibraryFile.MagicEx5, 0, 0, Globals.NoneColour)
                     {
@@ -1948,6 +1955,9 @@ namespace Client.Envir
                 case MagicType.VenomousPact:
                     GameScene.Game.User.CanVenomousPact = p.CanUse;
                     break;
+                case MagicType.AstralEcho:
+                    GameScene.Game.User.CanAstralEcho = p.CanUse;
+                    break;
                 case MagicType.DefensiveBlow:
                     GameScene.Game.User.CanDefensiveBlow = p.CanUse;
                     if (p.CanUse)
@@ -1976,6 +1986,12 @@ namespace Client.Envir
                     GameScene.Game.User.CanWaningMoonAttack = p.CanUse;
                     break;
             }
+        }
+
+        public void Process(S.AstralEchoCharges p)
+        {
+            if (GameScene.Game?.User == null) return;
+            GameScene.Game.User.AstralEchoCharges = (byte)Math.Min(3, (int)p.Charges);
         }
 
         public void Process(S.ManaChanged p)
