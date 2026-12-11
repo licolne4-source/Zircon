@@ -984,6 +984,7 @@ namespace Server.Models
             BuffRemove(BuffType.ElementalHurricane);
             BuffRemove(BuffType.SuperiorMagicShield);
             BuffRemove(BuffType.SpiritSanctuary);
+            BuffRemove(BuffType.RallyingCry);
             BuffRemove(BuffType.ElementalSwords);
 
             SEnvir.EventLogs.RemoveAll(x => x.PlayerIndex == Character.Index);
@@ -9554,6 +9555,7 @@ namespace Server.Models
                 case BuffType.ElementalHurricane:
                 case BuffType.SuperiorMagicShield:
                 case BuffType.SpiritSanctuary:
+                case BuffType.RallyingCry:
                 case BuffType.ElementalSwords:
                     info.IsTemporary = true;
                     break;
@@ -16290,6 +16292,7 @@ namespace Server.Models
             RevivalTime = SEnvir.Now + Config.AutoReviveDelay;
 
             BuffRemove(BuffType.SpiritSanctuary);
+            BuffRemove(BuffType.RallyingCry);
             RemoveMount();
 
             TradeClose();

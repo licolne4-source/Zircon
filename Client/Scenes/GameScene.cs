@@ -3441,6 +3441,8 @@ namespace Client.Scenes
                 case MagicType.FireBounce:
                 case MagicType.ThunderBolt:
                 case MagicType.ArcaneLance:
+                case MagicType.ManaSiphon:
+                case MagicType.SpiritRelay:
                 case MagicType.ChainLightning:
                 case MagicType.IceBlades:
                 case MagicType.Cyclone:
@@ -3475,9 +3477,11 @@ namespace Client.Scenes
                         else
                             MapObject.MagicObject = null;
                     }
-                    if (magic.Info.Magic == MagicType.ArcaneLance && target == null) return;
+                    if ((magic.Info.Magic == MagicType.ArcaneLance || magic.Info.Magic == MagicType.ManaSiphon ||
+                        magic.Info.Magic == MagicType.SpiritRelay) && target == null) return;
                     break;
                 case MagicType.IronReprisal:
+                case MagicType.ShadowFlank:
                     if (CanAttackTarget(MouseObject))
                         target = MouseObject;
                     if (target == null || !Functions.InRange(User.CurrentLocation, target.CurrentLocation, 1)) return;
@@ -3560,6 +3564,7 @@ namespace Client.Scenes
                     break;
 
                 case MagicType.SpiritSanctuary:
+                case MagicType.RallyingCry:
                     target = User;
                     direction = MirDirection.Down;
                     break;

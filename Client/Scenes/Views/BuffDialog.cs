@@ -190,6 +190,7 @@ namespace Client.Scenes.Views
                     case BuffType.Defiance:
                         icon.Index = 97;
                         break;
+                    case BuffType.RallyingCry:
                     case BuffType.Might:
                         icon.Index = 96;
                         break;
@@ -396,6 +397,9 @@ namespace Client.Scenes.Views
                     break;
                 case BuffType.StrengthOfFaith:
                     text = $"Strength Of Faith\n";
+                    break;
+                case BuffType.RallyingCry:
+                    text = $"Rallying Cry\n\nDC / MC / SC: +{buff.Extra}%\n";
                     break;
                 case BuffType.SpiritSanctuary:
                     text = $"Spirit Sanctuary\n\nDirect damage reduction: {buff.Extra}% PvE / {buff.Extra / 2}% PvP.\n";

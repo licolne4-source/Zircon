@@ -1651,6 +1651,35 @@ namespace Client.Envir
 
                         //DXSoundManager.Play(SoundIndex.FlashOfLightEnd);
                         break;
+                    case Effect.RallyingCryCast:
+                        ob.Effects.Add(new MirEffect(60, 10, TimeSpan.FromMilliseconds(80), LibraryFile.MagicEx2, 60, 60, Globals.NoneColour)
+                        {
+                            Target = ob,
+                            Blend = true,
+                        });
+                        break;
+                    case Effect.ManaSiphonImpact:
+                        ob.Effects.Add(new MirEffect(430, 5, TimeSpan.FromMilliseconds(100), LibraryFile.MagicEx, 35, 35, Globals.WindColour)
+                        {
+                            Target = ob,
+                            Blend = true,
+                        });
+                        break;
+                    case Effect.SpiritRelayImpact:
+                        ob.Effects.Add(new MirEffect(170, 8, TimeSpan.FromMilliseconds(100), LibraryFile.Magic, 20, 80, Globals.HolyColour)
+                        {
+                            Target = ob,
+                            Blend = true,
+                        });
+                        break;
+                    case Effect.ShadowFlankImpact:
+                        ob.Effects.Add(new MirEffect(2200, 6, TimeSpan.FromMilliseconds(100), LibraryFile.MagicEx5, 0, 0, Globals.NoneColour)
+                        {
+                            Target = ob,
+                            Blend = true,
+                            Direction = ob.Direction
+                        });
+                        break;
                     case Effect.ArcaneLanceImpact:
                         ob.Effects.Add(new MirEffect(1450, 3, TimeSpan.FromMilliseconds(150), LibraryFile.Magic, 150, 50, Globals.LightningColour)
                         {

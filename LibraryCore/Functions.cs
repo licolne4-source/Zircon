@@ -193,6 +193,7 @@ namespace Library
                 case MagicType.IceBolt:
                 case MagicType.LightningBall:
                 case MagicType.GustBlast:
+                case MagicType.ManaSiphon:
                 case MagicType.ScortchedEarth:
                 case MagicType.LightningBeam:
                 case MagicType.AdamantineFireBall:
@@ -223,8 +224,10 @@ namespace Library
                 case MagicType.BindingTalisman:
                 case MagicType.BrainStorm:
                 case MagicType.CelestialRift:
+                case MagicType.SpiritRelay:
 
                 case MagicType.Hemorrhage:
+                case MagicType.ShadowFlank:
                 case MagicType.FlamingDaggers:
                 case MagicType.Shredding:
                     return MirAnimation.Combat1;
@@ -328,6 +331,7 @@ namespace Library
                     return MirAnimation.Combat10;
 
                 case MagicType.Defiance:
+                case MagicType.RallyingCry:
                 case MagicType.Might:
                 case MagicType.ReflectDamage:
                 case MagicType.Fetter:
