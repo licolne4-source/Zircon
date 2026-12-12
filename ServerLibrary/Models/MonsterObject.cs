@@ -2795,6 +2795,7 @@ namespace Server.Models
                     if (EXPOwner.Stats[Stat.Rebirth] > 0 && ExtraExperienceRate > 0)
                         exp /= ExtraExperienceRate;
 
+                    exp += EXPOwner.Companion?.PlayerExperienceBonus(this, exp) ?? 0;
                     EXPOwner.GainExperience(exp, PlayerTagged, Level);
 
                     EXPOwner.LogMilestone(MilestoneType.MonsterKill, 1, monster: MonsterInfo);
@@ -2818,6 +2819,7 @@ namespace Server.Models
                     if (player.Stats[Stat.Rebirth] > 0 && ExtraExperienceRate > 0)
                         expfinal /= ExtraExperienceRate;
 
+                    expfinal += player.Companion?.PlayerExperienceBonus(this, expfinal) ?? 0;
                     player.GainExperience(expfinal, PlayerTagged, Level);
 
                     player.LogMilestone(MilestoneType.MonsterKill, 1, monster: MonsterInfo);

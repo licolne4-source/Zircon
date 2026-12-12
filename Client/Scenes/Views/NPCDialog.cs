@@ -4446,11 +4446,12 @@ namespace Client.Scenes.Views
             NameLabel.Text = SelectedUserCompanion.Name;
             LevelLabel.Text = $"Lv. {SelectedUserCompanion.Level}";
 
-            var info = Globals.CompanionLevelInfoList.Binding.First(x => x.Level == SelectedUserCompanion.Level);
+            var info = CompanionAdventures.FindLevel(Globals.CompanionLevelInfoList.Binding, SelectedUserCompanion.Level);
 
-            ExpLabel.Text = info.MaxExperience > 0 ? $"{SelectedUserCompanion.Experience / (decimal)info.MaxExperience:p2}" : "100%";
+            int maxExperience = info?.MaxExperience ?? 0;
+            ExpLabel.Text = maxExperience > 0 ? $"{SelectedUserCompanion.Experience / (decimal)maxExperience:p2}" : "MAX";
 
-            HungerLabel.Text = $"{SelectedUserCompanion.Hunger} of {info.MaxHunger}";
+            HungerLabel.Text = $"{SelectedUserCompanion.Hunger} of {info?.MaxHunger ?? 0}";
 
             SelectedUserCompanionChanged?.Invoke(this, EventArgs.Empty);
         }
@@ -4582,11 +4583,12 @@ namespace Client.Scenes.Views
 
                 if (SelectedUserCompanion == null) return;
 
-                var info = Globals.CompanionLevelInfoList.Binding.First(x => x.Level == SelectedUserCompanion.Level);
+                var info = CompanionAdventures.FindLevel(Globals.CompanionLevelInfoList.Binding, SelectedUserCompanion.Level);
 
                 if (info == null) return;
 
-                float percent = Math.Min(1, Math.Max(0, SelectedUserCompanion.Experience / (float)info.MaxExperience));
+                float percent = info.Value.MaxExperience <= 0 ? 1f
+                    : Math.Clamp(SelectedUserCompanion.Experience / (float)info.Value.MaxExperience, 0f, 1f);
 
                 if (percent == 0) return;
 
@@ -4608,11 +4610,11 @@ namespace Client.Scenes.Views
 
                 if (SelectedUserCompanion == null) return;
 
-                var info = Globals.CompanionLevelInfoList.Binding.First(x => x.Level == SelectedUserCompanion.Level);
+                var info = CompanionAdventures.FindLevel(Globals.CompanionLevelInfoList.Binding, SelectedUserCompanion.Level);
 
                 if (info == null) return;
 
-                float percent = Math.Min(1, Math.Max(0, SelectedUserCompanion.Hunger / (float)info.MaxHunger));
+                float percent = Math.Min(1, Math.Max(0, SelectedUserCompanion.Hunger / (float)Math.Max(1, info.Value.MaxHunger)));
 
                 if (percent == 0) return;
 

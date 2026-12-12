@@ -1,6 +1,6 @@
-﻿using Server.Envir.Commands.Exceptions;
+﻿using Library;
+using Server.Envir.Commands.Exceptions;
 using Server.Models;
-using S = Library.Network.ServerPackets;
 
 namespace Server.Envir.Commands.Command.Admin
 {
@@ -15,20 +15,17 @@ namespace Server.Envir.Commands.Command.Admin
                 ThrowNewInvalidParametersException();
 
             int level;
-            if (!int.TryParse(vals[1], out level) || level <= 0 || level >= 16)
+            if (!int.TryParse(vals[1], out level) || level <= 0 || CompanionAdventures.FindLevel(SEnvir.CompanionLevelInfoList.Binding, level) == null)
                 ThrowNewInvalidParametersException();
 
             if (player.Companion == null)
                 throw new UserCommandException(string.Format("{0} does not have a companion active.", player.Name));
 
             player.Companion.UserCompanion.Level = level;
-            player.Enqueue(new S.CompanionUpdate
-            {
-                Level = level,
-                Experience = player.Companion.UserCompanion.Experience,
-                Hunger = player.Companion.UserCompanion.Hunger
-            });
+            player.Companion.UserCompanion.Experience = 0;
+            player.Companion.RefreshStats();
             player.Companion.CheckSkills();
+            player.Companion.SendLevelUpdate();
         }
     }
 }

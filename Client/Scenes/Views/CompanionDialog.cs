@@ -23,7 +23,7 @@ namespace Client.Scenes.Views
         private DXTab CompanionTab;
 
         public DXItemCell[] EquipmentGrid;
-        private CompanionLevelInfo Info;
+        private CompanionLevelSettings? Info;
         public MonsterObject CompanionDisplay;
         public Point CompanionDisplayPoint;
 
@@ -385,7 +385,8 @@ namespace Client.Scenes.Views
 
                 if (Info == null || GameScene.Game.Companion == null) return;
 
-                float percent = Math.Min(1, Math.Max(0, GameScene.Game.Companion.Experience / (float)Info.MaxExperience));
+                float percent = Info.Value.MaxExperience <= 0 ? 1f
+                    : Math.Clamp(GameScene.Game.Companion.Experience / (float)Info.Value.MaxExperience, 0f, 1f);
 
                 if (percent == 0) return;
 
@@ -431,7 +432,7 @@ namespace Client.Scenes.Views
 
                 if (Info == null || GameScene.Game.Companion == null) return;
 
-                float percent = Math.Min(1, Math.Max(0, GameScene.Game.Companion.Hunger / (float)Info.MaxHunger));
+                float percent = Math.Min(1, Math.Max(0, GameScene.Game.Companion.Hunger / (float)Math.Max(1, Info.Value.MaxHunger)));
 
                 if (percent == 0) return;
 
@@ -498,79 +499,16 @@ namespace Client.Scenes.Views
             };
             BonusControl.MouseWheel += BonusScrollBar.DoMouseWheel;
 
-            int i = 0;
-            CompanionBonusStat bonusStat;
+            foreach (int level in new[] { 3, 5, 7, 10, 11, 13, 15 })
+                AddBonusRow(level);
 
-            BonusStats.Add(bonusStat = new()
-            {
-                Parent = BonusControl,
-                Location = new Point(0, 5 + (i * 57)),
-                Index = i,
-                Level = 3
-            });
-            bonusStat.MouseWheel += BonusScrollBar.DoMouseWheel;
+            AddBonusRow(CompanionAdventures.BondBonusLevel, "+1 Bond per PvE kill");
+            AddBonusRow(CompanionAdventures.AidHealthLevel, "Field Aid: +2% max HP");
+            AddBonusRow(CompanionAdventures.ExperienceBonusLevel, "+3% player PvE EXP");
+            AddBonusRow(CompanionAdventures.AidManaLevel, "Field Aid: +2% max MP");
+            AddBonusRow(CompanionAdventures.AidCooldownLevel, "Field Aid every 45 sec.");
 
-            i++;
-            BonusStats.Add(bonusStat = new()
-            {
-                Parent = BonusControl,
-                Location = new Point(0, 5 + (i * 57)),
-                Index = i,
-                Level = 5
-            });
-            bonusStat.MouseWheel += BonusScrollBar.DoMouseWheel;
-
-            i++;
-            BonusStats.Add(bonusStat = new()
-            {
-                Parent = BonusControl,
-                Location = new Point(0, 5 + (i * 57)),
-                Index = i,
-                Level = 7
-            });
-            bonusStat.MouseWheel += BonusScrollBar.DoMouseWheel;
-
-            i++;
-            BonusStats.Add(bonusStat = new()
-            {
-                Parent = BonusControl,
-                Location = new Point(0, 5 + (i * 57)),
-                Index = i,
-                Level = 10
-            });
-            bonusStat.MouseWheel += BonusScrollBar.DoMouseWheel;
-
-            i++;
-            BonusStats.Add(bonusStat = new()
-            {
-                Parent = BonusControl,
-                Location = new Point(0, 5 + (i * 57)),
-                Index = i,
-                Level = 11
-            });
-            bonusStat.MouseWheel += BonusScrollBar.DoMouseWheel;
-
-            i++;
-            BonusStats.Add(bonusStat = new()
-            {
-                Parent = BonusControl,
-                Location = new Point(0, 5 + (i * 57)),
-                Index = i,
-                Level = 13
-            });
-            bonusStat.MouseWheel += BonusScrollBar.DoMouseWheel;
-
-            i++;
-            BonusStats.Add(bonusStat = new()
-            {
-                Parent = BonusControl,
-                Location = new Point(0, 5 + (i * 57)),
-                Index = i,
-                Level = 15
-            });
-            bonusStat.MouseWheel += BonusScrollBar.DoMouseWheel;
-
-            BonusScrollBar.MaxValue = (BonusStats.Count * 57) + 15;
+            BonusScrollBar.MaxValue = BonusStats.Count * 57 + 15;
             BonusScrollBar.ValueChanged += (o, e) => UpdateBonusLocations();
 
             #endregion
@@ -715,6 +653,26 @@ namespace Client.Scenes.Views
 
         #region Methods
 
+        private void AddBonusRow(int level, string description = null)
+        {
+            var row = new CompanionBonusStat
+            {
+                Parent = BonusControl,
+                Location = new Point(0, 5 + BonusStats.Count * 57),
+                Index = BonusStats.Count,
+                Level = level,
+            };
+
+            if (description != null)
+            {
+                row.LevelLabel.Text = $"Lv. {level} Bonus";
+                row.StatLabel.Text = description;
+            }
+
+            row.MouseWheel += BonusScrollBar.DoMouseWheel;
+            BonusStats.Add(row);
+        }
+
         public void UpdateBonusLocations()
         {
             int y = -BonusScrollBar.Value;
@@ -730,8 +688,9 @@ namespace Client.Scenes.Views
             if (bonus == null) return;
 
             bonus.LevelLabel.Text = $"Lv. {level} Bonus";
-            bonus.StatLabel.Text = stats == null ? "Not Gained" : stats.GetDisplay(stats.Values.Keys.First());
-            bonus.StatLabel.ForeColour = stats == null ? Color.Red : Color.LimeGreen;
+            bool gained = stats?.Count > 0;
+            bonus.StatLabel.Text = gained ? stats.GetDisplay(stats.Values.Keys.First()) : "Not Gained";
+            bonus.StatLabel.ForeColour = gained ? Color.LimeGreen : Color.Red;
         }
 
         private void ChangeView(string view)
@@ -853,15 +812,19 @@ namespace Client.Scenes.Views
 
         public void Refresh()
         {
-            LevelLabel.Text = "Lv. " + GameScene.Game.Companion.Level.ToString();
+            var companion = GameScene.Game.Companion;
+            if (companion == null) return;
 
-            Info = Globals.CompanionLevelInfoList.Binding.First(x => x.Level == GameScene.Game.Companion.Level);
+            LevelLabel.Text = $"Lv. {companion.Level}";
+            Info = CompanionAdventures.FindLevel(Globals.CompanionLevelInfoList.Binding, companion.Level);
+            int maxExperience = Info?.MaxExperience ?? 0;
+            bool expedition = CompanionAdventures.UsesExpeditionExperience(companion.Level) && maxExperience > 0;
 
-            HealthLabel.Text = GameScene.Game.Companion != null ? "100%" : "0%";
-
-            ExperienceLabel.Text = Info.MaxExperience > 0 ? $"{GameScene.Game.Companion.Experience / (decimal)Info.MaxExperience:p2}" : "100%";
-
-            HungerLabel.Text = $"{GameScene.Game.Companion.Hunger} of {Info.MaxHunger}";
+            HealthLabel.Text = "100%";
+            ExperienceLabel.Text = maxExperience <= 0 ? "MAX"
+                : expedition ? $"{companion.Experience:N0} / {maxExperience:N0}" : $"{companion.Experience / (decimal)maxExperience:p2}";
+            ExperienceLabel.Hint = expedition ? "PvE kills grant 1 EXP. Bosses grant 15 EXP." : string.Empty;
+            HungerLabel.Text = $"{companion.Hunger} of {Info?.MaxHunger ?? 0}";
 
             WeightLabel.Text = $"{BagWeight} / {MaxBagWeight}";
             WeightLabel.ForeColour = BagWeight >= MaxBagWeight ? Color.Red : Color.White;
@@ -873,6 +836,11 @@ namespace Client.Scenes.Views
             UpdateBonus(11, GameScene.Game.Companion.Level11);
             UpdateBonus(13, GameScene.Game.Companion.Level13);
             UpdateBonus(15, GameScene.Game.Companion.Level15);
+
+            foreach (var bonus in BonusStats.Where(row => row.Level >= CompanionAdventures.BondBonusLevel))
+                bonus.StatLabel.ForeColour = companion.Level >= bonus.Level ? Color.LimeGreen : Color.Gray;
+
+            RefreshBond();
 
             for (int i = 0; i < InventoryGrid.Grid.Length; i++)
                 InventoryGrid.Grid[i].Enabled = i < InventorySize;
@@ -891,9 +859,13 @@ namespace Client.Scenes.Views
         {
             int rank = CompanionAdventures.FieldAidRank(Bond);
             BondLabel.Text = $"Bond {Bond}/{CompanionAdventures.MaximumBond}   |   Aid {rank}/5";
+            int level = GameScene.Game?.Companion?.Level ?? 0;
+            int health = CompanionAdventures.AidHealthPercent(rank, level);
+            int mana = CompanionAdventures.AidManaPercent(rank, level);
+            int seconds = CompanionAdventures.AidCooldownSeconds(level);
             string aid = rank == 0
                 ? "Field Aid unlocks at 100 Bond."
-                : $"Field Aid restores {rank * 2}% HP and {rank}% MP after a PvE kill, once a minute.";
+                : $"Field Aid restores {health}% HP and {mana}% MP after a PvE kill, every {seconds} sec.";
             BondLabel.Hint = $"Today: {BondToday}/{CompanionAdventures.DailyBondLimit}  |  Boss bonus: {(BossBonusAwarded ? "earned" : "available")}"
                 + "\nEarn Bond with a fed companion by defeating PvE monsters near your level and bosses."
                 + $"\n{aid}\nDaily progress resets at 00:00 UTC.";

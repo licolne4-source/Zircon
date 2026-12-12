@@ -22,7 +22,7 @@ namespace Server.Models.Monsters
         public UserCompanion UserCompanion;
         public PlayerObject CompanionOwner;
 
-        public CompanionLevelInfo LevelInfo;
+        public CompanionLevelSettings LevelInfo;
 
         public UserItem[] Inventory;
         public UserItem[] Equipment;
@@ -104,7 +104,8 @@ namespace Server.Models.Monsters
             Stats.Clear();
             Stats.Add(MonsterInfo.Stats);
 
-            LevelInfo = SEnvir.CompanionLevelInfoList.Binding.First(x => x.Level == UserCompanion.Level);
+            LevelInfo = CompanionAdventures.FindLevel(SEnvir.CompanionLevelInfoList.Binding, UserCompanion.Level)
+                ?? throw new InvalidOperationException($"Missing companion level {UserCompanion.Level}.");
 
             MoveDelay = MonsterInfo.MoveDelay;
             AttackDelay = MonsterInfo.AttackDelay;
@@ -662,14 +663,68 @@ namespace Server.Models.Monsters
             return hasFilterType && hasRarity && hasClass;
         }
 
+        public bool IsEligibleForExpedition(MonsterObject monster)
+        {
+            return UserCompanion.Hunger > 0 && CurrentMap == monster.CurrentMap
+                && !CompanionOwner.Dead && !CompanionOwner.InSafeZone && monster.Master == null
+                && (monster.MonsterInfo.IsBoss || monster.Level >= CompanionOwner.Level - 20);
+        }
+
+        public decimal PlayerExperienceBonus(MonsterObject monster, decimal experience)
+        {
+            int percent = CompanionAdventures.PlayerExperiencePercent(UserCompanion.Level);
+            return percent > 0 && experience > 0 && IsEligibleForExpedition(monster) ? experience * percent / 100 : 0;
+        }
+
+        public void GainLevelExperience(int amount, bool fromExpedition)
+        {
+            if (LevelInfo.MaxExperience <= 0 || amount <= 0) return;
+
+            long experience = (long)UserCompanion.Experience + amount;
+            while (experience >= LevelInfo.MaxExperience)
+            {
+                int nextLevel = UserCompanion.Level + 1;
+                if (CompanionAdventures.FindLevel(SEnvir.CompanionLevelInfoList.Binding, nextLevel) == null)
+                {
+                    experience = LevelInfo.MaxExperience;
+                    break;
+                }
+
+                experience = fromExpedition ? experience - LevelInfo.MaxExperience : 0;
+                UserCompanion.Level = nextLevel;
+                CheckSkills();
+                RefreshStats();
+
+                if (LevelInfo.MaxExperience <= 0)
+                {
+                    experience = 0;
+                    break;
+                }
+            }
+
+            UserCompanion.Experience = (int)experience;
+        }
+
+        public void SendLevelUpdate()
+        {
+            CompanionOwner.Enqueue(new S.CompanionUpdate
+            {
+                Level = UserCompanion.Level,
+                Experience = UserCompanion.Experience,
+                Hunger = UserCompanion.Hunger,
+            });
+        }
+
         public void OnPvEKill(MonsterObject monster)
         {
-            if (UserCompanion.Hunger <= 0 || CurrentMap != monster.CurrentMap
-                || CompanionOwner.Dead || CompanionOwner.InSafeZone || monster.Master != null)
-                return;
+            if (!IsEligibleForExpedition(monster)) return;
 
             bool boss = monster.MonsterInfo.IsBoss;
-            if (!boss && monster.Level < CompanionOwner.Level - 20) return;
+            if (CompanionAdventures.UsesExpeditionExperience(UserCompanion.Level) && LevelInfo.MaxExperience > 0)
+            {
+                GainLevelExperience(boss ? 15 : 1, fromExpedition: true);
+                SendLevelUpdate();
+            }
 
             DateTime now = DateTime.UtcNow;
             DateTime day = now.Date;
@@ -677,7 +732,7 @@ namespace Server.Models.Monsters
             bool sameDay = UserCompanion.BondDay == day;
             int today = sameDay ? UserCompanion.BondToday : 0;
             bool bossBonusAwarded = sameDay && UserCompanion.BondBossBonusAwarded;
-            int gain = CompanionAdventures.BondGain(UserCompanion.Bond, today, boss, bossBonusAwarded);
+            int gain = CompanionAdventures.BondGain(UserCompanion.Bond, today, boss, bossBonusAwarded, UserCompanion.Level);
             if (gain > 0)
             {
                 UserCompanion.BondDay = day;
@@ -699,11 +754,11 @@ namespace Server.Models.Monsters
 
             int maxHP = CompanionOwner.Stats[Stat.Health];
             int maxMP = CompanionOwner.Stats[Stat.Mana];
-            int hp = CompanionAdventures.Recovery(maxHP, CompanionOwner.CurrentHP, rank * 2);
-            int mp = CompanionAdventures.Recovery(maxMP, CompanionOwner.CurrentMP, rank);
+            int hp = CompanionAdventures.Recovery(maxHP, CompanionOwner.CurrentHP, CompanionAdventures.AidHealthPercent(rank, UserCompanion.Level));
+            int mp = CompanionAdventures.Recovery(maxMP, CompanionOwner.CurrentMP, CompanionAdventures.AidManaPercent(rank, UserCompanion.Level));
             if (hp == 0 && mp == 0) return;
 
-            CompanionOwner.Character.CompanionAidReadyUtc = now.AddMinutes(1);
+            CompanionOwner.Character.CompanionAidReadyUtc = now.AddSeconds(CompanionAdventures.AidCooldownSeconds(UserCompanion.Level));
             if (hp > 0) CompanionOwner.ChangeHP(hp);
             if (mp > 0) CompanionOwner.ChangeMP(mp);
 

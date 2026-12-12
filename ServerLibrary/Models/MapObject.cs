@@ -439,32 +439,19 @@ namespace Server.Models
                             player.Companion.UserCompanion.Hunger--;
                         }
 
-                        if (player.Companion.LevelInfo.MaxExperience > 0)
+                        if (player.Companion.LevelInfo.MaxExperience > 0
+                            && !CompanionAdventures.UsesExpeditionExperience(player.Companion.UserCompanion.Level))
                         {
                             int highest = player.Character.Account.Companions.Max(x => x.Level);
 
                             if (highest <= player.Companion.UserCompanion.Level)
                                 highest = 1;
 
-                            player.Companion.UserCompanion.Experience += highest + Stats[Stat.CompanionRate];
-
-                            if (player.Companion.UserCompanion.Experience >= player.Companion.LevelInfo.MaxExperience)
-                            {
-                                player.Companion.UserCompanion.Experience = 0;
-                                player.Companion.UserCompanion.Level++;
-                                player.Companion.CheckSkills();
-                                player.Companion.RefreshStats();
-                            }
+                            player.Companion.GainLevelExperience(highest + Stats[Stat.CompanionRate], fromExpedition: false);
                         }
 
                         player.Companion.AutoFeed();
-
-                        player.Enqueue(new S.CompanionUpdate
-                        {
-                            Level = player.Companion.UserCompanion.Level,
-                            Experience = player.Companion.UserCompanion.Experience,
-                            Hunger = player.Companion.UserCompanion.Hunger,
-                        });
+                        player.Companion.SendLevelUpdate();
 
                         if (player.Companion.UserCompanion.Hunger <= 0)
                             expiredBuffs.Add(buff);
