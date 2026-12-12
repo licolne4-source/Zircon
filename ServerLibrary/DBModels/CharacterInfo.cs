@@ -820,33 +820,19 @@ namespace Server.DBModels
         }
         private string _GroupLootItemTypes = "";
 
-        public CompanionLootProfile CompanionProfile
+        public DateTime CompanionAidReadyUtc
         {
-            get => _CompanionProfile;
+            get => _CompanionAidReadyUtc;
             set
             {
-                if (_CompanionProfile == value) return;
+                if (_CompanionAidReadyUtc == value) return;
 
-                var oldValue = _CompanionProfile;
-                _CompanionProfile = value;
-                OnChanged(oldValue, value, nameof(CompanionProfile));
+                DateTime oldValue = _CompanionAidReadyUtc;
+                _CompanionAidReadyUtc = value;
+                OnChanged(oldValue, value, nameof(CompanionAidReadyUtc));
             }
         }
-        private CompanionLootProfile _CompanionProfile;
-
-        public string CompanionMaterialList
-        {
-            get => _CompanionMaterialList;
-            set
-            {
-                if (_CompanionMaterialList == value) return;
-
-                var oldValue = _CompanionMaterialList;
-                _CompanionMaterialList = value;
-                OnChanged(oldValue, value, nameof(CompanionMaterialList));
-            }
-        }
-        private string _CompanionMaterialList = string.Empty;
+        private DateTime _CompanionAidReadyUtc;
 
         public string FiltersClass
         {

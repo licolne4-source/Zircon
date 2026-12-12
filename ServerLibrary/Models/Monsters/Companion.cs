@@ -118,9 +118,6 @@ namespace Server.Models.Monsters
             }
 
             Stats[Stat.CompanionBagWeight] += LevelInfo.InventoryWeight;
-            int bondBonus = CompanionAdventures.BagWeightBonusPercent(UserCompanion.Bond);
-            int capacity = Stats[Stat.CompanionBagWeight];
-            Stats[Stat.CompanionBagWeight] = (int)Math.Min(int.MaxValue, capacity + (long)capacity * bondBonus / 100);
             Stats[Stat.CompanionInventory] += LevelInfo.InventorySpace;
 
             RefreshWeight();
@@ -186,32 +183,27 @@ namespace Server.Models.Monsters
             if (!CanMove || SEnvir.Now < SearchTime) return;
 
             int bestDistance = int.MaxValue;
-            int bestPriority = -1;
+
             List<ItemObject> closest = new List<ItemObject>();
-            CompanionLootProfile profile = CompanionOwner.Character.CompanionProfile;
 
             foreach (MapObject ob in CompanionOwner.VisibleObjects)
             {
-                if (ob is not ItemObject item || !item.MonsterDrop || item.Item == null) continue;
+                if (ob.Race != ObjectType.Item) continue;
 
-                int distance = Functions.Distance(item.CurrentLocation, CurrentLocation);
+                int distance = Functions.Distance(ob.CurrentLocation, CurrentLocation);
+
                 if (distance > ViewRange) continue;
 
-                int priority = 0;
-                if (profile == CompanionLootProfile.Bosses)
-                {
-                    bool questItem = (item.Item.Flags & UserItemFlags.QuestItem) != 0;
-                    priority = CompanionAdventures.LootPriority(profile, GetLootDefinition(item.Item).Rarity, questItem);
-                }
+                if (distance > bestDistance) continue;
 
-                if (priority < bestPriority || priority == bestPriority && distance > bestDistance) continue;
-                if (!item.CanPickUpItem(this)) continue;
+                ItemObject item = (ItemObject)ob;
 
-                if (priority != bestPriority || distance != bestDistance) closest.Clear();
+                if (!item.MonsterDrop || !item.CanPickUpItem(this)) continue;
+
+                if (distance != bestDistance) closest.Clear();
 
                 closest.Add(item);
                 bestDistance = distance;
-                bestPriority = priority;
             }
 
             if (closest.Count == 0)
@@ -221,14 +213,8 @@ namespace Server.Models.Monsters
             }
 
             TargetItem = closest[SEnvir.Random.Next(closest.Count)];
-        }
 
-        public void RefreshLootProfile()
-        {
-            TargetItem = null;
-            SearchTime = SEnvir.Now;
         }
-
         public override void ProcessRoam()
         {
             // If the companion has a target, roaming logic is skipped
@@ -613,58 +599,42 @@ namespace Server.Models.Monsters
             return true;
         }
 
-        private static ItemInfo GetLootDefinition(UserItem item)
-        {
-            if (item.Info.ItemEffect != ItemEffect.ItemPart || item.Stats[Stat.ItemIndex] <= 0)
-                return item.Info;
-
-            return SEnvir.ItemInfoList.Binding.FirstOrDefault(x => x.Index == item.Stats[Stat.ItemIndex]) ?? item.Info;
-        }
-
         public bool FilterCompanionPicks(ItemCheck check)
         {
             if (SEnvir.IsCurrencyItem(check.Info)) return true;
 
-            CompanionLootProfile profile = CompanionOwner.Character.CompanionProfile;
-            if (profile == CompanionLootProfile.Bosses) return true;
-
-            ItemInfo definition = check.Item != null ? GetLootDefinition(check.Item) : check.Info;
-
-            if (profile == CompanionLootProfile.Training || profile == CompanionLootProfile.Materials)
-            {
-                if ((check.Flags & UserItemFlags.QuestItem) != 0) return true;
-
-                bool material = CompanionAdventures.IsMaterial(check.Info.ItemType) || check.Info.ItemEffect == ItemEffect.ItemPart;
-                if (profile == CompanionLootProfile.Training)
-                    return material || check.Info.ItemType == ItemType.Consumable || definition.Rarity == Rarity.Elite;
-
-                string[] names = CompanionAdventures.MaterialNames(CompanionOwner.Character.CompanionMaterialList);
-                if (names.Length == 0) return material;
-
-                return names.Contains(check.Info.ItemName, StringComparer.OrdinalIgnoreCase)
-                    || names.Contains(definition.ItemName, StringComparer.OrdinalIgnoreCase);
-            }
-
-            ItemType itemType = definition.ItemType;
-            Rarity itemRarity = definition.Rarity;
-            RequiredClass itemClass = definition.RequiredClass;
-            string[] listClass = CompanionOwner.FiltersClass.Split(',', StringSplitOptions.RemoveEmptyEntries);
-            string[] listRarity = CompanionOwner.FiltersRarity.Split(',', StringSplitOptions.RemoveEmptyEntries);
-            string[] listType = CompanionOwner.FiltersItemType.Split(',', StringSplitOptions.RemoveEmptyEntries);
+            ItemType itemType;
+            Rarity itemRarity;
+            RequiredClass itemClass;
+            List<string> listClass = CompanionOwner.FiltersClass.Split(',', StringSplitOptions.RemoveEmptyEntries).ToList();
+            List<string> listRarity = CompanionOwner.FiltersRarity.Split(',', StringSplitOptions.RemoveEmptyEntries).ToList();
+            List<string> listType = CompanionOwner.FiltersItemType.Split(',', StringSplitOptions.RemoveEmptyEntries).ToList();
 
             bool hasFilterType = true;
             bool hasClass = true;
             bool hasRarity = true;
 
-            if (listType.Length > 0)
+            if (check.Info.ItemEffect == ItemEffect.ItemPart && check.Item.Stats[Stat.ItemIndex] > 0)
+            {
+                itemType = SEnvir.ItemInfoList.Binding.First(x => x.Index == check.Item.Stats[Stat.ItemIndex]).ItemType;
+                itemRarity = SEnvir.ItemInfoList.Binding.First(x => x.Index == check.Item.Stats[Stat.ItemIndex]).Rarity;
+                itemClass = SEnvir.ItemInfoList.Binding.First(x => x.Index == check.Item.Stats[Stat.ItemIndex]).RequiredClass;
+            }
+            else
+            {
+                itemType = check.Info.ItemType;
+                itemRarity = check.Info.Rarity;
+                itemClass = check.Info.RequiredClass;
+            }
+            if (listType.Count > 0)
             {
                 hasFilterType = listType.Contains(itemType.ToString());
             }
-            if (listRarity.Length > 0)
+            if (listRarity.Count > 0)
             {
                 hasRarity = listRarity.Contains(itemRarity.ToString());
             }
-            if (listClass.Length > 0)
+            if (listClass.Count > 0)
             {
                 if (itemClass != RequiredClass.All)
                 {
@@ -692,32 +662,52 @@ namespace Server.Models.Monsters
             return hasFilterType && hasRarity && hasClass;
         }
 
-        public void GainBond(MonsterObject monster)
+        public void OnPvEKill(MonsterObject monster)
         {
-            if (UserCompanion.Bond >= CompanionAdventures.MaximumBond || UserCompanion.Hunger <= 0
-                || CurrentMap != monster.CurrentMap || CompanionOwner.InSafeZone || monster.Master != null)
+            if (UserCompanion.Hunger <= 0 || CurrentMap != monster.CurrentMap
+                || CompanionOwner.Dead || CompanionOwner.InSafeZone || monster.Master != null)
                 return;
 
             bool boss = monster.MonsterInfo.IsBoss;
             if (!boss && monster.Level < CompanionOwner.Level - 20) return;
 
-            DateTime day = DateTime.UtcNow.Date;
+            DateTime now = DateTime.UtcNow;
+            DateTime day = now.Date;
+
             bool sameDay = UserCompanion.BondDay == day;
             int today = sameDay ? UserCompanion.BondToday : 0;
             bool bossBonusAwarded = sameDay && UserCompanion.BondBossBonusAwarded;
             int gain = CompanionAdventures.BondGain(UserCompanion.Bond, today, boss, bossBonusAwarded);
-            if (gain == 0) return;
+            if (gain > 0)
+            {
+                UserCompanion.BondDay = day;
+                UserCompanion.BondToday = today + gain;
+                UserCompanion.BondBossBonusAwarded = boss || bossBonusAwarded;
+                UserCompanion.Bond += gain;
+                SendBondUpdate();
+            }
 
-            int previousBonus = CompanionAdventures.BagWeightBonusPercent(UserCompanion.Bond);
-            UserCompanion.BondDay = day;
-            UserCompanion.BondToday = today + gain;
-            UserCompanion.BondBossBonusAwarded = boss || bossBonusAwarded;
-            UserCompanion.Bond += gain;
+            ApplyFieldAid(now);
+        }
 
-            if (CompanionAdventures.BagWeightBonusPercent(UserCompanion.Bond) != previousBonus)
-                RefreshStats();
+        private void ApplyFieldAid(DateTime now)
+        {
+            int rank = CompanionAdventures.FieldAidRank(UserCompanion.Bond);
+            if (rank == 0 || now < CompanionOwner.Character.CompanionAidReadyUtc
+                || SEnvir.Now - CompanionOwner.PvPTime < TimeSpan.FromSeconds(30))
+                return;
 
-            SendBondUpdate();
+            int maxHP = CompanionOwner.Stats[Stat.Health];
+            int maxMP = CompanionOwner.Stats[Stat.Mana];
+            int hp = CompanionAdventures.Recovery(maxHP, CompanionOwner.CurrentHP, rank * 2);
+            int mp = CompanionAdventures.Recovery(maxMP, CompanionOwner.CurrentMP, rank);
+            if (hp == 0 && mp == 0) return;
+
+            CompanionOwner.Character.CompanionAidReadyUtc = now.AddMinutes(1);
+            if (hp > 0) CompanionOwner.ChangeHP(hp);
+            if (mp > 0) CompanionOwner.ChangeMP(mp);
+
+            CompanionOwner.Connection.ReceiveChat($"{UserCompanion.Name} restores {hp} HP and {mp} MP.", MessageType.System);
         }
 
         public void SendBondUpdate()

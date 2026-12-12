@@ -2800,7 +2800,7 @@ namespace Server.Models
                     EXPOwner.LogMilestone(MilestoneType.MonsterKill, 1, monster: MonsterInfo);
 
                     if (exp > 0)
-                        EXPOwner.Companion?.GainBond(this);
+                        EXPOwner.Companion?.OnPvEKill(this);
 
                     if (GrowthLevel > 0)
                         EXPOwner.GainDisciplineExperience(GrowthLevel);
@@ -2823,7 +2823,7 @@ namespace Server.Models
                     player.LogMilestone(MilestoneType.MonsterKill, 1, monster: MonsterInfo);
 
                     if (expfinal > 0)
-                        player.Companion?.GainBond(this);
+                        player.Companion?.OnPvEKill(this);
 
                     if (GrowthLevel > 0)
                         player.GainDisciplineExperience(GrowthLevel);

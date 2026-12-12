@@ -50,10 +50,7 @@ namespace Client.Scenes.Views
 
         public DXImageControl FilterControl;
 
-        private DXControl CustomFilterControl, PresetFilterControl;
-        private DXComboBox LootProfileBox;
-        private DXLabel LootProfileDescription, MaterialListLabel, BondLabel;
-        private DXTextBox MaterialListBox;
+        private DXLabel BondLabel;
         private int Bond, BondToday;
         private bool BossBonusAwarded;
         private DateTime BondDay;
@@ -592,53 +589,9 @@ namespace Client.Scenes.Views
                 Size = new Size(208, 300)
             };
 
-            CustomFilterControl = new DXControl { Parent = FilterControl, Size = FilterControl.Size };
-            PresetFilterControl = new DXControl { Parent = FilterControl, Size = FilterControl.Size, Visible = false };
-
-            LootProfileDescription = new DXLabel
-            {
-                Parent = PresetFilterControl,
-                Location = new Point(10, 15),
-                Size = new Size(186, 90),
-                AutoSize = false,
-                ForeColour = Color.AntiqueWhite,
-                DrawFormat = TextFormatFlags.WordBreak,
-            };
-
-            MaterialListLabel = new DXLabel
-            {
-                Parent = PresetFilterControl,
-                Location = new Point(10, 110),
-                Size = new Size(186, 45),
-                AutoSize = false,
-                ForeColour = Color.AntiqueWhite,
-                DrawFormat = TextFormatFlags.WordBreak,
-                Text = "Optional: up to 8 exact item names, separated by semicolons.",
-            };
-            MaterialListBox = new DXTextBox
-            {
-                Parent = PresetFilterControl,
-                Location = new Point(10, 157),
-                Size = new Size(186, 20),
-            };
-            MaterialListBox.TextBox.MaxLength = CompanionAdventures.MaxMaterialNamesLength;
-
-            LootProfileBox = new DXComboBox
-            {
-                Parent = this,
-                Location = new Point(252, 40),
-                Size = new Size(108, DXComboBox.DefaultNormalHeight),
-                Visible = false,
-            };
-            foreach (CompanionLootProfile profile in Enum.GetValues<CompanionLootProfile>())
-                _ = new DXListBoxItem { Parent = LootProfileBox.ListBox, Label = { Text = profile.ToString() }, Item = profile };
-
-            LootProfileBox.ListBox.SelectItem(CompanionLootProfile.Custom);
-            LootProfileBox.SelectedItemChanged += (o, e) => ShowLootProfile();
-
             label = new DXLabel
             {
-                Parent = CustomFilterControl,
+                Parent = FilterControl,
                 Outline = true,
                 Font = new Font(Config.FontName, CEnvir.FontSize(10F), FontStyle.Bold),
                 ForeColour = Constants.PrimaryColour,
@@ -652,7 +605,7 @@ namespace Client.Scenes.Views
 
             label = new DXLabel
             {
-                Parent = CustomFilterControl,
+                Parent = FilterControl,
                 Outline = true,
                 Font = new Font(Config.FontName, CEnvir.FontSize(10F), FontStyle.Bold),
                 ForeColour = Constants.PrimaryColour,
@@ -666,7 +619,7 @@ namespace Client.Scenes.Views
 
             label = new DXLabel
             {
-                Parent = CustomFilterControl,
+                Parent = FilterControl,
                 Outline = true,
                 Font = new Font(Config.FontName, CEnvir.FontSize(10F), FontStyle.Bold),
                 ForeColour = Constants.PrimaryColour,
@@ -683,10 +636,20 @@ namespace Client.Scenes.Views
                 Parent = this,
                 Label = { Text = CEnvir.Language.FilterDialogSaveButtonLabel, },
                 ButtonType = ButtonType.SmallButton,
-                Size = new Size(80, SmallButtonHeight),
-                Location = new Point(370, 40),
+                Size = new Size(80, SmallButtonHeight)
             };
-            SaveFilterButton.MouseClick += (o, e) => SaveLootSettings();
+            SaveFilterButton.Location = new Point(370, 40);
+            SaveFilterButton.MouseClick += (o, e) =>
+            {
+                List<MirClass> fClass = GetCheckedItemsClass();
+                List<Rarity> fRarity = GetCheckedItemsRarity();
+                List<ItemType> fType = GetCheckedItemsType();
+
+                GameScene.Game.User.FiltersClass = String.Join(",", fClass);
+                GameScene.Game.User.FiltersRarity = String.Join(",", fRarity);
+                GameScene.Game.User.FiltersItemType = String.Join(",", fType);
+                CEnvir.Enqueue(new C.SendCompanionFilters { FilterClass = GetCheckedItemsClass(), FilterRarity = GetCheckedItemsRarity(), FilterItemType = GetCheckedItemsType() });
+            };
 
             #endregion
 
@@ -778,7 +741,6 @@ namespace Client.Scenes.Views
             BagButton.Enabled = false;
 
             SaveFilterButton.Visible = false;
-            LootProfileBox.Visible = false;
 
             BonusControl.Visible = false;
             FilterControl.Visible = false;
@@ -798,7 +760,6 @@ namespace Client.Scenes.Views
                     FilterButton.Enabled = false;
                     BagButton.Enabled = true;
                     SaveFilterButton.Visible = true;
-                    LootProfileBox.Visible = true;
                     break;
                 case "Bag":
                     BagControl.Visible = true;
@@ -917,66 +878,6 @@ namespace Client.Scenes.Views
                 InventoryGrid.Grid[i].Enabled = i < InventorySize;
         }
 
-        #endregion
-
-        #region Filter Methods
-
-        private void ShowLootProfile()
-        {
-            if (LootProfileBox.SelectedItem is not CompanionLootProfile profile) return;
-
-            CustomFilterControl.Visible = profile == CompanionLootProfile.Custom;
-            PresetFilterControl.Visible = profile != CompanionLootProfile.Custom;
-            MaterialListLabel.Visible = MaterialListBox.Visible = profile == CompanionLootProfile.Materials;
-
-            LootProfileDescription.Text = profile switch
-            {
-                CompanionLootProfile.Training => "Collects currency, quest items, materials, consumables and Elite drops.",
-                CompanionLootProfile.Bosses => "Collects all eligible drops. Picks up quest items first, then Elite and Superior drops.",
-                CompanionLootProfile.Materials => "Collects currency, quest items and materials. Enter item names to replace the default material list.",
-                _ => string.Empty,
-            };
-        }
-
-        public void SetLootSettings(CompanionLootProfile profile, string materialList)
-        {
-            MaterialListBox.TextBox.Text = materialList;
-            LootProfileBox.ListBox.SelectItem(profile);
-            ShowLootProfile();
-        }
-
-        private void SaveLootSettings()
-        {
-            if (LootProfileBox.SelectedItem is not CompanionLootProfile profile) return;
-
-            string materialList = MaterialListBox.TextBox.Text;
-            if (CompanionAdventures.MaterialNames(materialList).Length > CompanionAdventures.MaxMaterialNames)
-            {
-                GameScene.Game.ReceiveChat("Enter at most 8 material names.", MessageType.System);
-                return;
-            }
-
-            List<MirClass> classes = GetCheckedItemsClass();
-            List<Rarity> rarities = GetCheckedItemsRarity();
-            List<ItemType> types = GetCheckedItemsType();
-
-            if (profile == CompanionLootProfile.Custom)
-            {
-                GameScene.Game.User.FiltersClass = string.Join(",", classes);
-                GameScene.Game.User.FiltersRarity = string.Join(",", rarities);
-                GameScene.Game.User.FiltersItemType = string.Join(",", types);
-            }
-
-            CEnvir.Enqueue(new C.SendCompanionFilters
-            {
-                Profile = profile,
-                MaterialList = materialList,
-                FilterClass = classes,
-                FilterRarity = rarities,
-                FilterItemType = types,
-            });
-        }
-
         public void SetBond(int bond, int today, bool bossBonusAwarded, DateTime day)
         {
             Bond = bond;
@@ -988,12 +889,19 @@ namespace Client.Scenes.Views
 
         private void RefreshBond()
         {
-            int bonus = CompanionAdventures.BagWeightBonusPercent(Bond);
-            BondLabel.Text = $"Bond {Bond}/{CompanionAdventures.MaximumBond}   |   Bag weight +{bonus}%";
+            int rank = CompanionAdventures.FieldAidRank(Bond);
+            BondLabel.Text = $"Bond {Bond}/{CompanionAdventures.MaximumBond}   |   Aid {rank}/5";
+            string aid = rank == 0
+                ? "Field Aid unlocks at 100 Bond."
+                : $"Field Aid restores {rank * 2}% HP and {rank}% MP after a PvE kill, once a minute.";
             BondLabel.Hint = $"Today: {BondToday}/{CompanionAdventures.DailyBondLimit}  |  Boss bonus: {(BossBonusAwarded ? "earned" : "available")}"
                 + "\nEarn Bond with a fed companion by defeating PvE monsters near your level and bosses."
-                + "\nDaily progress resets at 00:00 UTC.";
+                + $"\n{aid}\nDaily progress resets at 00:00 UTC.";
         }
+
+        #endregion
+
+        #region Filter Methods
 
         private List<MirClass> GetCheckedItemsClass()
         {
@@ -1049,14 +957,14 @@ namespace Client.Scenes.Views
 
                 FilterType[itemType] = new DXCheckBox
                 {
-                    Parent = CustomFilterControl,
+                    Parent = FilterControl,
                     Hint = "Pick " + item.ToLower() + " items",
                 };
                 FilterType[itemType].Location = new Point(10 + (110 * index), 150 + (18 * row));
 
                 DXLabel label = new DXLabel
                 {
-                    Parent = CustomFilterControl,
+                    Parent = FilterControl,
                     Outline = true,
                     ForeColour = Color.AntiqueWhite,
                     OutlineColour = Color.Black,
@@ -1081,14 +989,14 @@ namespace Client.Scenes.Views
             {
                 FilterClass[mirClass] = new DXCheckBox
                 {
-                    Parent = CustomFilterControl,
+                    Parent = FilterControl,
                     Hint = "Pick " + mirClass.ToString().ToLower() + " items",
                 };
                 FilterClass[mirClass].Location = new Point(10 + (110 * index), 30 + (18 * row));
 
                 DXLabel label = new DXLabel
                 {
-                    Parent = CustomFilterControl,
+                    Parent = FilterControl,
                     Outline = true,
                     ForeColour = Color.AntiqueWhite,
                     OutlineColour = Color.Black,
@@ -1114,7 +1022,7 @@ namespace Client.Scenes.Views
             {
                 FilterRarity[rarity] = new DXCheckBox
                 {
-                    Parent = CustomFilterControl,
+                    Parent = FilterControl,
                     Hint = "Pick " + rarity.ToString().ToLower() + " items",
                 };
                 FilterRarity[rarity].Location = new Point(10 + (110 * index), 90 + (18 * row));
@@ -1131,7 +1039,7 @@ namespace Client.Scenes.Views
                 }
                 DXLabel label = new DXLabel
                 {
-                    Parent = CustomFilterControl,
+                    Parent = FilterControl,
                     Outline = true,
                     ForeColour = rarityLabelColor,
                     OutlineColour = Color.Black,
@@ -1150,18 +1058,44 @@ namespace Client.Scenes.Views
 
         public void RefreshFilter()
         {
-            string[] classes = GameScene.Game.User.FiltersClass.Split(',', StringSplitOptions.RemoveEmptyEntries);
-            string[] rarities = GameScene.Game.User.FiltersRarity.Split(',', StringSplitOptions.RemoveEmptyEntries);
-            string[] types = GameScene.Game.User.FiltersItemType.Split(',', StringSplitOptions.RemoveEmptyEntries);
+            if (GameScene.Game.User.FiltersClass != String.Empty)
+            {
+                List<string> list = GameScene.Game.User.FiltersClass.Split(',').ToList();
+                foreach (KeyValuePair<MirClass, DXCheckBox> pair in FilterClass)
+                {
+                    string result = list.Find(x => x == pair.Key.ToString());
+                    if (result != null)
+                    {
+                        pair.Value.Checked = true;
+                    }
+                }
+            }
 
-            foreach (var pair in FilterClass)
-                pair.Value.Checked = classes.Contains(pair.Key.ToString());
+            if (GameScene.Game.User.FiltersRarity != String.Empty)
+            {
+                List<string> list = GameScene.Game.User.FiltersRarity.Split(',').ToList();
+                foreach (KeyValuePair<Rarity, DXCheckBox> pair in FilterRarity)
+                {
+                    string result = list.Find(x => x == pair.Key.ToString());
+                    if (result != null)
+                    {
+                        pair.Value.Checked = true;
+                    }
+                }
+            }
 
-            foreach (var pair in FilterRarity)
-                pair.Value.Checked = rarities.Contains(pair.Key.ToString());
-
-            foreach (var pair in FilterType)
-                pair.Value.Checked = types.Contains(pair.Key.ToString());
+            if (GameScene.Game.User.FiltersItemType != String.Empty)
+            {
+                List<string> list = GameScene.Game.User.FiltersItemType.Split(',').ToList();
+                foreach (KeyValuePair<ItemType, DXCheckBox> pair in FilterType)
+                {
+                    string result = list.Find(x => x == pair.Key.ToString());
+                    if (result != null)
+                    {
+                        pair.Value.Checked = true;
+                    }
+                }
+            }
         }
 
         #endregion

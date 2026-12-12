@@ -811,8 +811,6 @@ namespace Library.Network.ClientPackets
 
     public sealed class SendCompanionFilters : Packet
     {
-        public CompanionLootProfile Profile { get; set; }
-        public string MaterialList { get; set; }
         public List<MirClass> FilterClass { get; set; }
         public List<Rarity> FilterRarity { get; set; }
         public List<ItemType> FilterItemType { get; set; }

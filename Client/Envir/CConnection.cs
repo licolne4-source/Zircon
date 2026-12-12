@@ -5117,7 +5117,7 @@ namespace Client.Envir
 
         public void Process(S.SendCompanionFilters p)
         {
-            GameScene.Game.CompanionBox.SetLootSettings(p.Profile, p.MaterialList);
+
         }
 
         public void Process(S.CompanionBondUpdate p)
