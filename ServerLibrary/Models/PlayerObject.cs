@@ -3250,16 +3250,40 @@ namespace Server.Models
 
         public void SetFilters(C.SendCompanionFilters p)
         {
-            Character.FiltersClass = String.Join(",", p.FilterClass);
-            Character.FiltersRarity = String.Join(",", p.FilterRarity);
-            Character.FiltersItemType = String.Join(",", p.FilterItemType);
+            if (Companion == null || !Enum.IsDefined(p.Profile)) return;
 
-            FiltersClass = Character.FiltersClass;
-            FiltersItemType = Character.FiltersItemType;
-            FiltersRarity = Character.FiltersRarity;
+            string materialList = p.MaterialList ?? string.Empty;
+            if (materialList.Length > CompanionAdventures.MaxMaterialNamesLength) return;
 
-            Enqueue(new S.SendCompanionFilters { FilterClass = p.FilterClass, FilterRarity = p.FilterRarity, FilterItemType = p.FilterItemType });
+            string[] materialNames = CompanionAdventures.MaterialNames(materialList);
+            if (materialNames.Length > CompanionAdventures.MaxMaterialNames) return;
+
+            if (p.Profile == CompanionLootProfile.Custom)
+            {
+                Character.FiltersClass = string.Join(",", p.FilterClass.Where(value => Enum.IsDefined(value)).Distinct());
+                Character.FiltersRarity = string.Join(",", p.FilterRarity.Where(value => Enum.IsDefined(value)).Distinct());
+                Character.FiltersItemType = string.Join(",", p.FilterItemType.Where(value => Enum.IsDefined(value)).Distinct());
+
+                FiltersClass = Character.FiltersClass;
+                FiltersRarity = Character.FiltersRarity;
+                FiltersItemType = Character.FiltersItemType;
+            }
+
+            Character.CompanionProfile = p.Profile;
+            Character.CompanionMaterialList = string.Join(";", materialNames.Distinct(StringComparer.OrdinalIgnoreCase));
+            Companion.RefreshLootProfile();
+            SendCompanionLootSettings();
             Connection.ReceiveChat(Connection.Language.CompanionFiltersUpdated, MessageType.System);
+        }
+
+        private void SendCompanionLootSettings()
+        {
+            Enqueue(new S.SendCompanionFilters
+            {
+                Profile = Character.CompanionProfile,
+                MaterialList = Character.CompanionMaterialList,
+                ObserverPacket = false,
+            });
         }
 
         public void CompanionRetrieve(int index)
@@ -3355,6 +3379,8 @@ namespace Server.Models
             {
                 Companion = companion;
                 CompanionApplyBuff();
+                SendCompanionLootSettings();
+                Companion.SendBondUpdate();
             }
         }
         public void CompanionApplyBuff()

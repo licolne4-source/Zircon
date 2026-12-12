@@ -1,6 +1,7 @@
 ﻿using Library;
 using Library.SystemModels;
 using MirDB;
+using System;
 using System.Linq;
 
 namespace Server.DBModels
@@ -221,6 +222,62 @@ namespace Server.DBModels
         }
         private Stats _Level15;
 
+
+        public int Bond
+        {
+            get => _Bond;
+            set
+            {
+                if (_Bond == value) return;
+
+                var oldValue = _Bond;
+                _Bond = value;
+                OnChanged(oldValue, value, nameof(Bond));
+            }
+        }
+        private int _Bond;
+
+        public int BondToday
+        {
+            get => _BondToday;
+            set
+            {
+                if (_BondToday == value) return;
+
+                var oldValue = _BondToday;
+                _BondToday = value;
+                OnChanged(oldValue, value, nameof(BondToday));
+            }
+        }
+        private int _BondToday;
+
+        public DateTime BondDay
+        {
+            get => _BondDay;
+            set
+            {
+                if (_BondDay == value) return;
+
+                var oldValue = _BondDay;
+                _BondDay = value;
+                OnChanged(oldValue, value, nameof(BondDay));
+            }
+        }
+        private DateTime _BondDay;
+
+        public bool BondBossBonusAwarded
+        {
+            get => _BondBossBonusAwarded;
+            set
+            {
+                if (_BondBossBonusAwarded == value) return;
+
+                var oldValue = _BondBossBonusAwarded;
+                _BondBossBonusAwarded = value;
+                OnChanged(oldValue, value, nameof(BondBossBonusAwarded));
+            }
+        }
+        private bool _BondBossBonusAwarded;
 
         [Association("Items", true)]
         public DBBindingList<UserItem> Items { get; set; }

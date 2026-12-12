@@ -820,6 +820,34 @@ namespace Server.DBModels
         }
         private string _GroupLootItemTypes = "";
 
+        public CompanionLootProfile CompanionProfile
+        {
+            get => _CompanionProfile;
+            set
+            {
+                if (_CompanionProfile == value) return;
+
+                var oldValue = _CompanionProfile;
+                _CompanionProfile = value;
+                OnChanged(oldValue, value, nameof(CompanionProfile));
+            }
+        }
+        private CompanionLootProfile _CompanionProfile;
+
+        public string CompanionMaterialList
+        {
+            get => _CompanionMaterialList;
+            set
+            {
+                if (_CompanionMaterialList == value) return;
+
+                var oldValue = _CompanionMaterialList;
+                _CompanionMaterialList = value;
+                OnChanged(oldValue, value, nameof(CompanionMaterialList));
+            }
+        }
+        private string _CompanionMaterialList = string.Empty;
+
         public string FiltersClass
         {
             get { return _FiltersClass; }

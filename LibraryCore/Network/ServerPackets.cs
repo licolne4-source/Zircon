@@ -1229,6 +1229,15 @@ namespace Library.Network.ServerPackets
         public int Experience { get; set; }
         public int Hunger { get; set; }
     }
+    public sealed class CompanionBondUpdate : Packet
+    {
+        public int Index { get; set; }
+        public int Bond { get; set; }
+        public int Today { get; set; }
+        public bool BossBonusAwarded { get; set; }
+        public DateTime Day { get; set; }
+    }
+
     public sealed class CompanionSkillUpdate : Packet
     {
         public Stats Level3 { get; set; }
@@ -1436,6 +1445,8 @@ namespace Library.Network.ServerPackets
 
     public sealed class SendCompanionFilters : Packet
     {
+        public CompanionLootProfile Profile { get; set; }
+        public string MaterialList { get; set; }
         public List<MirClass> FilterClass { get; set; }
         public List<Rarity> FilterRarity { get; set; }
         public List<ItemType> FilterItemType { get; set; }

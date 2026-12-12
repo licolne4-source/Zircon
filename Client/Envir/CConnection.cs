@@ -5117,7 +5117,14 @@ namespace Client.Envir
 
         public void Process(S.SendCompanionFilters p)
         {
+            GameScene.Game.CompanionBox.SetLootSettings(p.Profile, p.MaterialList);
+        }
 
+        public void Process(S.CompanionBondUpdate p)
+        {
+            if (GameScene.Game.Companion?.Index != p.Index) return;
+
+            GameScene.Game.CompanionBox.SetBond(p.Bond, p.Today, p.BossBonusAwarded, p.Day);
         }
 
         public void Process(S.BundleOpen p)
