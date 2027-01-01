@@ -82,3 +82,7 @@ Gałąź feature/mid-high-rates jest do przeglądu i testów; nie merge'ować na
 ## Aktualizacja etapu 4A
 
 [Massacre i opcjonalny Skill Damage Manager](MID_HIGH_RATE_STAGE_4A.md). Domyślnie OFF, wszystkie początkowe stawki 100:100. Na życzenie właściciela odłożono balans przedmiotów i petów; kod wymaga kompilacji i testów.
+
+## Aktualizacja etapu 4B
+
+[Equipment Forge — osobna ranga +0…+10, pity, koszty i NPC](MID_HIGH_RATE_EQUIPMENT_FORGE.md). Domyślnie OFF i gold-only; brak zmian w realnej DB, wymagany test migracji nowych pól UserItem.

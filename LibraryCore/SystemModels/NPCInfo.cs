@@ -1072,7 +1072,9 @@ namespace Library.SystemModels
         ChangeDataValue = 20,
         SetDataValue = 21,
 
-        PromoteFame = 22
+        PromoteFame = 22,
+        ForgePreview = 23,
+        ForgeUpgrade = 24
     }
 
     public enum NPCValueType
@@ -1085,6 +1087,7 @@ namespace Library.SystemModels
         Field = 3,
 
         RollResult = 4,
+        ForgeStatus = 5,
     }
 
     public enum NPCDataType

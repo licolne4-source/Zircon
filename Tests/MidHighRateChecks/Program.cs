@@ -180,6 +180,51 @@ Reject(() => new MidHighSkillDamagePolicy<TestSkill>("1:100:100"), "numeric skil
 Reject(() => new MidHighSkillDamagePolicy<TestSkill>("FireBall:100:100;fireball:110:100"), "duplicate skill rejected");
 Reject(() => new MidHighSkillDamagePolicy<TestSkill>("FireBall:100:100;"), "empty rule rejected");
 
+var forge = new MidHighForgePolicy(50_000, "Forge Shard", 1);
+int[] forgeChances = { 100, 100, 90, 80, 70, 60, 45, 35, 25, 15 };
+for (int rank = 0; rank < MidHighForgePolicy.MaxRank; rank++)
+{
+    int next = rank + 1;
+    var quote = forge.Quote(rank, 0);
+    Equal(next, quote.Rank, "Forge target rank");
+    Equal(forgeChances[rank], quote.Chance, "Forge base chance");
+    Equal(50_000L * next * next, quote.Gold, "Forge quadratic gold cost");
+    Equal((next + 1) / 2, quote.MaterialCount, "Forge material tier");
+    int failures = 0;
+    while (true)
+    {
+        var attempt = forge.Resolve(rank, failures, 99); // force worst possible outcome
+        if (attempt.Success)
+        {
+            Equal(next, attempt.Rank, "Forge guaranteed eventual advance");
+            Equal(0, attempt.Failures, "Forge success resets pity");
+            break;
+        }
+        Equal(rank, attempt.Rank, "Forge failure never lowers rank");
+        Equal(failures + 1, attempt.Failures, "Forge failure advances pity");
+        failures = attempt.Failures;
+        if (failures > MidHighForgePolicy.MaxFailures) throw new Exception("Forge pity did not terminate");
+    }
+}
+Equal(1, forge.Quote(0, 0).Rank, "Forge first upgrade");
+Equal(100, forge.Quote(9, 9).Chance, "Forge final pity reaches certainty");
+Equal(25, forge.Quote(9, 1).Chance, "Forge +10 pity step");
+Equal(0, new MidHighForgePolicy(50_000, "", 1).Quote(0, 0).MaterialCount, "Forge gold-only mode");
+Equal(0, MidHighForgePolicy.Bonus(100, 0), "Forge rank zero gives no bonus");
+Equal(2, MidHighForgePolicy.Bonus(100, 1), "Forge rank 1");
+Equal(20, MidHighForgePolicy.Bonus(100, 10), "Forge rank 10");
+Equal(1, MidHighForgePolicy.Bonus(5, 10), "Forge base rounding");
+Equal(0, MidHighForgePolicy.Bonus(4, 10), "Forge small stat remains unchanged");
+Equal(0, MidHighForgePolicy.Bonus(-20, 10), "Forge no negative stat bonus");
+Equal(429496729, MidHighForgePolicy.Bonus(int.MaxValue, 10), "Forge wide arithmetic");
+Equal(0, MidHighForgePolicy.Bonus(100, 11), "Forge invalid rank no bonus");
+Reject(() => forge.Quote(10, 0), "Forge max rank");
+Reject(() => forge.Quote(-1, 0), "Forge invalid rank");
+Reject(() => forge.Quote(0, 10), "Forge invalid pity");
+Reject(() => forge.Resolve(0, 0, 100), "Forge invalid roll");
+Reject(() => new MidHighForgePolicy(0, "", 1), "Forge invalid cost");
+Reject(() => new MidHighForgePolicy(50_000, "Shard", 0), "Forge invalid material count");
+
 Console.WriteLine($"MidHighRate policy: {count} checks passed.");
 
 enum TestSkill { None, FireBall, Massacre, Other }

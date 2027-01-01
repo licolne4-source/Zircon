@@ -2094,6 +2094,8 @@ namespace Server.Envir
             freshItem.MaxDurability = item.MaxDurability;
             freshItem.Level = item.Level;
             freshItem.Experience = item.Experience;
+            freshItem.ForgeRank = item.ForgeRank;
+            freshItem.ForgeFailures = item.ForgeFailures;
             freshItem.Colour = item.Colour;
             freshItem.SpecialRepairCoolDown = item.SpecialRepairCoolDown;
             freshItem.ResetCoolDown = item.ResetCoolDown;

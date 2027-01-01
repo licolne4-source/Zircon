@@ -57,6 +57,12 @@ namespace Server.Envir
         [ConfigSection("SkillDamage")]
         public static bool SkillDamageEnabled { get; set; } = false;
         public static string SkillDamageRates { get; set; } = "FireBall:100:100;FireSword:100:100;EvilSlayer:100:100;Massacre:100:100";
+
+        [ConfigSection("EquipmentForge")]
+        public static bool ForgeEnabled { get; set; } = false;
+        public static int ForgeGoldBase { get; set; } = 50000;
+        public static string ForgeMaterialName { get; set; } = "";
+        public static int ForgeMaterialBaseCount { get; set; } = 1;
     }
 
     public static class MidHighRateRuntime
@@ -68,6 +74,7 @@ namespace Server.Envir
         public static MidHighGoldPolicy Gold { get; private set; }
         public static MidHighMassacrePolicy Massacre { get; private set; }
         public static MidHighSkillDamagePolicy<MagicType> SkillDamage { get; private set; }
+        public static MidHighForgePolicy Forge { get; private set; }
 
         private static void ValidatePlayerLevelTable()
         {
@@ -97,6 +104,24 @@ namespace Server.Envir
             SkillDamage = null;
             InitializeMassacre();
             InitializeSkillDamage();
+            Forge = null;
+            InitializeForge();
+        }
+
+        private static void InitializeForge()
+        {
+            if (!MidHighRateOptions.ForgeEnabled) return;
+            try
+            {
+                Forge = new MidHighForgePolicy(MidHighRateOptions.ForgeGoldBase,
+                    MidHighRateOptions.ForgeMaterialName, MidHighRateOptions.ForgeMaterialBaseCount);
+                SEnvir.Log("[MidHighRate] Equipment Forge ON. Optional material: " +
+                    (Forge.MaterialName.Length == 0 ? "(none, gold only)" : Forge.MaterialName));
+            }
+            catch (ArgumentException ex)
+            {
+                SEnvir.Log("[MidHighRate] INVALID CONFIG; Equipment Forge OFF. " + ex.Message);
+            }
         }
 
         private static void InitializeMassacre()

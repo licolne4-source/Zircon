@@ -10,5 +10,6 @@
     <Compile Include="../../ServerLibrary/Envir/MidHighProgressionPolicy.cs" Link="MidHighProgressionPolicy.cs" />
     <Compile Include="../../ServerLibrary/Envir/MidHighDropPolicy.cs" Link="MidHighDropPolicy.cs" />
     <Compile Include="../../ServerLibrary/Envir/MidHighCombatPolicy.cs" Link="MidHighCombatPolicy.cs" />
+    <Compile Include="../../ServerLibrary/Envir/MidHighForgePolicy.cs" Link="MidHighForgePolicy.cs" />
   </ItemGroup>
 </Project>

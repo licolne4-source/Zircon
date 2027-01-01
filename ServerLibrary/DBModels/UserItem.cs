@@ -116,6 +116,33 @@ namespace Server.DBModels
         }
         private decimal _Experience;
 
+        // Separate persistent Forge progression; existing refine Level/Experience remain untouched.
+        public int ForgeRank
+        {
+            get { return _ForgeRank; }
+            set
+            {
+                if (_ForgeRank == value) return;
+                int oldValue = _ForgeRank;
+                _ForgeRank = value;
+                OnChanged(oldValue, value, "ForgeRank");
+            }
+        }
+        private int _ForgeRank;
+
+        public int ForgeFailures
+        {
+            get { return _ForgeFailures; }
+            set
+            {
+                if (_ForgeFailures == value) return;
+                int oldValue = _ForgeFailures;
+                _ForgeFailures = value;
+                OnChanged(oldValue, value, "ForgeFailures");
+            }
+        }
+        private int _ForgeFailures;
+
         public Color Colour
         {
             get { return _Colour; }
@@ -503,6 +530,12 @@ namespace Server.DBModels
 
             foreach (UserItemStat stat in AddedStats)
                 Stats[stat.Stat] += stat.Amount;
+
+            // Recompute from the base template, not from already-added stats. Existing ranks
+            // remain effective if new Forge attempts are disabled.
+            if (ForgeRank > 0)
+                foreach (var bonus in MidHighForgeStats.Bonus(Info, ForgeRank).Values)
+                    Stats[bonus.Key] = (int)Math.Clamp((long)Stats[bonus.Key] + bonus.Value, int.MinValue, int.MaxValue);
         }
         public void SetTemporary(bool temporary)
         {

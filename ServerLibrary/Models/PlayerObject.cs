@@ -10255,6 +10255,7 @@ namespace Server.Models
         {
             if (Dead) return;
 
+            ClearEquipmentForgePreview();
             PendingNPCRollPage = null;
             NPC = null;
             NPCPage = null;
