@@ -5163,6 +5163,11 @@ namespace Client.Envir
             GameScene.Game.UpdateQuestAlertIcons();
         }
 
+        public void Process(S.ZirconForgeState p)
+        {
+            GameScene.Game?.EquipmentForgeBox?.ProcessState(p);
+        }
+
         public void Process(S.NPCSocketItem p)
         {
             GameScene.Game.NPCSocketBox.ProcessResult(p);

@@ -77,3 +77,6 @@ Testy na kopii DB, zgodny klient i narzędzie GM:
 5. Relog/restart/migracja MirDB, trade, consign, mail, ground drop, kopia itemu i zniszczenie itemu; rank/pity zachowują się zgodnie z cyklem życia itemu, nie dublują bonusu. Item stackable nie może w ogóle wejść do Forge. Zweryfikować pełny inwentarz oraz losowe przerwanie podczas zapisu na testowej bazie.
 6. Zmierzyć rzeczywistą ekonomię gold/h oraz DPS 4 klas +0/+5/+10, także z legacy refine. Po akceptacji ustalić materiał, szanse jego dropu, koszty, ewentualne dedykowane UI; nie podkręcać bazowych itemów ani petów. Nie merge'ować przed wykonaniem testów.
 
+
+## Stage 4C extension
+The optional keyboard window and typed Forge runes are documented in [Equipment Forge window and runes](MID_HIGH_RATE_FORGE_WINDOW_RUNES.md). NPC upgrade remains supported.

@@ -2296,6 +2296,8 @@ namespace Server.Models
                 }
             }
 
+            ApplyForgeRuneStats();
+
             if (GroupMembers != null && GroupMembers.Count >= 8)
             {
                 int warrior = 0, wizard = 0, taoist = 0, assassin = 0;

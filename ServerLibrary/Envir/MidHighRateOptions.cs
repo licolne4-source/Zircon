@@ -63,6 +63,8 @@ namespace Server.Envir
         public static int ForgeGoldBase { get; set; } = 50000;
         public static string ForgeMaterialName { get; set; } = "";
         public static int ForgeMaterialBaseCount { get; set; } = 1;
+        public static bool ForgeWindowEnabled { get; set; } = true;
+        public static bool ForgeRunesEnabled { get; set; } = false;
     }
 
     public static class MidHighRateRuntime

@@ -1,4 +1,5 @@
 using Server.Envir;
+using Library;
 
 int count = 0;
 void Equal(decimal expected, decimal actual, string name)
@@ -224,6 +225,30 @@ Reject(() => forge.Quote(0, 10), "Forge invalid pity");
 Reject(() => forge.Resolve(0, 0, 100), "Forge invalid roll");
 Reject(() => new MidHighForgePolicy(0, "", 1), "Forge invalid cost");
 Reject(() => new MidHighForgePolicy(50_000, "Shard", 0), "Forge invalid material count");
+
+// Rune slot compatibility, rank gates and contribution caps.
+var runeTypes = Enum.GetValues<ForgeRuneType>().Where(x => x != ForgeRuneType.None).ToArray();
+Equal(8, runeTypes.Length, "Forge rune catalog");
+Equal(8, runeTypes.Select(ForgeRuneRules.Material).Distinct().Count(), "Forge exact unique material names");
+foreach (var rune in runeTypes)
+{
+    int slot = ForgeRuneRules.Slot(rune), rank = ForgeRuneRules.RequiredRank(slot);
+    Equal(0, ForgeRuneRules.CanInsert(rune, slot, rank - 1) ? 1 : 0, "Rune unlock gate");
+    Equal(1, ForgeRuneRules.CanInsert(rune, slot, rank) ? 1 : 0, "Rune unlocked");
+    Equal(1, ForgeRuneRules.CanInsert(rune, slot, 10) ? 1 : 0, "Rune replacement at +10");
+    Equal(0, ForgeRuneRules.CanInsert(rune, slot, 11) ? 1 : 0, "Rune invalid rank");
+    Equal(0, ForgeRuneRules.CanInsert(rune, slot % 3 + 1, 10) ? 1 : 0, "Rune incompatible slot");
+    Equal(0, ForgeRuneRules.Total(rune, -1), "Rune negative count");
+    Equal(ForgeRuneRules.Amount(rune), ForgeRuneRules.Total(rune, 1), "Rune single contribution");
+    Equal(ForgeRuneRules.Cap(rune), ForgeRuneRules.Total(rune, int.MaxValue), "Rune cap and overflow");
+}
+Equal(0, ForgeRuneRules.CanInsert(ForgeRuneType.None, 1, 10) ? 1 : 0, "Empty rune not insertable");
+Equal(0, ForgeRuneRules.CanInsert((ForgeRuneType)99, 1, 10) ? 1 : 0, "Unknown rune not insertable");
+Equal(0, ForgeRuneRules.Total((ForgeRuneType)99, 10), "Unknown rune no contribution");
+Equal(3, ForgeRuneRules.Total(ForgeRuneType.Blood, 10), "LifeSteal max +3%");
+Equal(12, ForgeRuneRules.Total(ForgeRuneType.Precision, 10), "Accuracy max +12");
+Equal(3, ForgeRuneRules.Total(ForgeRuneType.Evasion, 10), "Evasion max +3 stat");
+Equal(150, ForgeRuneRules.Total(ForgeRuneType.Vitality, 10), "Vitality max +150 HP");
 
 Console.WriteLine($"MidHighRate policy: {count} checks passed.");
 

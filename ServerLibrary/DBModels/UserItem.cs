@@ -143,6 +143,46 @@ namespace Server.DBModels
         }
         private int _ForgeFailures;
 
+        public ForgeRuneType ForgeRune1
+        {
+            get { return _ForgeRune1; }
+            set
+            {
+                if (_ForgeRune1 == value) return;
+                ForgeRuneType oldValue = _ForgeRune1;
+                _ForgeRune1 = value;
+                OnChanged(oldValue, value, "ForgeRune1");
+            }
+        }
+        private ForgeRuneType _ForgeRune1;
+
+        public ForgeRuneType ForgeRune2
+        {
+            get { return _ForgeRune2; }
+            set
+            {
+                if (_ForgeRune2 == value) return;
+                ForgeRuneType oldValue = _ForgeRune2;
+                _ForgeRune2 = value;
+                OnChanged(oldValue, value, "ForgeRune2");
+            }
+        }
+        private ForgeRuneType _ForgeRune2;
+
+        public ForgeRuneType ForgeRune3
+        {
+            get { return _ForgeRune3; }
+            set
+            {
+                if (_ForgeRune3 == value) return;
+                ForgeRuneType oldValue = _ForgeRune3;
+                _ForgeRune3 = value;
+                OnChanged(oldValue, value, "ForgeRune3");
+            }
+        }
+        private ForgeRuneType _ForgeRune3;
+
+
         public Color Colour
         {
             get { return _Colour; }

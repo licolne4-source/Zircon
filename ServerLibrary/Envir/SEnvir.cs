@@ -2096,6 +2096,9 @@ namespace Server.Envir
             freshItem.Experience = item.Experience;
             freshItem.ForgeRank = item.ForgeRank;
             freshItem.ForgeFailures = item.ForgeFailures;
+            freshItem.ForgeRune1 = item.ForgeRune1;
+            freshItem.ForgeRune2 = item.ForgeRune2;
+            freshItem.ForgeRune3 = item.ForgeRune3;
             freshItem.Colour = item.Colour;
             freshItem.SpecialRepairCoolDown = item.SpecialRepairCoolDown;
             freshItem.ResetCoolDown = item.ResetCoolDown;

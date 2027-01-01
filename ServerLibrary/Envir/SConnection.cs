@@ -1678,6 +1678,12 @@ namespace Server.Envir
             Player.MilestoneClaim(p);
         }
 
+        public void Process(C.ZirconForgeRequest p)
+        {
+            if (Stage != GameStage.Game || Player == null) return;
+            Player.ProcessEquipmentForgeWindow(p);
+        }
+
         public void Process(C.CraftingSetFavourite p)
         {
             if (Stage != GameStage.Game) return;

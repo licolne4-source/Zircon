@@ -44,7 +44,7 @@ namespace Server.Models
                 TradePartner == null;
         }
 
-        private bool TryGetForgeItem(int slot, out UserItem item, out string error)
+        private bool TryGetForgeItem(int slot, out UserItem item, out string error, bool allowMaxRank = false)
         {
             item = null;
             error = "Choose an eligible equipped item.";
@@ -64,7 +64,7 @@ namespace Server.Models
                 return false;
             }
 
-            if (item.ForgeRank == MidHighForgePolicy.MaxRank)
+            if (!allowMaxRank && item.ForgeRank == MidHighForgePolicy.MaxRank)
             {
                 error = "This item is already at Forge +10.";
                 return false;
@@ -75,9 +75,14 @@ namespace Server.Models
 
         private static bool TryGetForgeMaterial(MidHighForgePolicy policy, out ItemInfo material)
         {
+            return TryFindForgeMaterial(policy.MaterialName, out material);
+        }
+
+        private static bool TryFindForgeMaterial(string name, out ItemInfo material)
+        {
             material = null;
-            if (policy.MaterialName.Length == 0) return true;
-            var matches = SEnvir.ItemInfoList.Binding.Where(x => string.Equals(x.ItemName, policy.MaterialName,
+            if (string.IsNullOrEmpty(name)) return true;
+            var matches = SEnvir.ItemInfoList.Binding.Where(x => string.Equals(x.ItemName, name,
                 StringComparison.OrdinalIgnoreCase)).Take(2).ToList();
             if (matches.Count != 1) return false;
             var info = matches[0];
@@ -179,17 +184,47 @@ namespace Server.Models
                 return;
             }
 
+            ForgeStatus(ExecuteEquipmentForge(item, slot, policy));
+        }
+
+        // Shared by NPC and keyboard window after each path verifies its own one-use preview.
+        private string ExecuteEquipmentForge(UserItem item, int slot, MidHighForgePolicy policy)
+        {
+            if (item.ForgeRank >= MidHighForgePolicy.MaxRank) return "This item is already at Forge +10.";
             var quote = policy.Quote(item.ForgeRank, item.ForgeFailures);
             if (!TryGetForgeMaterial(policy, out ItemInfo material) || Gold == null || Gold.Amount < quote.Gold ||
                 !TryReserveForgeMaterial(material, quote.MaterialCount, out var reservation))
-            {
-                ForgeStatus("Not enough gold/materials or invalid material configuration. Preview again.");
-                return;
-            }
+                return "Not enough gold/materials or invalid material configuration. Preview again.";
 
             var result = policy.Resolve(item.ForgeRank, item.ForgeFailures, SEnvir.Random.Next(100));
             Stats oldStats = new Stats(item.Stats);
-            // All ownership, costs and preview checks above are complete before any mutation.
+            ConsumeForgeMaterials(reservation);
+            Gold.Amount -= quote.Gold;
+            GoldChanged();
+
+            item.ForgeRank = result.Rank;
+            item.ForgeFailures = result.Failures;
+
+            if (!result.Success)
+                return "Failed. Rank +" + result.Rank + " is safe. Next attempt chance: " +
+                    policy.Quote(result.Rank, result.Failures).Chance + "%.";
+
+            item.StatsChanged();
+            var delta = new Stats();
+            foreach (var stat in item.Stats.Values)
+                delta[stat.Key] = stat.Value - oldStats[stat.Key];
+            foreach (var stat in oldStats.Values)
+                if (!item.Stats.Values.ContainsKey(stat.Key))
+                    delta[stat.Key] = -stat.Value;
+
+            Enqueue(new S.ItemStatsChanged { GridType = GridType.Equipment, Slot = slot, NewStats = delta });
+            RefreshStats();
+            return "Success! " + item.Info.ItemName + " is now Forge +" + result.Rank + ".";
+        }
+
+        private void ConsumeForgeMaterials(List<(int Slot, UserItem Item, long Count)> reservation)
+        {
+            // Call only after all item/ownership/cost checks are complete in the game thread.
             foreach (var reserved in reservation)
             {
                 UserItem stack = reserved.Item;
@@ -210,32 +245,7 @@ namespace Server.Models
                 });
             }
 
-            Gold.Amount -= quote.Gold;
-            GoldChanged();
             if (reservation.Count > 0) RefreshWeight();
-
-            item.ForgeRank = result.Rank;
-            item.ForgeFailures = result.Failures;
-
-            if (result.Success)
-            {
-                item.StatsChanged();
-                var delta = new Stats();
-                foreach (var stat in item.Stats.Values)
-                    delta[stat.Key] = stat.Value - oldStats[stat.Key];
-                foreach (var stat in oldStats.Values)
-                    if (!item.Stats.Values.ContainsKey(stat.Key))
-                        delta[stat.Key] = -stat.Value;
-
-                Enqueue(new S.ItemStatsChanged { GridType = GridType.Equipment, Slot = slot, NewStats = delta });
-                RefreshStats();
-                ForgeStatus("Success! " + item.Info.ItemName + " is now Forge +" + result.Rank + ".");
-            }
-            else
-            {
-                int nextChance = policy.Quote(result.Rank, result.Failures).Chance;
-                ForgeStatus("Failed. Rank +" + result.Rank + " is safe. Next attempt chance: " + nextChance + "%.");
-            }
         }
     }
 }

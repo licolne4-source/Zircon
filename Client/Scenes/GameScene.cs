@@ -295,6 +295,7 @@ namespace Client.Scenes
         public NPCWeaponCraftWindow NPCWeaponCraftBox;
         public NPCAccessoryRefineDialog NPCAccessoryRefineBox;
         public NPCSocketDialog NPCSocketBox;
+        public EquipmentForgeDialog EquipmentForgeBox;
         public NPCSocketCombineDialog NPCSocketCombineBox;
         public CurrencyDialog CurrencyBox;
         public TimerDialog TimerBox;
@@ -880,6 +881,11 @@ namespace Client.Scenes
                 Parent = this,
                 Visible = false,
             };
+            EquipmentForgeBox = new EquipmentForgeDialog
+            {
+                Parent = this,
+                Visible = false,
+            };
             NPCSocketBox = new NPCSocketDialog
             {
                 Parent = this,
@@ -1074,6 +1080,8 @@ namespace Client.Scenes
 
             NPCWeaponCraftBox.Location = new Point((uiSize.Width - NPCWeaponCraftBox.Size.Width) / 2, (uiSize.Height - NPCWeaponCraftBox.Size.Height) / 2);
 
+            EquipmentForgeBox.Location = new Point(Math.Max(0, (uiSize.Width - EquipmentForgeBox.Size.Width) / 2),
+                Math.Max(0, (uiSize.Height - EquipmentForgeBox.Size.Height) / 2));
             NPCSocketBox.Location = new Point((uiSize.Width - NPCSocketBox.Size.Width) / 2, (uiSize.Height - NPCSocketBox.Size.Height) / 2);
             NPCSocketCombineBox.Location = new Point((uiSize.Width - NPCSocketCombineBox.Size.Width) / 2, (uiSize.Height - NPCSocketCombineBox.Size.Height) / 2);
 
@@ -1394,6 +1402,9 @@ namespace Client.Scenes
                         break;
                     case KeyBindAction.FortuneWindow:
                         FortuneCheckerBox.Visible = !FortuneCheckerBox.Visible;
+                        break;
+                    case KeyBindAction.EquipmentForgeWindow:
+                        EquipmentForgeBox.ToggleWindow();
                         break;
                     case KeyBindAction.CurrencyWindow:
                         CurrencyBox.Visible = !CurrencyBox.Visible;
@@ -5224,6 +5235,13 @@ namespace Client.Scenes
                         NPCAccessoryRefineBox.Dispose();
 
                     NPCAccessoryRefineBox = null;
+                }
+
+                if (EquipmentForgeBox != null)
+                {
+                    if (!EquipmentForgeBox.IsDisposed)
+                        EquipmentForgeBox.Dispose();
+                    EquipmentForgeBox = null;
                 }
 
                 if (NPCSocketBox != null)

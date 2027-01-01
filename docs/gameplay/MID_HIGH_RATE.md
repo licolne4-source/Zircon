@@ -86,3 +86,6 @@ Gałąź feature/mid-high-rates jest do przeglądu i testów; nie merge'ować na
 ## Aktualizacja etapu 4B
 
 [Equipment Forge — osobna ranga +0…+10, pity, koszty i NPC](MID_HIGH_RATE_EQUIPMENT_FORGE.md). Domyślnie OFF i gold-only; brak zmian w realnej DB, wymagany test migracji nowych pól UserItem.
+
+### Stage 4C — Equipment Forge hotkey and typed rune slots
+See [Equipment Forge window and runes](MID_HIGH_RATE_FORGE_WINDOW_RUNES.md). Separate test flags; no pet or base item changes. Code implementation awaiting matched client/server build, migration and playtest.
