@@ -36,6 +36,19 @@ namespace Server.Envir
         public static int CraftingExperiencePercent { get; set; } = 300;
         public static bool CompanionEnabled { get; set; } = false;
         public static int CompanionExperiencePercent { get; set; } = 300;
+
+        [ConfigSection("Drop")]
+        public static bool DropEnabled { get; set; } = false;
+        public static int DropNormalPercent { get; set; } = 300;
+        public static int DropRarePercent { get; set; } = 150;
+        public static int DropBossPercent { get; set; } = 200;
+        public static int DropBossChasePercent { get; set; } = 150;
+        public static int DropPersonalBonusCapPercent { get; set; } = 20;
+
+        [ConfigSection("Gold")]
+        public static bool GoldEnabled { get; set; } = false;
+        public static int GoldPercent { get; set; } = 200;
+        public static int GoldPersonalBonusCapPercent { get; set; } = 20;
     }
 
     public static class MidHighRateRuntime
@@ -43,6 +56,8 @@ namespace Server.Envir
         public static MidHighRatePolicy Active { get; private set; }
         public static MidHighPartyPolicy Party { get; private set; }
         public static MidHighProgressionPolicy Progression { get; private set; }
+        public static MidHighDropPolicy Drop { get; private set; }
+        public static MidHighGoldPolicy Gold { get; private set; }
 
         private static void ValidatePlayerLevelTable()
         {
@@ -64,6 +79,41 @@ namespace Server.Envir
             InitializeMonster();
             InitializeParty();
             InitializeProgression();
+            Drop = null;
+            Gold = null;
+            InitializeDrop();
+            InitializeGold();
+        }
+
+        private static void InitializeDrop()
+        {
+            if (!MidHighRateOptions.DropEnabled) return;
+            try
+            {
+                Drop = new MidHighDropPolicy(MidHighRateOptions.DropNormalPercent,
+                    MidHighRateOptions.DropRarePercent, MidHighRateOptions.DropBossPercent,
+                    MidHighRateOptions.DropBossChasePercent, MidHighRateOptions.DropPersonalBonusCapPercent);
+                SEnvir.Log("[MidHighRate] Advanced Drop ON (eligible monster rows).");
+            }
+            catch (ArgumentException ex)
+            {
+                SEnvir.Log("[MidHighRate] INVALID CONFIG; drop profile OFF. " + ex.Message);
+            }
+        }
+
+        private static void InitializeGold()
+        {
+            if (!MidHighRateOptions.GoldEnabled) return;
+            try
+            {
+                Gold = new MidHighGoldPolicy(MidHighRateOptions.GoldPercent,
+                    MidHighRateOptions.GoldPersonalBonusCapPercent);
+                SEnvir.Log("[MidHighRate] Gold amount profile ON.");
+            }
+            catch (ArgumentException ex)
+            {
+                SEnvir.Log("[MidHighRate] INVALID CONFIG; gold profile OFF. " + ex.Message);
+            }
         }
 
         private static void InitializeMonster()

@@ -95,4 +95,51 @@ Reject(() => new MidHighProgressionPolicy(null, 10001, null, null), "skill exces
 Reject(() => new MidHighProgressionPolicy(null, null, -1, null), "craft negative rate");
 Reject(() => new MidHighProgressionPolicy(null, null, null, 0), "companion zero rate");
 
+var dropPolicy = new MidHighDropPolicy(300, 150, 200, 150, 20);
+var goldPolicy = new MidHighGoldPolicy(200, 20);
+foreach (var (boss, common, elite, category, multiplier) in
+    new (bool, bool, bool, MidHighDropCategory, decimal)[]
+    {
+        (false, true, false, MidHighDropCategory.Normal, 3M),
+        (false, false, false, MidHighDropCategory.Rare, 1.5M),
+        (false, false, true, MidHighDropCategory.Rare, 1.5M),
+        (true, true, false, MidHighDropCategory.Boss, 2M),
+        (true, false, false, MidHighDropCategory.Boss, 2M),
+        (true, false, true, MidHighDropCategory.BossChase, 1.5M)
+    })
+{
+    var actual = MidHighDropPolicy.Classify(boss, common, elite);
+    Equal((int)category, (int)actual, "drop category");
+    Equal(multiplier, dropPolicy.Multiplier(actual), "category multiplier");
+    Equal((long)(int.MaxValue / 100M * multiplier), dropPolicy.Chance(100, 1, actual, 0, 1), "category threshold");
+}
+Equal((long)(int.MaxValue / 100M * 3M * 1.2M), dropPolicy.Chance(100, 1, MidHighDropCategory.Normal, 250, 1), "drop bonus capped");
+Equal((long)(int.MaxValue / 400M * 3M * 1.1M), dropPolicy.Chance(100, 4, MidHighDropCategory.Normal, 0, 1.1M), "group divisor and environment");
+Equal(int.MaxValue, dropPolicy.Chance(2, 1, MidHighDropCategory.Normal, 20, 1), "chance capped");
+Equal(0, dropPolicy.Chance(100, 1, MidHighDropCategory.Normal, -100, 1), "drop negative cap");
+Equal(0, dropPolicy.Chance(0, 1, MidHighDropCategory.Normal, 0, 1), "invalid denominator");
+Equal(0, dropPolicy.Chance(100, 0, MidHighDropCategory.Normal, 0, 1), "invalid player count");
+Equal(0, dropPolicy.Chance(100, 1, MidHighDropCategory.Normal, 0, -1), "nonpositive environment");
+Equal(1, MidHighDropPolicy.RollFailed(0, 0) ? 1 : 0, "zero threshold");
+Equal(0, MidHighDropPolicy.RollFailed(int.MaxValue - 1, int.MaxValue) ? 1 : 0, "certain roll");
+Equal(1, MidHighDropPolicy.RollFailed(10, 10) ? 1 : 0, "exclusive boundary");
+Equal(0, MidHighDropPolicy.RollFailed(9, 10) ? 1 : 0, "successful boundary");
+Equal(1, MidHighDropPolicy.UseProfile(100, false, false, false) ? 1 : 0, "ordinary row eligible");
+Equal(0, MidHighDropPolicy.UseProfile(1, false, false, false) ? 1 : 0, "guaranteed row legacy");
+Equal(0, MidHighDropPolicy.UseProfile(100, true, false, false) ? 1 : 0, "part-only legacy");
+Equal(0, MidHighDropPolicy.UseProfile(100, false, true, false) ? 1 : 0, "event legacy");
+Equal(0, MidHighDropPolicy.UseProfile(100, false, false, true) ? 1 : 0, "protected currency legacy");
+Equal(2000, goldPolicy.Amount(1000, 1, 0, 0, 0), "gold amount x2");
+Equal(600, goldPolicy.Amount(1000, 4, 500, 0, 0), "gold division and cap");
+Equal(2640, goldPolicy.Amount(1000, 1, 0, 10, 20), "gold map and growth");
+Equal(0, goldPolicy.Amount(1, 2, 0, 0, 0), "zero share");
+Equal(0, goldPolicy.Amount(100, 1, -100, 0, 0), "gold negative cap");
+Equal(0, goldPolicy.Amount(100, 0, 0, 0, 0), "invalid gold players");
+Equal(long.MaxValue, goldPolicy.Amount(long.MaxValue, 1, 20, 0, 0), "gold saturation");
+Reject(() => new MidHighDropPolicy(0, 150, 200, 150, 20), "invalid normal rate");
+Reject(() => new MidHighDropPolicy(300, 150, 200, 10001, 20), "invalid boss chase rate");
+Reject(() => new MidHighDropPolicy(300, 150, 200, 150, 101), "invalid drop cap");
+Reject(() => new MidHighGoldPolicy(0, 20), "invalid gold rate");
+Reject(() => new MidHighGoldPolicy(200, -1), "invalid gold cap");
+
 Console.WriteLine($"MidHighRate policy: {count} checks passed.");

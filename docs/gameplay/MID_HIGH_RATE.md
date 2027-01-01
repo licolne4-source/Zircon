@@ -74,3 +74,7 @@ Gałąź feature/mid-high-rates jest do przeglądu i testów; nie merge'ować na
 ## Aktualizacja etapu 1B
 
 [Party EXP i źródła progresji — nowe opcje i testy](MID_HIGH_RATE_STAGE_1B.md). Powyższy opis etapu 1A pozostaje historyczny: 1B dodaje niezależne przełączniki Party, Quest, Skill, Crafting i Companion. Guild/Hero oraz drop nadal oczekują.
+
+## Aktualizacja etapu 3A
+
+[Advanced Drop i Gold — kategorie, konfiguracja, Fortune, testy](MID_HIGH_RATE_STAGE_3A.md). Domyślne stawki ×3/×1.5/×2/×1.5 oraz gold ×2, domyślnie OFF. Hero/Guild i audyt tabel lootu nadal otwarte.

@@ -2893,6 +2893,17 @@ namespace Server.Models
         {
             if (!CanDropRewards) return;
 
+            var dropPolicy = MidHighRateRuntime.Drop;
+            var goldPolicy = MidHighRateRuntime.Gold;
+            decimal environmentDropRate = rate;
+            if (dropPolicy != null)
+            {
+                if (PetOwner == null && CurrentMap != null)
+                    environmentDropRate *= 1M + MapDropRate / 100M;
+                if (GrowthLevel > 0)
+                    environmentDropRate *= 1M + GrowthLevel * 10 / 100M;
+            }
+
             rate *= 1M + owner.Stats[Stat.DropRate] / 100M;
 
             rate *= 1M + owner.Stats[Stat.BaseDropRate] / 100M;
@@ -2914,26 +2925,40 @@ namespace Server.Models
 
                 if (drop.EasterEvent && !EasterEventMob) continue;
 
-                long amount = Math.Max(1, drop.Amount / 2 + SEnvir.Random.Next(drop.Amount));
+                // Invalid DB rows cannot be rolled safely (also protects legacy from Next(0)/negative amounts).
+                if (drop.Chance < 0 || drop.Amount <= 0 || players <= 0) continue;
+
+                long amount = Math.Max(1L, (long)drop.Amount / 2 + SEnvir.Random.Next(drop.Amount));
 
                 long chance;
+                long partChance = 0;
+                bool advancedRoll = false;
                 if (drop.Item == SEnvir.GoldInfo)
                 {
                     if (owner.Character.Account.GoldBot && Level < owner.Level) continue;
 
                     chance = int.MaxValue / drop.Chance;
 
-                    amount /= players;
+                    if (goldPolicy != null && !drop.PartOnly && !drop.EasterEvent)
+                    {
+                        amount = goldPolicy.Amount(amount, players, owner.Stats[Stat.GoldRate],
+                            PetOwner == null && CurrentMap != null ? MapGoldRate : 0,
+                            GrowthLevel > 0 ? GrowthLevel * 10M : 0M);
+                    }
+                    else
+                    {
+                        amount /= players;
 
-                    amount += (int)(amount * owner.Stats[Stat.GoldRate] / 100M);
+                        amount += (int)(amount * owner.Stats[Stat.GoldRate] / 100M);
 
-                    amount += (int)(amount * owner.Stats[Stat.BaseGoldRate] / 100M);
+                        amount += (int)(amount * owner.Stats[Stat.BaseGoldRate] / 100M);
 
-                    if (PetOwner == null && CurrentMap != null)
-                        amount += (int)(amount * MapGoldRate / 100M);
+                        if (PetOwner == null && CurrentMap != null)
+                            amount += (int)(amount * MapGoldRate / 100M);
 
-                    if (GrowthLevel > 0)
-                        amount += (int)(amount * (GrowthLevel * 10) / 100M);
+                        if (GrowthLevel > 0)
+                            amount += (int)(amount * (GrowthLevel * 10) / 100M);
+                    }
 
                     if (amount == 0) continue;
                 }
@@ -2941,7 +2966,22 @@ namespace Server.Models
                 {
                     decimal boostedChance = int.MaxValue / ((decimal)drop.Chance * players) * rate;
                     chance = (long)Math.Min(int.MaxValue, boostedChance);
+                    partChance = chance;
+                    if (dropPolicy != null && MidHighDropPolicy.UseProfile(drop.Chance, drop.PartOnly,
+                        drop.EasterEvent, drop.Item.ItemType == ItemType.Currency ||
+                        drop.Item.ItemType == ItemType.ItemPart || drop.Item.ItemType == ItemType.LootBox ||
+                        drop.Item.ItemType == ItemType.Bundle || drop.Item.ItemEffect == ItemEffect.Experience ||
+                        drop.Item.ItemEffect == ItemEffect.ItemPart || SEnvir.IsCurrencyItem(drop.Item)))
+                    {
+                        advancedRoll = true;
+                        var category = MidHighDropPolicy.Classify(MonsterInfo.IsBoss,
+                            drop.Item.Rarity == Rarity.Common, drop.Item.Rarity == Rarity.Elite);
+                        chance = dropPolicy.Chance(drop.Chance, players, category,
+                            owner.Stats[Stat.DropRate], environmentDropRate);
+                    }
                 }
+
+                if (!advancedRoll) partChance = chance;
 
                 UserDrop userDrop = owner.Character.Account.UserDrops.FirstOrDefault(x => x.Item == drop.Item);
 
@@ -2966,7 +3006,8 @@ namespace Server.Models
 
                 //(drop is partOnly) OR
                 //(roll has failed OR ItemBot) AND (fortune progress not reached)
-                if (drop.PartOnly || ((roll > chance || owner.Character.Account.ItemBot) && ((long)userDrop.Progress <= userDrop.DropCount)))
+                bool rollFailed = advancedRoll ? MidHighDropPolicy.RollFailed(roll, chance) : roll > chance;
+                if (drop.PartOnly || ((rollFailed || owner.Character.Account.ItemBot) && ((long)userDrop.Progress <= userDrop.DropCount)))
                 {
                     if (SEnvir.ItemPartInfo == null || drop.Item.PartCount <= 1 || SEnvir.IsCurrencyItem(drop.Item)) continue;
 
@@ -2980,7 +3021,8 @@ namespace Server.Models
                     else
                     {
                         //part roll for non partOnly drop failed
-                        if (partRoll > chance * drop.Item.PartCount) continue;
+                        // A failed full-item roll can still give parts, using the original threshold.
+                        if (partRoll > partChance * drop.Item.PartCount) continue;
                     }
 
                     result = true;
