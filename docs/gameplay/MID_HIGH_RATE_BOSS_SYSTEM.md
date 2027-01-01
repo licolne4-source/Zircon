@@ -54,3 +54,7 @@ Use these in future crafting recipes for higher grade Forge stones (Normal/Rare/
 5. Bonus loot OFF/ON, 0/10/20/35/100% test profiles, exact material and one physical item, full inventory, competing party members, relog, disconnect, owner out of range/dead/expired tag and bot flags, duplicate reward entry, no duplicate rolls. Verify legacy drop counts separately. Test at least 1000 kills in harness or test simulation for measured probabilities, no production farming to test.
 6. Compare equal gear Warrior/Wizard/Taoist/Assassin against regional, elite and raid, solo/duo/group. Record time-to-kill, death rate, HP consumption, resource usage and loot/h. Target balanced role differences rather than one strict universal solo limit.
 7. Only then add individual phases (telegraphed ground attacks, summoning, shield/counter windows), hard pathing/leash reset where proven necessary, and an encounter contribution system for group rewards. No production deployment until accepted.
+
+
+## Stage 5B follow-up
+The optional individual mechanics described in step 7 are now implemented separately in [Boss encounter mechanics](MID_HIGH_RATE_BOSS_MECHANICS.md), disabled by default. Stage 5A's hard pathing and group reward contribution work remain test-gated.

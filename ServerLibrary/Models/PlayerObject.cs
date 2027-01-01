@@ -16024,7 +16024,7 @@ namespace Server.Models
 
             LastHitter = attacker;
 
-            if (power > 0 && attacker is MonsterObject wildMonster && wildMonster.PetOwner == null)
+            if (power > 0 && attacker is MonsterObject wildMonster && wildMonster.PetOwner == null && !wildMonster.IsMidHighBossHelper)
                 MarkMidHighPartyCombat(wildMonster);
 
             if (!ignoreShield && Buffs.Any(x => x.Type == BuffType.SuperiorMagicShield))
@@ -16043,7 +16043,7 @@ namespace Server.Models
             else
                 ChangeHP(-power);
 
-            if (attacker is MonsterObject monsterAttacker)
+            if (attacker is MonsterObject monsterAttacker && !monsterAttacker.IsMidHighBossHelper)
                 LogMilestone(MilestoneType.MonsterDamageTake, power, monster: monsterAttacker.MonsterInfo);
             else if (attacker is PlayerObject playerAttacker)
             {

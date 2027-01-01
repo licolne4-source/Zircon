@@ -74,6 +74,8 @@ namespace Server.Envir
         public static bool BossPursuitTrace { get; set; } = false;
         public static bool BossBonusLootEnabled { get; set; } = false;
         public static string BossRules { get; set; } = "";
+        public static bool BossMechanicsEnabled { get; set; } = false;
+        public static string BossMechanicRules { get; set; } = "";
     }
 
     public static class MidHighRateRuntime
@@ -87,6 +89,7 @@ namespace Server.Envir
         public static MidHighSkillDamagePolicy<MagicType> SkillDamage { get; private set; }
         public static MidHighForgePolicy Forge { get; private set; }
         public static MidHighBossPolicy Boss { get; private set; }
+        public static MidHighBossMechanicPolicy BossMechanics { get; private set; }
 
         private static void ValidatePlayerLevelTable()
         {
@@ -120,6 +123,8 @@ namespace Server.Envir
             InitializeForge();
             Boss = null;
             InitializeBoss();
+            BossMechanics = null;
+            InitializeBossMechanics();
         }
 
         internal static ItemInfo FindBossRewardTemplate(string name)
@@ -160,6 +165,46 @@ namespace Server.Envir
             catch (ArgumentException ex)
             {
                 SEnvir.Log("[MidHighRate] INVALID CONFIG; Boss System OFF. " + ex.Message);
+            }
+        }
+
+        internal static MonsterInfo FindBossHelperTemplate(string name)
+        {
+            if (string.IsNullOrWhiteSpace(name)) return null;
+            var matches = SEnvir.MonsterInfoList.Binding.Where(x => string.Equals(x.MonsterName, name,
+                StringComparison.OrdinalIgnoreCase)).Take(2).ToArray();
+            if (matches.Length != 1) return null;
+            var helper = matches[0];
+            return !helper.IsBoss && !helper.CanTame && (helper.AI == 0 || helper.AI == 15) &&
+                helper.Experience == 0 && helper.Drops.Count == 0 && helper.Respawns.Count == 0 &&
+                helper.Events.Count == 0 && helper.QuestDetails.Count == 0 &&
+                helper.Stats[Stat.Health] > 0 && helper.MoveDelay > 0 && helper.AttackDelay > 0 ? helper : null;
+        }
+
+        private static void InitializeBossMechanics()
+        {
+            if (!MidHighRateOptions.BossMechanicsEnabled) return;
+            if (Boss == null)
+            {
+                SEnvir.Log("[BossSystem] Boss mechanics OFF: valid BossEnabled profile required.");
+                return;
+            }
+            try
+            {
+                var policy = new MidHighBossMechanicPolicy(MidHighRateOptions.BossMechanicRules);
+                foreach (var rule in policy.Rules)
+                {
+                    if (Boss.Find(rule.MonsterName, rule.MapFileName) == null)
+                        throw new ArgumentException("Mechanic rule has no base boss profile: " + rule.MonsterName + " / " + rule.MapFileName);
+                    if (rule.Has(MidHighBossMechanic.Adds) && FindBossHelperTemplate(rule.HelperName) == null)
+                        throw new ArgumentException("Missing or unsafe encounter helper: " + rule.HelperName);
+                }
+                BossMechanics = policy;
+                SEnvir.Log("[BossSystem] Optional mechanics ON. Explicit boss/map rules: " + policy.Count);
+            }
+            catch (ArgumentException ex)
+            {
+                SEnvir.Log("[BossSystem] INVALID CONFIG; optional mechanics OFF. " + ex.Message);
             }
         }
 

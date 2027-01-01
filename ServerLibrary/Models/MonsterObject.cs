@@ -680,6 +680,7 @@ namespace Server.Models
                 EasterEventMob = SEnvir.Random.Next(SpawnInfo.Info.EasterEventChance) == 0;
 
             BindMidHighBoss();
+            BindMidHighBossMechanics();
 
             int offset = 1000000;
 
@@ -1104,6 +1105,7 @@ namespace Server.Models
                 Target = null;
 
             ProcessMidHighBossPhase();
+            ProcessMidHighBossMechanics();
             ProcessAI();
         }
         public override void ProcessNameColour()
@@ -1144,6 +1146,7 @@ namespace Server.Models
         }
         public override void OnDespawned()
         {
+            EndMidHighBossMechanics();
             base.OnDespawned();
 
             Master?.MinionList.Remove(this);
@@ -2582,7 +2585,7 @@ namespace Server.Models
 
             ShockTime = DateTime.MinValue;
 
-            if (EXPOwner == null && PetOwner == null)
+            if (EXPOwner == null && PetOwner == null && !IsMidHighBossHelper)
                 EXPOwner = player;
 
             if (EXPOwner == player && player != null)
@@ -2616,8 +2619,10 @@ namespace Server.Models
                 Critical();
             }
 
+            power = ApplyMidHighBossBarrier(power);
+
             // A lethal hit awards EXP synchronously, so mark activity first.
-            if (power > 0 && PetOwner == null)
+            if (power > 0 && PetOwner == null && !IsMidHighBossHelper)
                 player?.MarkMidHighPartyCombat(this);
 
             buff = Buffs.FirstOrDefault(x => x.Type == BuffType.SuperiorMagicShield);
@@ -2641,10 +2646,10 @@ namespace Server.Models
                 }
             }
 
-            if (attacker is PlayerObject playerAttacker)
+            if (!IsMidHighBossHelper && attacker is PlayerObject playerAttacker)
                 playerAttacker.LogMilestone(MilestoneType.MonsterDamageDone, power, monster: MonsterInfo);
 
-            if (Dead && PetOwner == null && attacker is MonsterObject { PetOwner: not null } petAttacker)
+            if (Dead && PetOwner == null && !IsMidHighBossHelper && attacker is MonsterObject { PetOwner: not null } petAttacker)
                 petAttacker.PetOwner.LogMilestone(MilestoneType.MonsterPetKill, 1, monster: MonsterInfo);
 
             if (Dead) return power;
@@ -2659,7 +2664,7 @@ namespace Server.Models
         {
             bool res = base.ApplyPoison(p);
 
-            if (res && PetOwner == null)
+            if (res && PetOwner == null && !IsMidHighBossHelper)
                 PlayerObject.GetMidHighCombatOwner(p.Owner)?.MarkMidHighPartyCombat(this);
 
             if (res && CanRetaliate && CanAttackTarget(p.Owner) && Target == null)
@@ -2675,9 +2680,12 @@ namespace Server.Models
         {
             base.Die();
 
-            TriggerVengeance();
-
-            YieldReward();
+            EndMidHighBossMechanics();
+            if (!IsMidHighBossHelper)
+            {
+                TriggerVengeance();
+                YieldReward();
+            }
 
             Master?.MinionList.Remove(this);
             Master = null;
@@ -2695,7 +2703,7 @@ namespace Server.Models
             if (Drops != null)
                 DeadTime += Config.HarvestDuration;
 
-            SEnvir.EventHandler.Process(this, "MONSTERDIE");
+            if (!IsMidHighBossHelper) SEnvir.EventHandler.Process(this, "MONSTERDIE");
 
             if (SpawnInfo != null)
             {
@@ -2714,7 +2722,7 @@ namespace Server.Models
 
         protected void YieldReward()
         {
-            if (EXPOwner == null || PetOwner != null) return;
+            if (IsMidHighBossHelper || EXPOwner == null || PetOwner != null) return;
 
             decimal eRate = 1M + ExtraExperienceRate;
             decimal dRate = 1M;

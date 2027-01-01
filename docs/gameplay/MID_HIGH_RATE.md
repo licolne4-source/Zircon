@@ -92,3 +92,7 @@ See [Equipment Forge window and runes](MID_HIGH_RATE_FORGE_WINDOW_RUNES.md). Sep
 
 ### Stage 5A — Boss System pilot
 See [Boss System](MID_HIGH_RATE_BOSS_SYSTEM.md) for explicit boss/map tier rules, two HP phase warnings, optional bounded pursuit recovery and one optional bonus material roll per real death. All switches default OFF, no DB edits, no pet or base item changes. Requires a .NET 10 build and playtest before enabling.
+
+
+### Stage 5B — Boss encounter mechanics
+See [Boss encounter mechanics](MID_HIGH_RATE_BOSS_MECHANICS.md). Optional ground strikes, damage barrier and temporary reward-free guardians; exact opt-in boss/map profiles; default OFF. Requires 5A and a matched test build. No changes to existing pets or base item stats.

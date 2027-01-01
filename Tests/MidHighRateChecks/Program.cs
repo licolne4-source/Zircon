@@ -319,6 +319,56 @@ var traversed = new HashSet<Point>();
 MidHighBossPursuit.FindPath(new Point(0, 0), new Point(12, 12), p => { traversed.Add(p); return true; });
 Equal(1, traversed.Count <= MidHighBossPursuit.MaxVisited ? 1 : 0, "Pursuit search bounded");
 
+var mechanics = new MidHighBossMechanicPolicy("Boss|Map|GroundStrike,Barrier,Adds|Guardian;Other|Map|Barrier|");
+Equal(2, mechanics.Count, "Boss mechanic profiles");
+var mechanicRule = mechanics.Find("boss", "MAP");
+Equal(1, mechanicRule.Has(MidHighBossMechanic.GroundStrike) ? 1 : 0, "Ground strike opt-in");
+Equal(1, mechanicRule.Has(MidHighBossMechanic.Adds) ? 1 : 0, "Adds opt-in");
+Equal(0, mechanics.Find("Other", "Map").Has(MidHighBossMechanic.Adds) ? 1 : 0, "Per boss mechanics");
+Equal(0, mechanics.Find("Boss", "OtherMap") == null ? 0 : 1, "Mechanics exact map");
+Equal(0, new MidHighBossMechanicPolicy("").Count, "Empty mechanics profile");
+Reject(() => new MidHighBossMechanicPolicy("Boss|Map|Adds|"), "Missing helper");
+Reject(() => new MidHighBossMechanicPolicy("Boss|Map|Barrier|Guardian"), "Unexpected helper");
+Reject(() => new MidHighBossMechanicPolicy("Boss|Map|GroundStrike,GroundStrike|"), "Duplicate mechanic");
+Reject(() => new MidHighBossMechanicPolicy("Boss|Map|3|"), "Numeric mechanics rejected");
+Reject(() => new MidHighBossMechanicPolicy("Boss|Map|Unknown|"), "Unknown mechanic rejected");
+Reject(() => new MidHighBossMechanicPolicy("Boss|Map|Barrier|;boss|map|Adds|Guardian"), "Duplicate mechanic boss map");
+Reject(() => new MidHighBossMechanicPolicy("Boss|Map||"), "Empty mechanic rejected");
+foreach (var (tier, rawDamage, cooldown, helpers) in new (MidHighBossTier, int, int, int)[]
+{
+    (MidHighBossTier.Regional, 80, 18, 2),
+    (MidHighBossTier.Elite, 120, 16, 3),
+    (MidHighBossTier.Raid, 160, 14, 4)
+})
+{
+    Equal(rawDamage, MidHighBossMechanicPolicy.GroundPower(1000, tier), "Ground power per player HP " + tier);
+    Equal(cooldown, MidHighBossMechanicPolicy.CooldownSeconds(tier), "Ground cooldown " + tier);
+    Equal(helpers, MidHighBossMechanicPolicy.HelperCount(tier), "Bounded helper wave " + tier);
+}
+Equal(0, MidHighBossMechanicPolicy.GroundPower(0, MidHighBossTier.Raid), "Zero HP");
+Equal((long)int.MaxValue * 16 / 100, MidHighBossMechanicPolicy.GroundPower(int.MaxValue, MidHighBossTier.Raid), "Ground overflow");
+Equal(60, MidHighBossMechanicPolicy.BarrierDamage(100), "40% reduction");
+Equal(1, MidHighBossMechanicPolicy.BarrierDamage(1), "Barrier never makes positive hit zero");
+Equal(0, MidHighBossMechanicPolicy.BarrierDamage(0), "Barrier no new damage");
+var center = new Point(50, 50);
+Equal(9, Enumerable.Range(-2, 5).SelectMany(x => Enumerable.Range(-2, 5)
+    .Select(y => new Point(center.X + x, center.Y + y))).Count(x => MidHighBossMechanicPolicy.IsMarked(center, x)), "3x3 fixed strike");
+Equal(0, MidHighBossMechanicPolicy.IsMarked(center, new Point(52, 50)) ? 1 : 0, "Outside hazard");
+var cast = new DateTime(2026, 12, 31);
+var impact = cast.AddMilliseconds(MidHighBossMechanicPolicy.WarningMilliseconds);
+Equal(0, MidHighBossMechanicPolicy.CanResolve(impact.AddMilliseconds(-1), impact) ? 1 : 0, "No early strike");
+Equal(1, MidHighBossMechanicPolicy.CanResolve(impact, impact) ? 1 : 0, "Strike on due");
+Equal(1, MidHighBossMechanicPolicy.CanResolve(impact.AddMilliseconds(500), impact) ? 1 : 0, "Late tolerance");
+Equal(0, MidHighBossMechanicPolicy.CanResolve(impact.AddMilliseconds(501), impact) ? 1 : 0, "Expired warning cancelled");
+bool barrierUsed = false;
+Equal(0, MidHighBossMechanicPolicy.TakePhaseAction(ref barrierUsed, 1, 2) ? 1 : 0, "No early barrier");
+Equal(1, MidHighBossMechanicPolicy.TakePhaseAction(ref barrierUsed, 2, 2) ? 1 : 0, "First phase barrier");
+Equal(0, MidHighBossMechanicPolicy.TakePhaseAction(ref barrierUsed, 3, 2) ? 1 : 0, "No repeated barrier after phase");
+bool waveUsed = false;
+Equal(0, MidHighBossMechanicPolicy.TakePhaseAction(ref waveUsed, 2, 3) ? 1 : 0, "No early adds");
+Equal(1, MidHighBossMechanicPolicy.TakePhaseAction(ref waveUsed, 3, 3) ? 1 : 0, "First adds");
+Equal(0, MidHighBossMechanicPolicy.TakePhaseAction(ref waveUsed, 3, 3) ? 1 : 0, "No repeated adds");
+
 Console.WriteLine($"MidHighRate policy: {count} checks passed.");
 
 enum TestSkill { None, FireBall, Massacre, Other }
