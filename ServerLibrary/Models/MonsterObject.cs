@@ -679,6 +679,8 @@ namespace Server.Models
             if (SpawnInfo != null && SpawnInfo.Info.EasterEventChance > 0 && SEnvir.Now < Config.EasterEventEnd)
                 EasterEventMob = SEnvir.Random.Next(SpawnInfo.Info.EasterEventChance) == 0;
 
+            BindMidHighBoss();
+
             int offset = 1000000;
 
             var monsterHealth = CurrentMap.Info.BuffStats.FirstOrDefault(x => x.Stat == Stat.MonsterHealth)?.Amount ?? 0;
@@ -845,6 +847,7 @@ namespace Server.Models
             }
 
             ApplyVengeanceStats();
+            ApplyMidHighBossHealth();
 
             Stats[Stat.Health] = Math.Max(1, Stats[Stat.Health]);
             Stats[Stat.Mana] = Math.Max(1, Stats[Stat.Mana]);
@@ -1100,6 +1103,7 @@ namespace Server.Models
             if (Target != null && Target.Buffs.Any(x => x.Type == BuffType.Transparency))
                 Target = null;
 
+            ProcessMidHighBossPhase();
             ProcessAI();
         }
         public override void ProcessNameColour()
@@ -1855,6 +1859,13 @@ namespace Server.Models
         public virtual int Attack(MapObject ob, int power, Element element)
         {
             if (ob?.Node == null || ob.Dead) return 0;
+
+            if (_midHighBoss != null)
+            {
+                if (Dead || ob.CurrentMap != CurrentMap || !Functions.InRange(CurrentLocation, ob.CurrentLocation, Config.MaxViewRange))
+                    return 0;
+                power = MidHighBossAttackPower(power);
+            }
 
             int damage;
 
@@ -2868,6 +2879,8 @@ namespace Server.Models
                 foreach (PlayerObject player in dPlayers)
                     Drop(player, dPlayers.Count, dRate);
             }
+
+            TryMidHighBossBonusLoot();
         }
 
         private void DropGroup(PlayerObject owner, List<PlayerObject> members, decimal rate)
@@ -3325,6 +3338,8 @@ namespace Server.Models
         protected virtual void MoveTo(Point target)
         {
             if (CurrentLocation == target) return;
+
+            if (TryMidHighBossPursuitStep(target)) return;
 
             if (Functions.InRange(target, CurrentLocation, 1))
             {

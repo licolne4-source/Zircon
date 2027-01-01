@@ -89,3 +89,6 @@ Gałąź feature/mid-high-rates jest do przeglądu i testów; nie merge'ować na
 
 ### Stage 4C — Equipment Forge hotkey and typed rune slots
 See [Equipment Forge window and runes](MID_HIGH_RATE_FORGE_WINDOW_RUNES.md). Separate test flags; no pet or base item changes. Code implementation awaiting matched client/server build, migration and playtest.
+
+### Stage 5A — Boss System pilot
+See [Boss System](MID_HIGH_RATE_BOSS_SYSTEM.md) for explicit boss/map tier rules, two HP phase warnings, optional bounded pursuit recovery and one optional bonus material roll per real death. All switches default OFF, no DB edits, no pet or base item changes. Requires a .NET 10 build and playtest before enabling.

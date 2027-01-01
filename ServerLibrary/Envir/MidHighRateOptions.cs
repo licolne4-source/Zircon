@@ -1,5 +1,7 @@
 using Library;
 using System;
+using System.Linq;
+using Library.SystemModels;
 
 namespace Server.Envir
 {
@@ -65,6 +67,13 @@ namespace Server.Envir
         public static int ForgeMaterialBaseCount { get; set; } = 1;
         public static bool ForgeWindowEnabled { get; set; } = true;
         public static bool ForgeRunesEnabled { get; set; } = false;
+
+        [ConfigSection("BossSystem")]
+        public static bool BossEnabled { get; set; } = false;
+        public static bool BossPursuitEnabled { get; set; } = false;
+        public static bool BossPursuitTrace { get; set; } = false;
+        public static bool BossBonusLootEnabled { get; set; } = false;
+        public static string BossRules { get; set; } = "";
     }
 
     public static class MidHighRateRuntime
@@ -77,6 +86,7 @@ namespace Server.Envir
         public static MidHighMassacrePolicy Massacre { get; private set; }
         public static MidHighSkillDamagePolicy<MagicType> SkillDamage { get; private set; }
         public static MidHighForgePolicy Forge { get; private set; }
+        public static MidHighBossPolicy Boss { get; private set; }
 
         private static void ValidatePlayerLevelTable()
         {
@@ -108,6 +118,49 @@ namespace Server.Envir
             InitializeSkillDamage();
             Forge = null;
             InitializeForge();
+            Boss = null;
+            InitializeBoss();
+        }
+
+        internal static ItemInfo FindBossRewardTemplate(string name)
+        {
+            if (string.IsNullOrEmpty(name)) return null;
+            var matches = SEnvir.ItemInfoList.Binding.Where(x => string.Equals(x.ItemName, name,
+                StringComparison.OrdinalIgnoreCase)).Take(2).ToArray();
+            if (matches.Length != 1) return null;
+            var item = matches[0];
+            return item.StackSize > 1 && item.CanDrop && item.ItemEffect == ItemEffect.None &&
+                (item.ItemType == ItemType.Ore || item.ItemType == ItemType.Consumable) &&
+                !SEnvir.IsCurrencyItem(item) && item != SEnvir.GoldInfo ? item : null;
+        }
+
+        private static void InitializeBoss()
+        {
+            if (!MidHighRateOptions.BossEnabled) return;
+            try
+            {
+                var policy = new MidHighBossPolicy(MidHighRateOptions.BossRules);
+                foreach (var rule in policy.Rules)
+                {
+                    var monsters = SEnvir.MonsterInfoList.Binding.Where(x => string.Equals(x.MonsterName,
+                        rule.MonsterName, StringComparison.OrdinalIgnoreCase)).Take(2).ToArray();
+                    var maps = SEnvir.MapInfoList.Binding.Where(x => string.Equals(x.FileName,
+                        rule.MapFileName, StringComparison.OrdinalIgnoreCase)).Take(2).ToArray();
+                    if (monsters.Length != 1 || !monsters[0].IsBoss || monsters[0].CanTame ||
+                        monsters[0].AI < 0 || monsters[0].AI >= 1000 || maps.Length != 1)
+                        throw new ArgumentException("Expected a unique untameable boss and map: " + rule.MonsterName + " / " + rule.MapFileName);
+                    if (rule.RewardChance > 0 && FindBossRewardTemplate(rule.RewardName) == null)
+                        throw new ArgumentException("Missing or invalid boss bonus material: " + rule.RewardName);
+                }
+
+                Boss = policy;
+                SEnvir.Log("[MidHighRate] Boss System ON. Explicit boss/map rules: " + policy.Count +
+                    "; pursuit: " + MidHighRateOptions.BossPursuitEnabled + "; bonus loot: " + MidHighRateOptions.BossBonusLootEnabled);
+            }
+            catch (ArgumentException ex)
+            {
+                SEnvir.Log("[MidHighRate] INVALID CONFIG; Boss System OFF. " + ex.Message);
+            }
         }
 
         private static void InitializeForge()

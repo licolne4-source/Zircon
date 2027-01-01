@@ -1,5 +1,6 @@
 using Server.Envir;
 using Library;
+using System.Drawing;
 
 int count = 0;
 void Equal(decimal expected, decimal actual, string name)
@@ -249,6 +250,74 @@ Equal(3, ForgeRuneRules.Total(ForgeRuneType.Blood, 10), "LifeSteal max +3%");
 Equal(12, ForgeRuneRules.Total(ForgeRuneType.Precision, 10), "Accuracy max +12");
 Equal(3, ForgeRuneRules.Total(ForgeRuneType.Evasion, 10), "Evasion max +3 stat");
 Equal(150, ForgeRuneRules.Total(ForgeRuneType.Vitality, 10), "Vitality max +150 HP");
+
+// Boss opt-in map/type, phase boundaries, power, reward idempotence and bounded pursuit.
+var bossPolicy = new MidHighBossPolicy("Regional Test|MapA|Regional||0;Elite Test|MapB|Elite|Boss Crest|20;Raid Test|MapC|Raid|Boss Seal|35");
+Equal(3, bossPolicy.Count, "Boss rule count");
+Equal(0, new MidHighBossPolicy("").Count, "Empty Boss rules activate no bosses");
+var regionalBoss = bossPolicy.Find("regional test", "mapa");
+var eliteBoss = bossPolicy.Find("Elite Test", "MapB");
+var raidBoss = bossPolicy.Find("Raid Test", "MapC");
+Equal(0, bossPolicy.Find("Elite Test", "MapA") == null ? 0 : 1, "Boss exact map");
+Equal(0, bossPolicy.Find("Normal mob", "MapA") == null ? 0 : 1, "Boss explicit name");
+Equal(100, regionalBoss.HealthPercent, "Regional HP");
+Equal(125, eliteBoss.HealthPercent, "Elite HP");
+Equal(150, raidBoss.HealthPercent, "Raid HP");
+Equal(100, regionalBoss.PowerPercent(1), "Regional phase 1");
+Equal(105, regionalBoss.PowerPercent(2), "Regional phase 2");
+Equal(110, regionalBoss.PowerPercent(3), "Regional phase 3");
+Equal(105, eliteBoss.PowerPercent(1), "Elite phase 1");
+Equal(115, eliteBoss.PowerPercent(2), "Elite phase 2");
+Equal(125, eliteBoss.PowerPercent(3), "Elite phase 3");
+Equal(110, raidBoss.PowerPercent(1), "Raid phase 1");
+Equal(125, raidBoss.PowerPercent(2), "Raid phase 2");
+Equal(140, raidBoss.PowerPercent(3), "Raid phase 3");
+Equal(1, MidHighBossRule.HealthPhase(71, 100), "Phase above 70%");
+Equal(2, MidHighBossRule.HealthPhase(70, 100), "Phase 70%");
+Equal(2, MidHighBossRule.HealthPhase(36, 100), "Phase above 35%");
+Equal(3, MidHighBossRule.HealthPhase(35, 100), "Phase 35%");
+Equal(3, MidHighBossRule.HealthPhase(1, int.MaxValue), "Phase wide arithmetic");
+Equal(1, MidHighBossRule.HealthPhase(0, 100), "Dead no phase");
+Equal(1, MidHighBossRule.HealthPhase(1, 0), "Invalid HP no phase");
+Equal(1500, MidHighBossRule.Scale(1000, 150), "Boss scale HP");
+Equal(140, MidHighBossRule.Scale(100, 140), "Boss scale power");
+Equal(1, MidHighBossRule.Scale(1, 105), "Boss positive floor");
+Equal(0, MidHighBossRule.Scale(0, 140), "Zero unchanged");
+Equal(int.MaxValue, MidHighBossRule.Scale(int.MaxValue, 150), "Boss wide power");
+Equal(20, Enumerable.Range(0, 100).Count(eliteBoss.RewardRoll), "Boss exact 20% roll");
+Equal(0, Enumerable.Range(0, 100).Count(regionalBoss.RewardRoll), "Boss no reward");
+Equal(0, eliteBoss.RewardRoll(-1) ? 1 : 0, "Invalid reward roll lower");
+Equal(0, eliteBoss.RewardRoll(100) ? 1 : 0, "Invalid reward roll upper");
+bool attemptedBossReward = false;
+Equal(1, MidHighBossRule.TakeRewardAttempt(ref attemptedBossReward) ? 1 : 0, "First boss reward attempt");
+Equal(0, MidHighBossRule.TakeRewardAttempt(ref attemptedBossReward) ? 1 : 0, "No repeated boss reward");
+Reject(() => new MidHighBossPolicy("Boss|Map|Invalid||0"), "Invalid boss tier");
+Reject(() => new MidHighBossPolicy("Boss|Map|1||0"), "Numeric boss tier rejected");
+Reject(() => new MidHighBossPolicy("Boss|Map|Elite|Stone|101"), "Invalid boss chance");
+Reject(() => new MidHighBossPolicy("Boss|Map|Elite||1"), "Missing reward material");
+Reject(() => new MidHighBossPolicy("Boss|Map|Elite|Stone|0"), "Reward probability mismatch");
+Reject(() => new MidHighBossPolicy("Boss|Map|Elite||0;boss|map|Raid||0"), "Duplicate boss map");
+Reject(() => new MidHighBossPolicy("Boss|Map|Elite||0;"), "Empty trailing boss rule");
+Reject(() => new MidHighBossPolicy("Boss||Elite||0"), "Empty map");
+Point start = new Point(1, 3), target = new Point(5, 3);
+bool Passable(Point point) => point.X >= 0 && point.X <= 6 && point.Y >= 0 && point.Y <= 6 &&
+    !(point.X == 3 && point.Y >= 1 && point.Y <= 5); // wall, opening at top/bottom
+var pursuit = MidHighBossPursuit.FindPath(start, target, Passable);
+Equal(1, pursuit != null && pursuit.Count > 0 ? 1 : 0, "Boss detour around wall");
+Point previousStep = start;
+foreach (Point step in pursuit)
+{
+    Equal(1, MidHighBossPursuit.Distance(previousStep, step), "Boss legal adjacent step");
+    Equal(1, Passable(step) ? 1 : 0, "Boss avoids wall");
+    previousStep = step;
+}
+Equal(1, MidHighBossPursuit.Distance(previousStep, target), "Boss path ends beside target");
+Equal(0, MidHighBossPursuit.FindPath(start, target, p => p.X < 3) == null ? 0 : 1, "Unreachable no teleport");
+Equal(0, MidHighBossPursuit.FindPath(start, new Point(100, 100), _ => true) == null ? 0 : 1, "Boss search radius");
+Equal(0, MidHighBossPursuit.FindPath(start, new Point(2, 3), _ => true) == null ? 0 : 1, "Already adjacent");
+var traversed = new HashSet<Point>();
+MidHighBossPursuit.FindPath(new Point(0, 0), new Point(12, 12), p => { traversed.Add(p); return true; });
+Equal(1, traversed.Count <= MidHighBossPursuit.MaxVisited ? 1 : 0, "Pursuit search bounded");
 
 Console.WriteLine($"MidHighRate policy: {count} checks passed.");
 

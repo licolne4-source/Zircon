@@ -12,5 +12,6 @@
     <Compile Include="../../ServerLibrary/Envir/MidHighCombatPolicy.cs" Link="MidHighCombatPolicy.cs" />
     <Compile Include="../../ServerLibrary/Envir/MidHighForgePolicy.cs" Link="MidHighForgePolicy.cs" />
     <Compile Include="../../LibraryCore/ForgeRuneRules.cs" Link="ForgeRuneRules.cs" />
+    <Compile Include="../../ServerLibrary/Envir/MidHighBossPolicy.cs" Link="MidHighBossPolicy.cs" />
   </ItemGroup>
 </Project>
