@@ -49,6 +49,14 @@ namespace Server.Envir
         public static bool GoldEnabled { get; set; } = false;
         public static int GoldPercent { get; set; } = 200;
         public static int GoldPersonalBonusCapPercent { get; set; } = 20;
+
+        [ConfigSection("Massacre")]
+        public static bool MassacreGuardEnabled { get; set; } = false;
+        public static int MassacreMaxTargets { get; set; } = 8;
+
+        [ConfigSection("SkillDamage")]
+        public static bool SkillDamageEnabled { get; set; } = false;
+        public static string SkillDamageRates { get; set; } = "FireBall:100:100;FireSword:100:100;EvilSlayer:100:100;Massacre:100:100";
     }
 
     public static class MidHighRateRuntime
@@ -58,6 +66,8 @@ namespace Server.Envir
         public static MidHighProgressionPolicy Progression { get; private set; }
         public static MidHighDropPolicy Drop { get; private set; }
         public static MidHighGoldPolicy Gold { get; private set; }
+        public static MidHighMassacrePolicy Massacre { get; private set; }
+        public static MidHighSkillDamagePolicy<MagicType> SkillDamage { get; private set; }
 
         private static void ValidatePlayerLevelTable()
         {
@@ -83,6 +93,38 @@ namespace Server.Envir
             Gold = null;
             InitializeDrop();
             InitializeGold();
+            Massacre = null;
+            SkillDamage = null;
+            InitializeMassacre();
+            InitializeSkillDamage();
+        }
+
+        private static void InitializeMassacre()
+        {
+            if (!MidHighRateOptions.MassacreGuardEnabled) return;
+            try
+            {
+                Massacre = new MidHighMassacrePolicy(MidHighRateOptions.MassacreMaxTargets);
+                SEnvir.Log("[MidHighRate] Massacre guard ON. Max targets: " + Massacre.MaxTargets);
+            }
+            catch (ArgumentException ex)
+            {
+                SEnvir.Log("[MidHighRate] INVALID CONFIG; Massacre guard OFF. " + ex.Message);
+            }
+        }
+
+        private static void InitializeSkillDamage()
+        {
+            if (!MidHighRateOptions.SkillDamageEnabled) return;
+            try
+            {
+                SkillDamage = new MidHighSkillDamagePolicy<MagicType>(MidHighRateOptions.SkillDamageRates);
+                SEnvir.Log("[MidHighRate] Skill damage profile ON. Configured rules: " + SkillDamage.Count);
+            }
+            catch (ArgumentException ex)
+            {
+                SEnvir.Log("[MidHighRate] INVALID CONFIG; skill damage profile OFF. " + ex.Message);
+            }
         }
 
         private static void InitializeDrop()

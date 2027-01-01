@@ -15463,6 +15463,8 @@ namespace Server.Models
                     power -= power * res / 5;
             }
 
+            power = ApplyMidHighSkillDamage(power, types, ob);
+
             if (power <= 0)
             {
                 ob.Blocked();
@@ -15660,6 +15662,8 @@ namespace Server.Models
                     power -= power * ob.Stats[Stat.PhantomResistance] / 10;
                     break;
             }
+
+            power = ApplyMidHighSkillDamage(power, types, ob);
 
             if (power <= 0)
             {

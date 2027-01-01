@@ -78,3 +78,7 @@ Gałąź feature/mid-high-rates jest do przeglądu i testów; nie merge'ować na
 ## Aktualizacja etapu 3A
 
 [Advanced Drop i Gold — kategorie, konfiguracja, Fortune, testy](MID_HIGH_RATE_STAGE_3A.md). Domyślne stawki ×3/×1.5/×2/×1.5 oraz gold ×2, domyślnie OFF. Hero/Guild i audyt tabel lootu nadal otwarte.
+
+## Aktualizacja etapu 4A
+
+[Massacre i opcjonalny Skill Damage Manager](MID_HIGH_RATE_STAGE_4A.md). Domyślnie OFF, wszystkie początkowe stawki 100:100. Na życzenie właściciela odłożono balans przedmiotów i petów; kod wymaga kompilacji i testów.

@@ -142,4 +142,44 @@ Reject(() => new MidHighDropPolicy(300, 150, 200, 150, 101), "invalid drop cap")
 Reject(() => new MidHighGoldPolicy(0, 20), "invalid gold rate");
 Reject(() => new MidHighGoldPolicy(200, -1), "invalid gold cap");
 
+var massacre = new MidHighMassacrePolicy(3);
+Equal(1, MidHighMassacrePolicy.CanTrigger(false, true, -500) ? 1 : 0, "Massacre regular overkill");
+Equal(0, MidHighMassacrePolicy.CanTrigger(true, true, -500) ? 1 : 0, "Massacre cannot chain itself");
+Equal(0, MidHighMassacrePolicy.CanTrigger(false, false, -500) ? 1 : 0, "Massacre living source");
+Equal(0, MidHighMassacrePolicy.CanTrigger(false, true, 0) ? 1 : 0, "Massacre no overkill");
+Equal(150, MidHighMassacrePolicy.OverkillPower(-500, 30), "Massacre original overkill formula");
+Equal(int.MaxValue, MidHighMassacrePolicy.OverkillPower(int.MinValue, 200), "Massacre overflow clamp");
+Equal(0, MidHighMassacrePolicy.OverkillPower(-500, 0), "Massacre zero spell power");
+Equal(1, MidHighMassacrePolicy.InRadius(11, 9, 10, 10) ? 1 : 0, "Massacre diagonal radius");
+Equal(0, MidHighMassacrePolicy.InRadius(12, 10, 10, 10) ? 1 : 0, "Massacre outside wave");
+Equal(0, MidHighMassacrePolicy.InRadius(int.MinValue, 0, int.MaxValue, 0) ? 1 : 0, "Massacre extreme coordinates");
+Equal(3, massacre.LimitDistinct(new[] { 1, 1, 2, 3, 4 }).Count(), "Massacre unique cap");
+Equal(6, massacre.LimitDistinct(new[] { 1, 1, 2, 3, 4 }).Sum(), "Massacre order preserved");
+Reject(() => new MidHighMassacrePolicy(0), "Massacre invalid lower cap");
+Reject(() => new MidHighMassacrePolicy(9), "Massacre invalid upper cap");
+
+var skillDamage = new MidHighSkillDamagePolicy<TestSkill>("FireBall:110:85;Massacre:100:100");
+Equal(2, skillDamage.Count, "skill count");
+Equal(1100, skillDamage.Scale(1000, new[] { TestSkill.FireBall }, false), "skill PvE 110%");
+Equal(850, skillDamage.Scale(1000, new[] { TestSkill.FireBall }, true), "skill PvP 85%");
+Equal(1000, skillDamage.Scale(1000, new[] { TestSkill.Massacre }, false), "skill neutral");
+Equal(1000, skillDamage.Scale(1000, new[] { TestSkill.FireBall, TestSkill.Massacre }, false), "composite attack untouched");
+Equal(1000, skillDamage.Scale(1000, new[] { TestSkill.FireBall, TestSkill.FireBall }, false), "duplicate attack list untouched");
+Equal(1000, skillDamage.Scale(1000, new[] { TestSkill.Other }, false), "unconfigured skill untouched");
+Equal(1000, skillDamage.Scale(1000, Array.Empty<TestSkill>(), true), "basic attack untouched");
+Equal(-5, skillDamage.Scale(-5, new[] { TestSkill.FireBall }, true), "negative power unchanged");
+Equal(1, skillDamage.Scale(1, new[] { TestSkill.FireBall }, true), "positive hit floor");
+Equal(int.MaxValue, skillDamage.Scale(int.MaxValue, new[] { TestSkill.FireBall }, false), "skill overflow");
+Equal(0, new MidHighSkillDamagePolicy<TestSkill>("").Count, "empty configuration");
+Reject(() => new MidHighSkillDamagePolicy<TestSkill>("FireBall:0:100"), "skill zero rate");
+Reject(() => new MidHighSkillDamagePolicy<TestSkill>("FireBall:100:201"), "skill excessive rate");
+Reject(() => new MidHighSkillDamagePolicy<TestSkill>("FireBall:100"), "skill incomplete rule");
+Reject(() => new MidHighSkillDamagePolicy<TestSkill>("NoSuchSkill:100:100"), "unknown skill");
+Reject(() => new MidHighSkillDamagePolicy<TestSkill>("None:100:100"), "none not a skill");
+Reject(() => new MidHighSkillDamagePolicy<TestSkill>("1:100:100"), "numeric skill rejected");
+Reject(() => new MidHighSkillDamagePolicy<TestSkill>("FireBall:100:100;fireball:110:100"), "duplicate skill rejected");
+Reject(() => new MidHighSkillDamagePolicy<TestSkill>("FireBall:100:100;"), "empty rule rejected");
+
 Console.WriteLine($"MidHighRate policy: {count} checks passed.");
+
+enum TestSkill { None, FireBall, Massacre, Other }
