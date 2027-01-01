@@ -1978,7 +1978,35 @@ namespace Server.Models
 
         public void GainExperience(decimal amount, bool huntGold, int gainLevel = Int32.MaxValue, bool rateEffected = true)
         {
-            if (rateEffected)
+            GainExperienceCore(amount, huntGold, gainLevel, rateEffected, false);
+        }
+
+        public void GainMonsterExperience(decimal amount, bool huntGold, int monsterLevel)
+        {
+            GainExperienceCore(amount, huntGold, monsterLevel, true, true);
+        }
+
+        private void GainExperienceCore(decimal amount, bool huntGold, int gainLevel, bool rateEffected, bool monsterReward)
+        {
+            MidHighRatePolicy policy = monsterReward && rateEffected ? MidHighRateRuntime.Active : null;
+            decimal midHighWeaponExperience = 0M;
+
+            if (policy != null)
+            {
+                if (amount <= 0M) return;
+                decimal baseShare = amount;
+                MidHighMonsterAward award = policy.Calculate(baseShare, Level, gainLevel,
+                    Stats[Stat.ExperienceRate], Character.Rebirth);
+
+                // The profile replaces the legacy global EXP rate rather than stacking on it.
+                amount = Level >= Math.Min(100, Config.MaxLevel) ? 0M : award.PlayerExperience;
+                midHighWeaponExperience = award.WeaponExperience;
+
+                if (MidHighRateOptions.TraceRewards)
+                    SEnvir.Log(FormattableString.Invariant(
+                        $"[MidHighRate] level={Level} mob={gainLevel} share={baseShare} band={award.LevelMultiplier} penalty={award.LevelPenalty} bonusPct={award.PersonalBonusPercent} rebirth={Character.Rebirth} exp={amount} weaponExp={midHighWeaponExperience}"));
+            }
+            else if (rateEffected)
             {
                 amount *= 1M + Stats[Stat.ExperienceRate] / 100M;
 
@@ -2002,7 +2030,7 @@ namespace Server.Models
             }
             */
 
-            if (amount == 0) return;
+            if (amount == 0 && policy == null) return;
 
             Experience += amount;
             ExperienceAccumulated += amount;
@@ -2011,7 +2039,7 @@ namespace Server.Models
 
             if (weapon != null && weapon.Info.ItemEffect != ItemEffect.PickAxe && (weapon.Flags & UserItemFlags.Refinable) != UserItemFlags.Refinable && (weapon.Flags & UserItemFlags.NonRefinable) != UserItemFlags.NonRefinable && weapon.Level < Globals.WeaponExperienceList.Count && rateEffected)
             {
-                weapon.Experience += amount / 10;
+                weapon.Experience += policy != null ? midHighWeaponExperience : amount / 10;
 
                 if (weapon.Experience >= Globals.WeaponExperienceList[weapon.Level])
                 {
@@ -2034,6 +2062,24 @@ namespace Server.Models
                     HuntGoldChanged();
                     Enqueue(new S.BuffChanged { Index = buff.Index, Stats = buff.Stats });
                 }
+            }
+
+            if (policy != null)
+            {
+                // One reward uses its original level band. Consume overflow without re-rating.
+                // Preserve legacy stored EXP for characters already at the cap; do not bank new EXP.
+                int cap = Math.Min(100, Config.MaxLevel);
+                if (Level >= cap) return;
+
+                while (Level < cap && MaxExperience > 0M && Experience >= MaxExperience)
+                {
+                    ProcessExperience(true);
+                    Experience -= MaxExperience;
+                    Level++;
+                    if (Level >= cap) Experience = 0M;
+                    LevelUp(); // RefreshStats updates MaxExperience for the next iteration.
+                }
+                return;
             }
 
             if (Level >= Config.MaxLevel || Experience < MaxExperience)

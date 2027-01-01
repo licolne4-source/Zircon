@@ -420,11 +420,15 @@ namespace Server.Envir
                     if (lines[i].TrimStart().StartsWith("//")) continue; //ignore comment
                     try
                     {
-                        decimal exp = decimal.Parse(lines[i].Split('/')[0].Trim()); //remove comment
-                        if (Globals.ExperienceList.Count > i)
+                        decimal exp = decimal.Parse(lines[i].Split('/')[0].Trim(), CultureInfo.InvariantCulture);
+                        if (i > 0 && exp <= 0M)
+                            throw new FormatException("EXP must be positive for playable levels.");
+                        if (i < Globals.ExperienceList.Count)
+                            Globals.ExperienceList[i] = exp;
+                        else if (i == Globals.ExperienceList.Count)
                             Globals.ExperienceList.Add(exp);
                         else
-                            Globals.ExperienceList[i] = exp;
+                            throw new FormatException("EXP table contains a gap.");
                     }
                     catch (Exception)
                     {
@@ -738,6 +742,7 @@ namespace Server.Envir
         {
             LoadDatabase();
             LoadExperienceList();
+            MidHighRateRuntime.Initialize();
 
             for (int i = 0; i < InstanceInfoList.Count; i++)
             {
