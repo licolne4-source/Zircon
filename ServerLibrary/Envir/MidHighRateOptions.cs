@@ -19,27 +19,59 @@ namespace Server.Envir
         public static int Exp86PlusPercent { get; set; } = 150;
         public static int PersonalBonusCapPercent { get; set; } = 50;
         public static int WeaponExperiencePercent { get; set; } = 300;
+
+        [ConfigSection("PartyExperience")]
+        public static bool PartyEnabled { get; set; } = false;
+        public static int PartyRange { get; set; } = 12;
+        public static int PartyActivitySeconds { get; set; } = 30;
+        public static int PartyMemberSharePercent { get; set; } = 90;
+        public static int PartyMaxRewardMembers { get; set; } = 6;
+
+        [ConfigSection("Progression")]
+        public static bool QuestEnabled { get; set; } = false;
+        public static int QuestExperiencePercent { get; set; } = 200;
+        public static bool SkillEnabled { get; set; } = false;
+        public static int SkillExperiencePercent { get; set; } = 500;
+        public static bool CraftingEnabled { get; set; } = false;
+        public static int CraftingExperiencePercent { get; set; } = 300;
+        public static bool CompanionEnabled { get; set; } = false;
+        public static int CompanionExperiencePercent { get; set; } = 300;
     }
 
     public static class MidHighRateRuntime
     {
         public static MidHighRatePolicy Active { get; private set; }
+        public static MidHighPartyPolicy Party { get; private set; }
+        public static MidHighProgressionPolicy Progression { get; private set; }
 
-        // Snapshot once per environment start; no live mutable rates during a reward.
+        private static void ValidatePlayerLevelTable()
+        {
+            if (Config.MaxLevel < 1 || Config.MaxLevel > 100 ||
+                Config.MaxLevel >= Globals.ExperienceList.Count)
+                throw new InvalidOperationException("Set Players/MaxLevel to 1..100 and provide a valid EXP table.");
+
+            for (int level = 1; level < Config.MaxLevel; level++)
+                if (Globals.ExperienceList[level] <= 0)
+                    throw new InvalidOperationException("Non-positive EXP requirement at level " + level);
+        }
+
+        // Snapshot once per environment start; independent modules fail closed.
         public static void Initialize()
         {
             Active = null;
-            if (!MidHighRateOptions.Enabled) return;
+            Party = null;
+            Progression = null;
+            InitializeMonster();
+            InitializeParty();
+            InitializeProgression();
+        }
 
+        private static void InitializeMonster()
+        {
+            if (!MidHighRateOptions.Enabled) return;
             try
             {
-                if (Config.MaxLevel < 1 || Config.MaxLevel > 100 ||
-                    Config.MaxLevel >= Globals.ExperienceList.Count)
-                    throw new InvalidOperationException("Set Players/MaxLevel to 1..100 and provide a valid EXP table.");
-
-                for (int level = 1; level < Config.MaxLevel; level++)
-                    if (Globals.ExperienceList[level] <= 0)
-                        throw new InvalidOperationException("Non-positive EXP requirement at level " + level);
+                ValidatePlayerLevelTable();
 
                 Active = new MidHighRatePolicy(new[]
                 {
@@ -55,7 +87,43 @@ namespace Server.Envir
             {
                 // Invalid config fails closed to the legacy reward path; never partially activate.
                 Active = null;
-                SEnvir.Log("[MidHighRate] INVALID CONFIG; profile OFF. " + ex.Message);
+                SEnvir.Log("[MidHighRate] INVALID CONFIG; monster profile OFF. " + ex.Message);
+            }
+        }
+
+        private static void InitializeParty()
+        {
+            if (!MidHighRateOptions.PartyEnabled) return;
+            try
+            {
+                Party = new MidHighPartyPolicy(MidHighRateOptions.PartyRange, MidHighRateOptions.PartyActivitySeconds,
+                    MidHighRateOptions.PartyMemberSharePercent, MidHighRateOptions.PartyMaxRewardMembers);
+                SEnvir.Log("[MidHighRate] Party EXP ON.");
+            }
+            catch (ArgumentException ex)
+            {
+                SEnvir.Log("[MidHighRate] INVALID CONFIG; party profile OFF. " + ex.Message);
+            }
+        }
+
+        private static void InitializeProgression()
+        {
+            if (!MidHighRateOptions.QuestEnabled && !MidHighRateOptions.SkillEnabled &&
+                !MidHighRateOptions.CraftingEnabled && !MidHighRateOptions.CompanionEnabled) return;
+
+            try
+            {
+                if (MidHighRateOptions.QuestEnabled) ValidatePlayerLevelTable();
+                Progression = new MidHighProgressionPolicy(
+                    MidHighRateOptions.QuestEnabled ? MidHighRateOptions.QuestExperiencePercent : null,
+                    MidHighRateOptions.SkillEnabled ? MidHighRateOptions.SkillExperiencePercent : null,
+                    MidHighRateOptions.CraftingEnabled ? MidHighRateOptions.CraftingExperiencePercent : null,
+                    MidHighRateOptions.CompanionEnabled ? MidHighRateOptions.CompanionExperiencePercent : null);
+                SEnvir.Log("[MidHighRate] Progression EXP ON (selected sources).");
+            }
+            catch (Exception ex) when (ex is ArgumentException || ex is InvalidOperationException)
+            {
+                SEnvir.Log("[MidHighRate] INVALID CONFIG; progression profile OFF. " + ex.Message);
             }
         }
     }

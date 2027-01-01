@@ -1409,6 +1409,7 @@ namespace Server.Models
         protected override void OnMapChanged()
         {
             base.OnMapChanged();
+            ResetMidHighPartyActivity();
 
             if (CurrentMap == null) return;
 
@@ -1986,9 +1987,13 @@ namespace Server.Models
             GainExperienceCore(amount, huntGold, monsterLevel, true, true);
         }
 
-        private void GainExperienceCore(decimal amount, bool huntGold, int gainLevel, bool rateEffected, bool monsterReward)
+        private void GainExperienceCore(decimal amount, bool huntGold, int gainLevel, bool rateEffected, bool monsterReward,
+            bool questReward = false)
         {
             MidHighRatePolicy policy = monsterReward && rateEffected ? MidHighRateRuntime.Active : null;
+            MidHighProgressionPolicy progression = questReward ? MidHighRateRuntime.Progression : null;
+            bool midHighQuest = rateEffected && progression?.QuestPercent != null;
+            bool profileReward = policy != null || midHighQuest;
             decimal midHighWeaponExperience = 0M;
 
             if (policy != null)
@@ -2005,6 +2010,11 @@ namespace Server.Models
                 if (MidHighRateOptions.TraceRewards)
                     SEnvir.Log(FormattableString.Invariant(
                         $"[MidHighRate] level={Level} mob={gainLevel} share={baseShare} band={award.LevelMultiplier} penalty={award.LevelPenalty} bonusPct={award.PersonalBonusPercent} rebirth={Character.Rebirth} exp={amount} weaponExp={midHighWeaponExperience}"));
+            }
+            else if (midHighQuest)
+            {
+                amount = Level >= Math.Min(100, Config.MaxLevel) ? 0M :
+                    progression.GetQuestExperience(amount, Character.Rebirth);
             }
             else if (rateEffected)
             {
@@ -2037,7 +2047,7 @@ namespace Server.Models
 
             UserItem weapon = Equipment[(int)EquipmentSlot.Weapon];
 
-            if (weapon != null && weapon.Info.ItemEffect != ItemEffect.PickAxe && (weapon.Flags & UserItemFlags.Refinable) != UserItemFlags.Refinable && (weapon.Flags & UserItemFlags.NonRefinable) != UserItemFlags.NonRefinable && weapon.Level < Globals.WeaponExperienceList.Count && rateEffected)
+            if (weapon != null && weapon.Info.ItemEffect != ItemEffect.PickAxe && (weapon.Flags & UserItemFlags.Refinable) != UserItemFlags.Refinable && (weapon.Flags & UserItemFlags.NonRefinable) != UserItemFlags.NonRefinable && weapon.Level < Globals.WeaponExperienceList.Count && rateEffected && !midHighQuest)
             {
                 weapon.Experience += policy != null ? midHighWeaponExperience : amount / 10;
 
@@ -2064,9 +2074,9 @@ namespace Server.Models
                 }
             }
 
-            if (policy != null)
+            if (profileReward)
             {
-                // One reward uses its original level band. Consume overflow without re-rating.
+                // One reward uses its original source rate. Consume overflow without re-rating.
                 // Preserve legacy stored EXP for characters already at the cap; do not bank new EXP.
                 int cap = Math.Min(100, Config.MaxLevel);
                 if (Level >= cap) return;
@@ -3636,7 +3646,7 @@ namespace Server.Models
                 foreach (ItemCheck check in checks)
                 {
                     while (check.Count > 0)
-                        GainItem(SEnvir.CreateFreshItem(check));
+                        GainItemCore(true, SEnvir.CreateFreshItem(check));
                 }
 
                 userQuest.Track = false;
@@ -5879,6 +5889,7 @@ namespace Server.Models
             }
 
             GroupMembers = GroupInvitation.GroupMembers;
+            ResetMidHighPartyActivity();
             GroupLoot = GroupInvitation.GroupLoot ??= GroupInvitation.CreateGroupLootState();
             GroupMembers.Add(this);
 
@@ -5938,6 +5949,7 @@ namespace Server.Models
             GroupMembers.Remove(this);
             List<PlayerObject> oldGroup = GroupMembers;
             GroupMembers = null;
+            ResetMidHighPartyActivity();
             GroupLoot = null;
             SendGroupLootUpdate();
 
@@ -6254,6 +6266,11 @@ namespace Server.Models
         }
         public void GainItem(params UserItem[] items)
         {
+            GainItemCore(false, items);
+        }
+
+        private void GainItemCore(bool questReward, params UserItem[] items)
+        {
             HashSet<UserQuest> changedQuests = new HashSet<UserQuest>();
             List<ClientUserItem> gainedItems = new List<ClientUserItem>();
 
@@ -6322,7 +6339,7 @@ namespace Server.Models
 
                 if (item.Info.ItemEffect == ItemEffect.Experience)
                 {
-                    GainExperience(item.Count, false);
+                    GainExperienceCore(item.Count, false, Int32.MaxValue, true, false, questReward);
                     item.SetTemporary(true);
                     item.Delete();
                     continue;
@@ -16000,6 +16017,9 @@ namespace Server.Models
 
             LastHitter = attacker;
 
+            if (power > 0 && attacker is MonsterObject wildMonster && wildMonster.PetOwner == null)
+                MarkMidHighPartyCombat(wildMonster);
+
             if (!ignoreShield && Buffs.Any(x => x.Type == BuffType.SuperiorMagicShield))
             {
                 buff = Buffs.FirstOrDefault(x => x.Type == BuffType.SuperiorMagicShield);
@@ -16232,8 +16252,12 @@ namespace Server.Models
             if (magic == null) return;
 
             int experience = SEnvir.Random.Next(Config.SkillExp) + 1;
-
-            experience *= Stats[Stat.SkillRate];
+            int? skillRate = MidHighRateRuntime.Progression?.SkillPercent;
+            long skillExperience;
+            if (skillRate.HasValue)
+                skillExperience = MidHighProgressionPolicy.Scale(experience, skillRate.Value);
+            else
+                skillExperience = experience * Stats[Stat.SkillRate];
 
             int maxExperience;
             switch (magic.Level)
@@ -16257,7 +16281,9 @@ namespace Server.Models
                     return;
             }
 
-            magic.Experience += experience;
+            magic.Experience = skillRate.HasValue ?
+                MidHighProgressionPolicy.AddSaturated(magic.Experience, skillExperience) :
+                magic.Experience + skillExperience;
 
             if (magic.Experience >= maxExperience)
             {

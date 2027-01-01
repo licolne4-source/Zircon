@@ -258,7 +258,12 @@ namespace Server.Models
                 return;
             }
 
-            Character.CraftingExperience += amount;
+            int? craftingRate = MidHighRateRuntime.Progression?.CraftingPercent;
+            if (craftingRate.HasValue)
+                Character.CraftingExperience = MidHighProgressionPolicy.AddSaturated(
+                    Character.CraftingExperience, MidHighProgressionPolicy.Scale(amount, craftingRate.Value));
+            else
+                Character.CraftingExperience += amount;
             while (level.RequiredExperience > 0 && Character.CraftingExperience >= level.RequiredExperience)
             {
                 Character.CraftingExperience -= level.RequiredExperience;

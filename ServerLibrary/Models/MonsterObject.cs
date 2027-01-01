@@ -2605,6 +2605,10 @@ namespace Server.Models
                 Critical();
             }
 
+            // A lethal hit awards EXP synchronously, so mark activity first.
+            if (power > 0 && PetOwner == null)
+                player?.MarkMidHighPartyCombat(this);
+
             buff = Buffs.FirstOrDefault(x => x.Type == BuffType.SuperiorMagicShield);
 
             if (buff != null)
@@ -2643,6 +2647,9 @@ namespace Server.Models
         public override bool ApplyPoison(Poison p)
         {
             bool res = base.ApplyPoison(p);
+
+            if (res && PetOwner == null)
+                PlayerObject.GetMidHighCombatOwner(p.Owner)?.MarkMidHighPartyCombat(this);
 
             if (res && CanRetaliate && CanAttackTarget(p.Owner) && Target == null)
                 Target = p.Owner;
@@ -2703,6 +2710,7 @@ namespace Server.Models
             int totalLevels = 0;
             List<PlayerObject> ePlayers = new List<PlayerObject>();
             List<PlayerObject> dPlayers = new List<PlayerObject>();
+            var partyPolicy = EXPOwner.GroupMembers != null ? MidHighRateRuntime.Party : null;
 
             if (EXPOwner.GroupMembers != null)
             {
@@ -2732,6 +2740,9 @@ namespace Server.Models
                     dPlayers.Add(ob);
 
                     if (ob.Dead) continue;
+                    if (partyPolicy != null && (ob.Node == null ||
+                        !Functions.InRange(ob.CurrentLocation, CurrentLocation, Math.Min(partyPolicy.Range, Config.MaxViewRange)) ||
+                        !ob.HasMidHighPartyActivity(partyPolicy) || ePlayers.Contains(ob))) continue;
 
                     switch (ob.Class)
                     {
@@ -2766,17 +2777,20 @@ namespace Server.Models
                         break;
                 }
 
-                switch (Math.Min(eWarrior, Math.Min(eWizard, Math.Min(eTaoist, eAssassin))))
+                if (partyPolicy == null)
                 {
-                    case 1:
-                        eRate *= 1.1M;
-                        break;
-                    case 2:
-                        eRate *= 1.25M;
-                        break;
-                    case 3:
-                        eRate *= 1.5M;
-                        break;
+                    switch (Math.Min(eWarrior, Math.Min(eWizard, Math.Min(eTaoist, eAssassin))))
+                    {
+                        case 1:
+                            eRate *= 1.1M;
+                            break;
+                        case 2:
+                            eRate *= 1.25M;
+                            break;
+                        case 3:
+                            eRate *= 1.5M;
+                            break;
+                    }
                 }
             }
 
@@ -2788,7 +2802,25 @@ namespace Server.Models
 
             decimal exp = Math.Min(Experience * eRate, 500000000);
 
-            if (ePlayers.Count == 0)
+            if (partyPolicy != null)
+            {
+                decimal share = partyPolicy.GetMemberShare(exp, ePlayers.Count);
+
+                // No legacy solo fallback for an inactive group, and no second party bonus.
+                foreach (PlayerObject player in ePlayers)
+                {
+                    decimal finalShare = share;
+                    if (player.Stats[Stat.Rebirth] > 0 && ExtraExperienceRate > 0)
+                        finalShare /= 1M + ExtraExperienceRate; // remove the multiplier already applied to the base pool
+
+                    player.GainMonsterExperience(finalShare, PlayerTagged, Level);
+                    player.LogMilestone(MilestoneType.MonsterKill, 1, monster: MonsterInfo);
+
+                    if (GrowthLevel > 0)
+                        player.GainDisciplineExperience(GrowthLevel);
+                }
+            }
+            else if (ePlayers.Count == 0)
             {
                 if (!EXPOwner.Dead && EXPOwner.CurrentMap == CurrentMap && Functions.InRange(EXPOwner.CurrentLocation, CurrentLocation, Config.MaxViewRange))
                 {

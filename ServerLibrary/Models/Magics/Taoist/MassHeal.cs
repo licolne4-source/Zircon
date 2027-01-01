@@ -80,6 +80,7 @@ namespace Server.Models.Magics
                 };
 
                 ob.BuffAdd(BuffType.Heal, TimeSpan.FromSeconds(buffStats[Stat.Healing] / buffStats[Stat.HealingCap]), buffStats, false, false, TimeSpan.FromSeconds(1));
+                Player.MarkMidHighPartySupport(ob);
                 Player.LevelMagic(Magic);
             }
         }

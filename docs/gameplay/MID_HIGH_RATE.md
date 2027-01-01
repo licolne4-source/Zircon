@@ -70,3 +70,7 @@ Testy w grze (do wykonania):
 6: integracja pozostałych feature branches pojedynczo, nie wszystko na raz.
 
 Gałąź feature/mid-high-rates jest do przeglądu i testów; nie merge'ować na master przed kompilacją i akceptacją. Brak zmian na serwerze i w bazie.
+
+## Aktualizacja etapu 1B
+
+[Party EXP i źródła progresji — nowe opcje i testy](MID_HIGH_RATE_STAGE_1B.md). Powyższy opis etapu 1A pozostaje historyczny: 1B dodaje niezależne przełączniki Party, Quest, Skill, Crafting i Companion. Guild/Hero oraz drop nadal oczekują.

@@ -6,5 +6,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../ServerLibrary/Envir/MidHighRatePolicy.cs" Link="MidHighRatePolicy.cs" />
+    <Compile Include="../../ServerLibrary/Envir/MidHighPartyPolicy.cs" Link="MidHighPartyPolicy.cs" />
+    <Compile Include="../../ServerLibrary/Envir/MidHighProgressionPolicy.cs" Link="MidHighProgressionPolicy.cs" />
   </ItemGroup>
 </Project>

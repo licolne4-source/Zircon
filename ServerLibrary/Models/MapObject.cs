@@ -366,6 +366,12 @@ namespace Server.Models
                         }
                         #endregion
 
+                        if (this is MonsterObject poisonedMonster && poisonedMonster.PetOwner == null)
+                            PlayerObject.GetMidHighCombatOwner(poison.Owner)?.MarkMidHighPartyCombat(poisonedMonster);
+                        else if (this is PlayerObject poisonedPlayer && poison.Owner is MonsterObject wildMonster &&
+                            wildMonster.PetOwner == null)
+                            poisonedPlayer.MarkMidHighPartyCombat(wildMonster);
+
                         ChangeHP(-damage);
                     }
 
@@ -446,7 +452,12 @@ namespace Server.Models
                             if (highest <= player.Companion.UserCompanion.Level)
                                 highest = 1;
 
-                            player.Companion.UserCompanion.Experience += highest + Stats[Stat.CompanionRate];
+                            int? companionRate = MidHighRateRuntime.Progression?.CompanionPercent;
+                            if (companionRate.HasValue)
+                                player.Companion.UserCompanion.Experience = MidHighProgressionPolicy.AddSaturated(
+                                    player.Companion.UserCompanion.Experience, MidHighProgressionPolicy.Scale(highest, companionRate.Value));
+                            else
+                                player.Companion.UserCompanion.Experience += highest + Stats[Stat.CompanionRate];
 
                             if (player.Companion.UserCompanion.Experience >= player.Companion.LevelInfo.MaxExperience)
                             {
