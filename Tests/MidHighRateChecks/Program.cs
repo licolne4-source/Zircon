@@ -533,6 +533,59 @@ Equal(1, MidHighAchievementPolicy.TryAdvance(long.MaxValue - 1, 100, false, out 
 Equal(long.MaxValue, achievementCount, "Never wrap");
 Equal(0, MidHighAchievementPolicy.TryAdvance(long.MaxValue, 1, false, out _) ? 1 : 0, "Max count stays unchanged");
 
+// Weekly Challenges: UTC rotation, one-character ownership and fixed reward snapshots.
+var weekly = new MidHighWeeklyChallengePolicy(40, "Test|3|2|2|2|10|20|30|40;Other|3|2|2|2|10|20|30|40");
+var sunday = new DateTime(2027, 1, 3, 23, 59, 59, DateTimeKind.Utc);
+var monday = sunday.AddSeconds(1);
+Equal(1, MidHighWeeklyChallengePolicy.WeekKey(monday) - MidHighWeeklyChallengePolicy.WeekKey(sunday), "Weekly Monday reset");
+Equal(1, MidHighWeeklyChallengePolicy.SecondsToReset(sunday), "One second to reset");
+Equal(604800, MidHighWeeklyChallengePolicy.SecondsToReset(monday), "Fresh week");
+Equal(1, weekly.Offer(sunday).Key != weekly.Offer(monday).Key ? 1 : 0, "Weekly profile rotation");
+Equal(1, weekly.Offer(monday.AddDays(14)).Key == weekly.Offer(monday).Key ? 1 : 0, "Profile cycle");
+Equal(1, weekly.LevelAllowed(40, 25) ? 1 : 0, "Weekly gap boundary");
+Equal(0, weekly.LevelAllowed(40, 24) ? 1 : 0, "Reject low-level farm");
+Equal(0, weekly.LevelAllowed(39, 39) ? 1 : 0, "Minimum level");
+Equal(1, MidHighWeeklyChallengePolicy.CanJoin(null, monday) ? 1 : 0, "Fresh account");
+var weekState = weekly.Join(monday, 42);
+Equal(0, MidHighWeeklyChallengePolicy.CanJoin(weekState.Encode(), monday) ? 1 : 0, "No account reroll");
+Equal(0, MidHighWeeklyChallengePolicy.CanJoin(weekState.Encode(), sunday) ? 1 : 0, "Future state rejects rollback");
+Equal(1, MidHighWeeklyChallengePolicy.CanJoin(weekState.Encode(), monday.AddDays(7)) ? 1 : 0, "New week eligible");
+Equal(0, MidHighWeeklyChallengePolicy.CanJoin("corrupt", monday) ? 1 : 0, "Corrupt state fails closed");
+Equal(0, MidHighWeeklyChallengePolicy.Credit(weekState, monday, 41, false) ? 1 : 0, "Other character blocked");
+Equal(0, MidHighWeeklyChallengePolicy.Claim(weekState, monday, 42, 1, out _) ? 1 : 0, "Premature claim");
+MidHighWeeklyChallengePolicy.Credit(weekState, monday, 42, true);
+Equal(0, weekState.HuntProgress, "Boss not normal hunt");
+Equal(0, weekState.DailyProgress, "Boss not active day");
+for (int i = 0; i < 10; i++) MidHighWeeklyChallengePolicy.Credit(weekState, monday, 42, false);
+Equal(3, weekState.HuntProgress, "Hunt cap");
+Equal(1, weekState.ActiveDays, "One active day only");
+Equal(2, weekState.DailyProgress, "Daily cap");
+Equal(1, MidHighWeeklyChallengePolicy.TryRead(weekState.Encode(), out weekState) ? 1 : 0, "Persisted weekly state round trip");
+Equal(1, MidHighWeeklyChallengePolicy.Claim(weekState, monday, 42, 1, out int weekReward) ? 1 : 0, "Hunt claim");
+Equal(10, weekReward, "Fixed reward");
+Equal(0, MidHighWeeklyChallengePolicy.Claim(weekState, monday, 42, 1, out _) ? 1 : 0, "Replay denied");
+Equal(0, MidHighWeeklyChallengePolicy.Claim(weekState, monday, 42, 8, out _) ? 1 : 0, "Bonus early denied");
+var tuesday = monday.AddDays(1);
+MidHighWeeklyChallengePolicy.Credit(weekState, tuesday, 42, false);
+Equal(1, weekState.DailyProgress, "Daily progress resets");
+Equal(0, MidHighWeeklyChallengePolicy.Credit(weekState, monday, 42, false) ? 1 : 0, "Reject day rollback");
+MidHighWeeklyChallengePolicy.Credit(weekState, tuesday, 42, false);
+MidHighWeeklyChallengePolicy.Credit(weekState, tuesday, 42, true);
+Equal(2, weekState.ActiveDays, "Second qualifying day");
+Equal(1, MidHighWeeklyChallengePolicy.Claim(weekState, tuesday, 42, 2, out _) ? 1 : 0, "Boss claim");
+Equal(1, MidHighWeeklyChallengePolicy.Claim(weekState, tuesday, 42, 4, out _) ? 1 : 0, "Activity claim");
+Equal(0, MidHighWeeklyChallengePolicy.Claim(weekState, tuesday, 42, 3, out _) ? 1 : 0, "Combined flag denied");
+Equal(1, MidHighWeeklyChallengePolicy.Claim(weekState, tuesday, 42, 8, out weekReward) ? 1 : 0, "Bonus claim");
+Equal(40, weekReward, "Fixed completion bonus");
+Equal(15, weekState.Claimed, "All flags");
+Equal(1, MidHighWeeklyChallengePolicy.TryRead(weekState.Encode(), out var finishedWeek) ? 1 : 0, "All claims round trip");
+Equal(0, finishedWeek.Available, "No remaining claim");
+Equal(0, MidHighWeeklyChallengePolicy.Credit(finishedWeek, monday.AddDays(7), 42, true) ? 1 : 0, "Expired credit");
+Equal(0, MidHighWeeklyChallengePolicy.TryRead(weekState.Encode().Replace("|Test|", "|!|").Replace("|Other|", "|!|"), out _) ? 1 : 0, "Invalid profile snapshot");
+Reject(() => new MidHighWeeklyChallengePolicy(40, "Test|1|1|1|1|1|1|1|1;test|1|1|1|1|1|1|1|1"), "Duplicate profiles");
+Reject(() => new MidHighWeeklyChallengePolicy(19, MidHighWeeklyChallengePolicy.DefaultProfiles), "Minimum level bounds");
+Reject(() => new MidHighWeeklyChallengePolicy(40, "Test|1|1|1|1|500000|500000|500000|500000;Other|1|1|1|1|1|1|1|1"), "Weekly economic cap");
+
 Console.WriteLine($"MidHighRate policy: {count} checks passed.");
 
 enum TestSkill { None, FireBall, Massacre, Other }

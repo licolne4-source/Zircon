@@ -2825,6 +2825,7 @@ namespace Server.Models
             decimal exp = Math.Min(Experience * eRate, 500000000);
             var masteryRecipients = exp > 0M ? CreditMasteryDeath(partyPolicy != null ? ePlayers : null) : null;
             if (exp > 0M) CreditMidHighBossAchievement(partyPolicy != null ? ePlayers : null);
+            if (exp > 0M) CreditWeeklyDeath(partyPolicy != null ? ePlayers : null);
 
             if (partyPolicy != null)
             {

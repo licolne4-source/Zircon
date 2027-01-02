@@ -100,6 +100,11 @@ namespace Server.Envir
         public static int MasteryBossPercent { get; set; } = 2;
         public static int MasteryPvPPercent { get; set; } = 1;
 
+        [ConfigSection("WeeklyChallenges")]
+        public static bool WeeklyChallengesEnabled { get; set; } = false;
+        public static int WeeklyMinimumLevel { get; set; } = 40;
+        public static string WeeklyProfiles { get; set; } = MidHighWeeklyChallengePolicy.DefaultProfiles;
+
         [ConfigSection("Achievements")]
         public static bool AchievementExpansionEnabled { get; set; } = false;
     }
@@ -120,6 +125,7 @@ namespace Server.Envir
         public static MidHighDeLevelPolicy DeLevel { get; private set; }
         public static MidHighMasteryPolicy Mastery { get; private set; }
         public static bool AchievementExpansion { get; private set; }
+        public static MidHighWeeklyChallengePolicy WeeklyChallenges { get; private set; }
 
         private static void ValidatePlayerLevelTable()
         {
@@ -161,6 +167,8 @@ namespace Server.Envir
             InitializeDeLevel();
             Mastery = null;
             InitializeMastery();
+            WeeklyChallenges = null;
+            InitializeWeeklyChallenges();
             AchievementExpansion = MidHighRateOptions.AchievementExpansionEnabled;
             if (AchievementExpansion) SEnvir.Log("[Achievements] Mid/High milestone counters enabled.");
         }
@@ -244,6 +252,20 @@ namespace Server.Envir
             {
                 SEnvir.Log("[BossSystem] INVALID CONFIG; optional mechanics OFF. " + ex.Message);
             }
+        }
+
+        private static void InitializeWeeklyChallenges()
+        {
+            if (!MidHighRateOptions.WeeklyChallengesEnabled) return;
+            try
+            {
+                var policy = new MidHighWeeklyChallengePolicy(MidHighRateOptions.WeeklyMinimumLevel, MidHighRateOptions.WeeklyProfiles);
+                if (policy.MinimumLevel > Config.MaxLevel || SEnvir.CurrencyInfoList.Binding.Count(x => x.Type == CurrencyType.Gold) != 1)
+                    throw new ArgumentException("Reachable minimum and unique Gold currency required.");
+                WeeklyChallenges = policy;
+                SEnvir.Log("[WeeklyChallenges] ON; unlock " + policy.MinimumLevel + "; Monday UTC rotation.");
+            }
+            catch (ArgumentException ex) { SEnvir.Log("[WeeklyChallenges] INVALID CONFIG; OFF. " + ex.Message); }
         }
 
         private static void InitializeMastery()

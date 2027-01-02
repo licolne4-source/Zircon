@@ -546,6 +546,20 @@ namespace Server.DBModels
         }
         private string _HuntContractKey;
 
+        // Single logical weekly snapshot: goals, counters, character binding and claim mask.
+        public string WeeklyChallengeState
+        {
+            get { return _WeeklyChallengeState; }
+            set
+            {
+                if (_WeeklyChallengeState == value) return;
+                var oldValue = _WeeklyChallengeState;
+                _WeeklyChallengeState = value;
+                OnChanged(oldValue, value, "WeeklyChallengeState");
+            }
+        }
+        private string _WeeklyChallengeState;
+
         public int HuntContractCharacterIndex
         {
             get { return _HuntContractCharacterIndex; }

@@ -299,6 +299,7 @@ namespace Client.Scenes
         public HuntContractDialog HuntContractBox;
         public DeLevelDialog DeLevelBox;
         public MasteryDialog MasteryBox;
+        public WeeklyChallengesDialog WeeklyChallengesBox;
         public NPCSocketCombineDialog NPCSocketCombineBox;
         public CurrencyDialog CurrencyBox;
         public TimerDialog TimerBox;
@@ -892,6 +893,7 @@ namespace Client.Scenes
             HuntContractBox = new HuntContractDialog { Parent = this, Visible = false };
             DeLevelBox = new DeLevelDialog { Parent = this, Visible = false };
             MasteryBox = new MasteryDialog { Parent = this, Visible = false };
+            WeeklyChallengesBox = new WeeklyChallengesDialog { Parent = this, Visible = false };
             NPCSocketBox = new NPCSocketDialog
             {
                 Parent = this,
@@ -1094,6 +1096,8 @@ namespace Client.Scenes
                 Math.Max(0, (uiSize.Height - DeLevelBox.Size.Height) / 2));
             MasteryBox.Location = new Point(Math.Max(0, (uiSize.Width - MasteryBox.Size.Width) / 2),
                 Math.Max(0, (uiSize.Height - MasteryBox.Size.Height) / 2));
+            WeeklyChallengesBox.Location = new Point(Math.Max(0, (uiSize.Width - WeeklyChallengesBox.Size.Width) / 2),
+                Math.Max(0, (uiSize.Height - WeeklyChallengesBox.Size.Height) / 2));
             NPCSocketBox.Location = new Point((uiSize.Width - NPCSocketBox.Size.Width) / 2, (uiSize.Height - NPCSocketBox.Size.Height) / 2);
             NPCSocketCombineBox.Location = new Point((uiSize.Width - NPCSocketCombineBox.Size.Width) / 2, (uiSize.Height - NPCSocketCombineBox.Size.Height) / 2);
 
@@ -1426,6 +1430,9 @@ namespace Client.Scenes
                         break;
                     case KeyBindAction.MasteryWindow:
                         MasteryBox.ToggleWindow();
+                        break;
+                    case KeyBindAction.WeeklyChallengesWindow:
+                        WeeklyChallengesBox.ToggleWindow();
                         break;
                     case KeyBindAction.AchievementWindow:
                         QuestBox.ToggleMilestones();
@@ -5277,6 +5284,11 @@ namespace Client.Scenes
                 {
                     if (!DeLevelBox.IsDisposed) DeLevelBox.Dispose();
                     DeLevelBox = null;
+                }
+                if (WeeklyChallengesBox != null)
+                {
+                    if (!WeeklyChallengesBox.IsDisposed) WeeklyChallengesBox.Dispose();
+                    WeeklyChallengesBox = null;
                 }
                 if (MasteryBox != null)
                 {

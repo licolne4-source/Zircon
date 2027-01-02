@@ -112,3 +112,7 @@ Optional level-60 system, Shift+M with rebind, 5 branches / rank 5 / budget 10, 
 ## A1 — native Milestone extension
 
 Reuses the existing J / Milestones title and one-time rewards. Add Shift+A (rebind), class-filtered summary/score, rewards-ready filter and five optional event counters for Hunt/Forge/Mastery/DeLevel/natural boss kills. No parallel reward system or automatic DB records. [Starter catalog, settings and tests](MID_HIGH_RATE_ACHIEVEMENTS.md).
+
+### W1 — Weekly Challenges
+
+Independent weekly rotation (Shift+W), one character per account, normal mobs, bosses and distinct active days. Fixed Gold and completion bonus, optional OFF. [Configuration and tests](MID_HIGH_RATE_WEEKLY_CHALLENGES.md).

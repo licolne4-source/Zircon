@@ -972,11 +972,13 @@ namespace Client.Envir
                 case KeyBindAction.DeLevelWindow:
                 case KeyBindAction.MasteryWindow:
                 case KeyBindAction.AchievementWindow:
+                case KeyBindAction.WeeklyChallengesWindow:
                     bind.Category = "Windows";
                     // New actions never steal a custom binding. Existing keybinds remain intact.
                     Keys progressionKey = bind.Action == KeyBindAction.HuntContractsWindow ? Keys.H :
                         bind.Action == KeyBindAction.DeLevelWindow ? Keys.Y :
-                        bind.Action == KeyBindAction.MasteryWindow ? Keys.M : Keys.A;
+                        bind.Action == KeyBindAction.MasteryWindow ? Keys.M :
+                        bind.Action == KeyBindAction.AchievementWindow ? Keys.A : Keys.W;
                     if (!KeyBinds.Binding.Any(x => x != bind &&
                         ((x.Key1 == progressionKey && x.Shift1 && !x.Control1 && !x.Alt1) ||
                          (x.Key2 == progressionKey && x.Shift2 && !x.Control2 && !x.Alt2))))

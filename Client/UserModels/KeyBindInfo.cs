@@ -351,6 +351,9 @@ namespace Client.UserModels
         MasteryWindow,
 
         [Description("Milestones / Achievements Window")]
-        AchievementWindow
+        AchievementWindow,
+
+        [Description("Weekly Challenges Window")]
+        WeeklyChallengesWindow
     }
 }
