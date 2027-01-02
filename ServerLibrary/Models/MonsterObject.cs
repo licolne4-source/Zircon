@@ -681,6 +681,7 @@ namespace Server.Models
 
             BindMidHighBoss();
             BindMidHighBossMechanics();
+            BindMutation();
             _huntContractDeathCounted = false;
 
             int offset = 1000000;
@@ -716,6 +717,7 @@ namespace Server.Models
             RefreshStats();
             CurrentHP = Stats[Stat.Health];
             DisplayHP = CurrentHP;
+            if (_mutation != null) ProcessNameColour();
 
             RegenTime = SEnvir.Now.AddMilliseconds(SEnvir.Random.Next((int)RegenDelay.TotalMilliseconds));
             SearchTime = SEnvir.Now.AddMilliseconds(SEnvir.Random.Next((int)SearchDelay.TotalMilliseconds));
@@ -850,6 +852,7 @@ namespace Server.Models
 
             ApplyVengeanceStats();
             ApplyMidHighBossHealth();
+            ApplyMutationHealth();
 
             Stats[Stat.Health] = Math.Max(1, Stats[Stat.Health]);
             Stats[Stat.Mana] = Math.Max(1, Stats[Stat.Mana]);
@@ -1107,11 +1110,12 @@ namespace Server.Models
 
             ProcessMidHighBossPhase();
             ProcessMidHighBossMechanics();
+            ProcessMutation();
             ProcessAI();
         }
         public override void ProcessNameColour()
         {
-            NameColour = Color.White;
+            NameColour = MutationColour;
 
             if (SEnvir.Now < ShockTime)
                 NameColour = Color.Peru;
@@ -1148,7 +1152,10 @@ namespace Server.Models
         public override void OnDespawned()
         {
             EndMidHighBossMechanics();
+            CancelMutationWarning();
             base.OnDespawned();
+            _mutation = null;
+            _mutationMap = null;
 
             Master?.MinionList.Remove(this);
             Master = null;
@@ -1870,6 +1877,7 @@ namespace Server.Models
                     return 0;
                 power = MidHighBossAttackPower(power);
             }
+            power = MutationAttackPower(ob, power);
 
             int damage;
 
@@ -1909,9 +1917,12 @@ namespace Server.Models
                 return 0;
             }
 
+            int mutationHPBefore = _mutation != null && ob is PlayerObject mutationPlayer &&
+                MutationPlayerTarget(mutationPlayer) ? mutationPlayer.CurrentHP : 0;
             damage = ob.Attacked(this, damage, element, true, IgnoreShield);
 
             if (damage <= 0) return damage;
+            if (mutationHPBefore > 0) MutationAfterHit(ob, mutationHPBefore);
 
             LifeSteal += damage * Stats[Stat.LifeSteal] / 100M;
 
@@ -2682,6 +2693,7 @@ namespace Server.Models
             base.Die();
 
             EndMidHighBossMechanics();
+            CancelMutationWarning();
             if (!IsMidHighBossHelper)
             {
                 TriggerVengeance();
@@ -2727,6 +2739,8 @@ namespace Server.Models
 
             TryCreditHuntContractDeath();
 
+            var mutationOwner = EXPOwner;
+            var mutationReward = TakeMutationReward(mutationOwner);
             decimal eRate = 1M + ExtraExperienceRate;
             decimal dRate = 1M;
             int totalLevels = 0;
@@ -2822,6 +2836,7 @@ namespace Server.Models
             if (GrowthLevel > 0)
                 eRate *= 1M + (GrowthLevel * 10) / 100M;
 
+            if (mutationReward != null) eRate *= mutationReward.ExperiencePercent / 100M;
             decimal exp = Math.Min(Experience * eRate, 500000000);
             var masteryRecipients = exp > 0M ? CreditMasteryDeath(partyPolicy != null ? ePlayers : null) : null;
             if (exp > 0M) CreditMidHighBossAchievement(partyPolicy != null ? ePlayers : null);
@@ -2895,6 +2910,7 @@ namespace Server.Models
             }
 
             TryMidHighBossBonusLoot();
+            PayMutationGold(mutationOwner, mutationReward);
         }
 
         private void DropGroup(PlayerObject owner, List<PlayerObject> members, decimal rate)
@@ -3409,6 +3425,7 @@ namespace Server.Models
             {
                 ObjectID = ObjectID,
                 MonsterIndex = MonsterInfo.Index,
+                CustomName = MutationDisplayName,
 
                 Location = CurrentLocation,
 

@@ -120,3 +120,7 @@ Independent weekly rotation (Shift+W), one character per account, normal mobs, b
 ### TH1 — Treasure Hunt
 
 Optional daily exploration (Shift+T), existing MapRegion checkpoints on distinct world maps, five rarity tiers and account hunter XP 1–20. Configurable Gold/XP and site clues, default OFF. [Configuration and tests](MID_HIGH_RATE_TREASURE_HUNT.md).
+
+### MM1 — Monster Mutations
+
+Optional natural world-spawn mutations, configurable chance, five individual mechanics and server-validated EXP/Gold bonus; read-only Shift+V guide. Explicit base AI 0 map/monster pairs, default OFF, no DB fields. [Configuration and tests](MID_HIGH_RATE_MONSTER_MUTATIONS.md).

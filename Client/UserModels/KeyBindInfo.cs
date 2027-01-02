@@ -357,6 +357,9 @@ namespace Client.UserModels
         WeeklyChallengesWindow,
 
         [Description("Treasure Hunt Window")]
-        TreasureHuntWindow
+        TreasureHuntWindow,
+
+        [Description("Monster Mutations Guide")]
+        MutationGuideWindow
     }
 }

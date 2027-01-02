@@ -112,6 +112,15 @@ namespace Server.Envir
         public static string TreasureGoldRewards { get; set; } = MidHighTreasurePolicy.DefaultGold;
         public static string TreasureXPRewards { get; set; } = MidHighTreasurePolicy.DefaultXP;
 
+        [ConfigSection("MonsterMutations")]
+        public static bool MonsterMutationsEnabled { get; set; } = false;
+        public static int MutationChanceBasisPoints { get; set; } = 300;
+        public static int MutationMinimumMonsterLevel { get; set; } = 35;
+        public static string MutationRules { get; set; } = "";
+        public static string MutationWeights { get; set; } = MidHighMutationPolicy.DefaultWeights;
+        public static string MutationExperiencePercent { get; set; } = MidHighMutationPolicy.DefaultExperience;
+        public static string MutationGoldRewards { get; set; } = MidHighMutationPolicy.DefaultGold;
+
         [ConfigSection("Achievements")]
         public static bool AchievementExpansionEnabled { get; set; } = false;
     }
@@ -134,6 +143,7 @@ namespace Server.Envir
         public static bool AchievementExpansion { get; private set; }
         public static MidHighWeeklyChallengePolicy WeeklyChallenges { get; private set; }
         public static MidHighTreasureSites TreasureHunt { get; private set; }
+        public static MidHighMutationSites Mutations { get; private set; }
 
         private static void ValidatePlayerLevelTable()
         {
@@ -179,6 +189,8 @@ namespace Server.Envir
             InitializeWeeklyChallenges();
             TreasureHunt = null;
             InitializeTreasureHunt();
+            Mutations = null;
+            InitializeMutations();
             AchievementExpansion = MidHighRateOptions.AchievementExpansionEnabled;
             if (AchievementExpansion) SEnvir.Log("[Achievements] Mid/High milestone counters enabled.");
         }
@@ -262,6 +274,22 @@ namespace Server.Envir
             {
                 SEnvir.Log("[BossSystem] INVALID CONFIG; optional mechanics OFF. " + ex.Message);
             }
+        }
+
+        private static void InitializeMutations()
+        {
+            if (!MidHighRateOptions.MonsterMutationsEnabled) return;
+            try
+            {
+                var policy = new MidHighMutationPolicy(MidHighRateOptions.MutationChanceBasisPoints,
+                    MidHighRateOptions.MutationMinimumMonsterLevel, MidHighRateOptions.MutationWeights,
+                    MidHighRateOptions.MutationExperiencePercent, MidHighRateOptions.MutationGoldRewards);
+                if (policy.Profiles.Any(x => x.Gold > 0) && SEnvir.CurrencyInfoList.Binding.Count(x => x.Type == CurrencyType.Gold) != 1)
+                    throw new ArgumentException("Unique Gold currency required for mutation rewards.");
+                Mutations = new MidHighMutationSites(policy, MidHighRateOptions.MutationRules);
+                SEnvir.Log("[MonsterMutations] ON. Eligible pairs: " + Mutations.Count + ", chance bp: " + policy.ChanceBasisPoints);
+            }
+            catch (ArgumentException ex) { SEnvir.Log("[MonsterMutations] INVALID CONFIG; OFF. " + ex.Message); }
         }
 
         private static void InitializeTreasureHunt()

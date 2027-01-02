@@ -5174,6 +5174,11 @@ namespace Client.Envir
             GameScene.Game?.DeLevelBox?.ProcessState(p);
         }
 
+        public void Process(S.ZirconMutationGuideState p)
+        {
+            GameScene.Game?.MutationGuideBox?.ProcessState(p);
+        }
+
         public void Process(S.ZirconTreasureState p)
         {
             GameScene.Game?.TreasureHuntBox?.ProcessState(p);

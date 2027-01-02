@@ -649,6 +649,55 @@ Equal(100, mythicHunt.AwardXP, "Mythic hunter XP");
 Equal(0, MidHighTreasurePolicy.TryRead("v1|1|42|0|4|0|375000|100|0|1,2,3,4,5", out _) ? 1 : 0, "Impossible tier snapshot rejected");
 Equal(0, MidHighTreasurePolicy.TryRead("v1|1|42|0|0|0|75000|30|1|1,2", out _) ? 1 : 0, "Premature claimed snapshot rejected");
 
+// Monster Mutations — exact chance and weight boundaries, bounded effects and one-shot gate.
+var mutationPolicy = new MidHighMutationPolicy(300, 35, MidHighMutationPolicy.DefaultWeights,
+    MidHighMutationPolicy.DefaultExperience, MidHighMutationPolicy.DefaultGold);
+Equal(1, mutationPolicy.ChancePassed(0) ? 1 : 0, "Mutation lower boundary");
+Equal(1, mutationPolicy.ChancePassed(299) ? 1 : 0, "Mutation last 3 percent roll");
+Equal(0, mutationPolicy.ChancePassed(300) ? 1 : 0, "Mutation failed chance");
+Equal(0, mutationPolicy.ChancePassed(-1) ? 1 : 0, "Invalid negative roll");
+Equal(100, mutationPolicy.TotalWeight, "Mutation default weights");
+Equal((int)MutationKind.Vampiric, (int)mutationPolicy.Pick(0).Kind, "Vampiric weight start");
+Equal((int)MutationKind.Vampiric, (int)mutationPolicy.Pick(29).Kind, "Vampiric weight end");
+Equal((int)MutationKind.Berserker, (int)mutationPolicy.Pick(30).Kind, "Berserker weight start");
+Equal((int)MutationKind.Frozen, (int)mutationPolicy.Pick(55).Kind, "Frozen weight start");
+Equal((int)MutationKind.Explosive, (int)mutationPolicy.Pick(75).Kind, "Explosive weight start");
+Equal((int)MutationKind.Legendary, (int)mutationPolicy.Pick(95).Kind, "Legendary weight start");
+Equal((int)MutationKind.Legendary, (int)mutationPolicy.Pick(99).Kind, "Legendary weight end");
+Equal(0, mutationPolicy.Pick(100) == null ? 0 : 1, "Invalid weight roll");
+Equal(115, mutationPolicy.Profiles[0].HealthPercent, "Vampiric HP");
+Equal(150, mutationPolicy.Profiles[4].HealthPercent, "Legendary HP");
+Equal(175, mutationPolicy.Profiles[4].ExperiencePercent, "Legendary EXP");
+Equal(12000, mutationPolicy.Profiles[4].Gold, "Legendary Gold");
+Equal(100, mutationPolicy.Profiles[1].PowerPercent(351, 1000), "No rage above threshold");
+Equal(125, mutationPolicy.Profiles[1].PowerPercent(350, 1000), "Rage at 35%");
+Equal(125, mutationPolicy.Profiles[1].PowerPercent(1, 1000), "Rage low HP");
+Equal(100, mutationPolicy.Profiles[1].PowerPercent(0, 1000), "No rage on death");
+Equal(115, mutationPolicy.Profiles[4].PowerPercent(1000, 1000), "Legendary power");
+Equal(1500, MidHighMutationPolicy.Scale(1000, 150), "Mutation HP scale");
+Equal(int.MaxValue, MidHighMutationPolicy.Scale(int.MaxValue, 150), "Saturated health scale");
+Equal(0, MidHighMutationPolicy.Scale(0, 150), "No arbitrary positive damage");
+Equal(8, MidHighMutationPolicy.Leech(100, 500, 1000), "Leech actual HP loss");
+Equal(20, MidHighMutationPolicy.Leech(5000, 500, 1000), "Per-hit leech cap");
+Equal(5, MidHighMutationPolicy.Leech(5000, 995, 1000), "Missing HP cap");
+Equal(0, MidHighMutationPolicy.Leech(5000, 1000, 1000), "No over-heal");
+Equal(0, MidHighMutationPolicy.Leech(5000, 0, 1000), "No resurrect by leech");
+Equal(80, MidHighMutationPolicy.BurstPower(1000), "Burst raw power cap");
+Equal((int)((long)int.MaxValue * 8 / 100), MidHighMutationPolicy.BurstPower(int.MaxValue), "Burst overflow guard");
+Equal(1, MidHighMutationPolicy.EligibleRewardLevel(55, 40) ? 1 : 0, "Level gap 15");
+Equal(0, MidHighMutationPolicy.EligibleRewardLevel(56, 40) ? 1 : 0, "Reject gap 16");
+bool mutationUsed = false;
+Equal(1, MidHighMutationPolicy.TakeOnce(ref mutationUsed) ? 1 : 0, "First reward attempt");
+Equal(0, MidHighMutationPolicy.TakeOnce(ref mutationUsed) ? 1 : 0, "No repeated reward");
+Equal(2, MidHighMutationPolicy.ParseRules("map1|Monster 1;map2|Monster 2").Length, "Valid explicit map/monster rules");
+Reject(() => MidHighMutationPolicy.ParseRules("map1|Monster 1;MAP1|MONSTER 1"), "Duplicate mutation rule");
+Reject(() => MidHighMutationPolicy.ParseRules("map1"), "Incomplete mutation rule");
+Reject(() => new MidHighMutationPolicy(1001, 35, MidHighMutationPolicy.DefaultWeights, MidHighMutationPolicy.DefaultExperience, MidHighMutationPolicy.DefaultGold), "Chance cap");
+Reject(() => new MidHighMutationPolicy(300, 19, MidHighMutationPolicy.DefaultWeights, MidHighMutationPolicy.DefaultExperience, MidHighMutationPolicy.DefaultGold), "Minimum monster level");
+Reject(() => new MidHighMutationPolicy(300, 35, "30,25,20,20,0", MidHighMutationPolicy.DefaultExperience, MidHighMutationPolicy.DefaultGold), "Invalid weight");
+Reject(() => new MidHighMutationPolicy(300, 35, MidHighMutationPolicy.DefaultWeights, "125,135,130,145,201", MidHighMutationPolicy.DefaultGold), "EXP cap");
+Reject(() => new MidHighMutationPolicy(300, 35, MidHighMutationPolicy.DefaultWeights, MidHighMutationPolicy.DefaultExperience, "3000,4000,4000,6000,50001"), "Gold cap");
+
 Console.WriteLine($"MidHighRate policy: {count} checks passed.");
 
 enum TestSkill { None, FireBall, Massacre, Other }

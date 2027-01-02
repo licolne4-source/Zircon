@@ -301,6 +301,7 @@ namespace Client.Scenes
         public MasteryDialog MasteryBox;
         public WeeklyChallengesDialog WeeklyChallengesBox;
         public TreasureHuntDialog TreasureHuntBox;
+        public MutationGuideDialog MutationGuideBox;
         public NPCSocketCombineDialog NPCSocketCombineBox;
         public CurrencyDialog CurrencyBox;
         public TimerDialog TimerBox;
@@ -896,6 +897,7 @@ namespace Client.Scenes
             MasteryBox = new MasteryDialog { Parent = this, Visible = false };
             WeeklyChallengesBox = new WeeklyChallengesDialog { Parent = this, Visible = false };
             TreasureHuntBox = new TreasureHuntDialog { Parent = this, Visible = false };
+            MutationGuideBox = new MutationGuideDialog { Parent = this, Visible = false };
             NPCSocketBox = new NPCSocketDialog
             {
                 Parent = this,
@@ -1102,6 +1104,8 @@ namespace Client.Scenes
                 Math.Max(0, (uiSize.Height - WeeklyChallengesBox.Size.Height) / 2));
             TreasureHuntBox.Location = new Point(Math.Max(0, (uiSize.Width - TreasureHuntBox.Size.Width) / 2),
                 Math.Max(0, (uiSize.Height - TreasureHuntBox.Size.Height) / 2));
+            MutationGuideBox.Location = new Point(Math.Max(0, (uiSize.Width - MutationGuideBox.Size.Width) / 2),
+                Math.Max(0, (uiSize.Height - MutationGuideBox.Size.Height) / 2));
             NPCSocketBox.Location = new Point((uiSize.Width - NPCSocketBox.Size.Width) / 2, (uiSize.Height - NPCSocketBox.Size.Height) / 2);
             NPCSocketCombineBox.Location = new Point((uiSize.Width - NPCSocketCombineBox.Size.Width) / 2, (uiSize.Height - NPCSocketCombineBox.Size.Height) / 2);
 
@@ -1434,6 +1438,9 @@ namespace Client.Scenes
                         break;
                     case KeyBindAction.MasteryWindow:
                         MasteryBox.ToggleWindow();
+                        break;
+                    case KeyBindAction.MutationGuideWindow:
+                        MutationGuideBox.ToggleWindow();
                         break;
                     case KeyBindAction.TreasureHuntWindow:
                         TreasureHuntBox.ToggleWindow();
@@ -5291,6 +5298,11 @@ namespace Client.Scenes
                 {
                     if (!DeLevelBox.IsDisposed) DeLevelBox.Dispose();
                     DeLevelBox = null;
+                }
+                if (MutationGuideBox != null)
+                {
+                    if (!MutationGuideBox.IsDisposed) MutationGuideBox.Dispose();
+                    MutationGuideBox = null;
                 }
                 if (TreasureHuntBox != null)
                 {
