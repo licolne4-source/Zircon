@@ -2053,6 +2053,13 @@ namespace Library
         PlayerDamageDone = 192,
         PlayerDamageTake = 193,
         PlayerPetKill = 194,
+
+        // Mid/High achievements: character-level counters, no secondary object.
+        MidHighHuntContractsClaimed = 200,
+        MidHighForgeHighestRank = 201, // high-water mark, not a sum
+        MidHighMasteryPointsEarned = 202, // high-water mark, not spent ranks
+        MidHighDeLevelRecoveries = 203, // high-water mark of completed recovery challenges
+        MidHighNaturalBossDefeats = 204,
     }
 
     public enum MovementEffect

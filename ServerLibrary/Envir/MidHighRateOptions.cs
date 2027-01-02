@@ -99,6 +99,9 @@ namespace Server.Envir
         public static int MasteryHuntingPercent { get; set; } = 2;
         public static int MasteryBossPercent { get; set; } = 2;
         public static int MasteryPvPPercent { get; set; } = 1;
+
+        [ConfigSection("Achievements")]
+        public static bool AchievementExpansionEnabled { get; set; } = false;
     }
 
     public static class MidHighRateRuntime
@@ -116,6 +119,7 @@ namespace Server.Envir
         public static MidHighHuntContractPolicy HuntContracts { get; private set; }
         public static MidHighDeLevelPolicy DeLevel { get; private set; }
         public static MidHighMasteryPolicy Mastery { get; private set; }
+        public static bool AchievementExpansion { get; private set; }
 
         private static void ValidatePlayerLevelTable()
         {
@@ -157,6 +161,8 @@ namespace Server.Envir
             InitializeDeLevel();
             Mastery = null;
             InitializeMastery();
+            AchievementExpansion = MidHighRateOptions.AchievementExpansionEnabled;
+            if (AchievementExpansion) SEnvir.Log("[Achievements] Mid/High milestone counters enabled.");
         }
 
         internal static ItemInfo FindBossRewardTemplate(string name)

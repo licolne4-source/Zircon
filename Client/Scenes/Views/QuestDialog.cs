@@ -339,6 +339,21 @@ namespace Client.Scenes.Views
             UpdateAlertIcons();
         }
 
+        // Hotkey reuses the native tab, including its subscriptions, title and claim state.
+        public void ToggleMilestones()
+        {
+            if (GameScene.Game?.User == null) return;
+            if (Visible && TabControl.SelectedTab == MilestoneTab)
+            {
+                Visible = false;
+                return;
+            }
+            Visible = true;
+            TabControl.SelectedTab = MilestoneTab;
+            Index = 292;
+            MilestoneTab.Update();
+        }
+
         public void RefreshMilestones()
         {
             UpdateAlertIcons();
@@ -1713,18 +1728,18 @@ namespace Client.Scenes.Views
     public sealed class MilestoneTab : DXTab
     {
         public MilestoneMenu Menu;
-        public DXLabel ActiveTitle;
+        public DXLabel ActiveTitle, AchievementSummary;
 
         public DXTextBox SearchTextBox;
 
-        public DXCheckBox HideCompleteCheckBox;
+        public DXCheckBox HideCompleteCheckBox, ClaimableOnlyCheckBox;
         public DXButton ResetTitleButton;
         public DXImageControl AlertIcon;
 
         public List<MilestoneContainer> Items = [];
 
         private bool Initialized;
-        private bool HideComplete;
+        private bool HideComplete, ClaimableOnly;
         private string SearchText;
 
         public override void OnParentChanged(DXControl oValue, DXControl nValue)
@@ -1762,7 +1777,7 @@ namespace Client.Scenes.Views
 
             SelectedCategoryChanged?.Invoke(this, EventArgs.Empty);
 
-            nValue?.Update(HideComplete, SearchText);
+            nValue?.Update(HideComplete, SearchText, ClaimableOnly);
 
             nValue?.Visible = true;
         }
@@ -1783,11 +1798,11 @@ namespace Client.Scenes.Views
             Menu = new MilestoneMenu
             {
                 Parent = this,
-                Location = new Point(13, 40),
+                Location = new Point(13, 69),
             };
             Menu.SelectedChanged += (o, e) =>
             {
-                SelectedCategory = Menu.GetAndUpdateSelected(HideComplete, SearchText);
+                SelectedCategory = Menu.GetAndUpdateSelected(HideComplete, SearchText, ClaimableOnly);
             };
 
             ActiveTitle = new DXLabel
@@ -1798,6 +1813,19 @@ namespace Client.Scenes.Views
                 AutoSize = false,
                 DrawFormat = TextFormatFlags.HorizontalCenter,
                 ForeColour = Color.White
+            };
+
+            AchievementSummary = new DXLabel
+            {
+                Parent = this,
+                Size = new Size(165, 34),
+                Location = new Point(12, 31),
+                AutoSize = false,
+                DrawFormat = TextFormatFlags.HorizontalCenter | TextFormatFlags.WordBreak | TextFormatFlags.NoPrefix,
+                ForeColour = Color.Goldenrod,
+                Font = new Font(Config.FontName, CEnvir.FontSize(7F)),
+                IsControl = false,
+                Text = "Achievements: --"
             };
 
             SearchTextBox = new DXTextBox
@@ -1826,6 +1854,19 @@ namespace Client.Scenes.Views
                 Update();
             };
 
+            ClaimableOnlyCheckBox = new DXCheckBox
+            {
+                Parent = this,
+                Location = new Point(390, 402),
+                Label = { Text = "Rewards ready" },
+            };
+            ClaimableOnlyCheckBox.CheckedChanged += (o, e) =>
+            {
+                ClaimableOnly = ClaimableOnlyCheckBox.Checked;
+                HideCompleteCheckBox.Enabled = !ClaimableOnly;
+                Update();
+            };
+
             ResetTitleButton = new DXButton
             {
                 Parent = this,
@@ -1837,7 +1878,7 @@ namespace Client.Scenes.Views
             };
             ResetTitleButton.MouseClick += (o, e) =>
             {
-                var activeMilestone = GameScene.Game.User.Milestones.First(x => x.Active);
+                var activeMilestone = GameScene.Game.User.Milestones.FirstOrDefault(x => x.Active);
                 if (activeMilestone == null) return;
                 CEnvir.Enqueue(new C.MilestoneActive { Index = activeMilestone.Index, Active = false });
             };
@@ -1903,12 +1944,32 @@ namespace Client.Scenes.Views
 
             ResetTitleButton.Enabled = GameScene.Game.User.Milestones.Any(x => x.Active);
 
-            ActiveTitle.Text = GameScene.Game.User.Milestones.FirstOrDefault(x => x.Active)?.Info.Title ?? string.Empty;
+            ActiveTitle.Text = GameScene.Game.User.Milestones.FirstOrDefault(x => x.Active)?.Info?.Title ?? string.Empty;
+            UpdateAchievementSummary();
 
             if (SelectedCategory != null)
             {
-                SelectedCategory.Update(HideComplete, SearchText);
+                SelectedCategory.Update(HideComplete, SearchText, ClaimableOnly);
             }
+        }
+
+        private void UpdateAchievementSummary()
+        {
+            // All is the first category; its items have already been filtered to this class.
+            if (Items.Count == 0) return;
+            var eligible = new HashSet<int>(Items[0].Items.Keys.Select(x => x.Index));
+            var earned = GameScene.Game.User.Milestones.Where(x => x.Info != null && x.IsComplete &&
+                eligible.Contains(x.InfoIndex)).GroupBy(x => x.InfoIndex).Select(g => g.First()).ToList();
+            long score = earned.Sum(x => x.Info.Grade switch
+            {
+                MilestoneGrade.Low => 1L,
+                MilestoneGrade.Medium => 3L,
+                MilestoneGrade.High => 5L,
+                _ => 0L
+            });
+            int ready = earned.Count(x => !x.Claimed && x.Info.Reward != null && x.Info.RewardAmount > 0);
+            AchievementSummary.Text = earned.Count + "/" + eligible.Count + " done | Score " + score +
+                "\n" + ready + " rewards ready";
         }
 
         #endregion
@@ -1926,6 +1987,7 @@ namespace Client.Scenes.Views
 
                 Initialized = false;
                 HideComplete = false;
+                ClaimableOnly = false;
                 SearchText = null;
 
                 _SelectedCategory = null;
@@ -1948,6 +2010,17 @@ namespace Client.Scenes.Views
                         ActiveTitle.Dispose();
 
                     ActiveTitle = null;
+                }
+
+                if (AchievementSummary != null)
+                {
+                    if (!AchievementSummary.IsDisposed) AchievementSummary.Dispose();
+                    AchievementSummary = null;
+                }
+                if (ClaimableOnlyCheckBox != null)
+                {
+                    if (!ClaimableOnlyCheckBox.IsDisposed) ClaimableOnlyCheckBox.Dispose();
+                    ClaimableOnlyCheckBox = null;
                 }
 
                 if (SearchTextBox != null)
@@ -2038,14 +2111,14 @@ namespace Client.Scenes.Views
 
         public MilestoneMenu()
         {
-            Size = new Size(165, 345);
+            Size = new Size(165, 316);
 
             MenuScrollBar = new DXVScrollBar
             {
                 Parent = this,
                 BackColour = Color.Empty,
                 Location = new Point(145, 0),
-                Size = new Size(20, 345),
+                Size = new Size(20, 316),
                 MinValue = 0,
                 VisibleSize = Size.Height,
                 Change = ButtonHeight,
@@ -2108,11 +2181,11 @@ namespace Client.Scenes.Views
             MenuScrollBar.MaxValue = Items.Count * ButtonHeight;
         }
 
-        public MilestoneContainer GetAndUpdateSelected(bool hideComplete, string searchText)
+        public MilestoneContainer GetAndUpdateSelected(bool hideComplete, string searchText, bool claimableOnly = false)
         {
             if (Items.TryGetValue(Selected, out MilestoneContainer page))
             {
-                page.Update(hideComplete, searchText);
+                page.Update(hideComplete, searchText, claimableOnly);
                 return page;
             }
 
@@ -2239,17 +2312,17 @@ namespace Client.Scenes.Views
             ScrollBar.Value = 0;
         }
 
-        public void Update(bool hideComplete, string searchText)
+        public void Update(bool hideComplete, string searchText, bool claimableOnly = false)
         {
             foreach (DXControl control in Controls)
             {
                 if (control is not MilestoneItem item) continue;
 
                 item.Update();
-                item.Visible = (!hideComplete || !item.IsComplete) && 
-                    (string.IsNullOrEmpty(searchText) || 
-                    item.Info.Title.Contains(searchText, StringComparison.OrdinalIgnoreCase) || 
-                    item.Info.Description.Contains(searchText, StringComparison.OrdinalIgnoreCase));
+                item.Visible = (claimableOnly ? item.IsClaimable : (!hideComplete || !item.IsComplete)) &&
+                    (string.IsNullOrEmpty(searchText) ||
+                    item.Info.Title?.Contains(searchText, StringComparison.OrdinalIgnoreCase) == true ||
+                    item.Info.Description?.Contains(searchText, StringComparison.OrdinalIgnoreCase) == true);
             }
 
             UpdateLocations();
@@ -2330,6 +2403,8 @@ namespace Client.Scenes.Views
         public DXItemCell ItemCell;
 
         public bool IsComplete => GameScene.Game.User.Milestones.FirstOrDefault(x => x.Info == Info)?.IsComplete ?? false;
+        public bool IsClaimable => Info.Reward != null && Info.RewardAmount > 0 &&
+            GameScene.Game.User.Milestones.Any(x => x.Info == Info && x.IsComplete && !x.Claimed);
 
         public MilestoneItem(MilestoneInfo info)
         {
@@ -2423,7 +2498,8 @@ namespace Client.Scenes.Views
             {
                 var userMilestone = GameScene.Game.User.Milestones.FirstOrDefault(x => x.Info == Info);
 
-                if (userMilestone == null || !userMilestone.IsComplete) return;
+                if (userMilestone == null || !userMilestone.IsComplete || userMilestone.Claimed ||
+                    Info.Reward == null || Info.RewardAmount <= 0) return;
 
                 DXSoundManager.Play(SoundIndex.ItemDefault);
                 CEnvir.Enqueue(new C.MilestoneClaim { Index = userMilestone.Index });
@@ -2490,8 +2566,8 @@ namespace Client.Scenes.Views
                 ActiveCheckbox.Enabled = true;
                 ItemCell.GrayScale = false;
                 ActiveCheckbox.SetSilentState(userMilestone.Active);
-                ItemCell.Visible = Info.Reward != null && !userMilestone.Claimed;
-                NoRewardImage.Visible = Info.Reward == null || userMilestone.Claimed;
+                ItemCell.Visible = Info.Reward != null && Info.RewardAmount > 0 && !userMilestone.Claimed;
+                NoRewardImage.Visible = !ItemCell.Visible;
                 foreColor = Color.White;
 
                 if (!string.IsNullOrEmpty(Info.Task))

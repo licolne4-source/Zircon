@@ -187,6 +187,7 @@ namespace Server.Models
             account.HuntContractClaimed = true;
             gold[0].Amount += rule.Gold;
             CurrencyChanged(gold[0]);
+            CreditMidHighAchievement(MilestoneType.MidHighHuntContractsClaimed, 1);
             HuntStatus("Contract completed! Received " + rule.Gold.ToString("N0") + " Gold. Next hunt at 00:00 UTC.");
             Connection.ReceiveChat("Hunt Contract reward: " + rule.Gold.ToString("N0") + " Gold.", MessageType.System);
         }

@@ -518,6 +518,21 @@ Equal(decimal.MaxValue, MidHighMasteryPolicy.ScaleExperience(decimal.MaxValue, 1
 Reject(() => new MidHighMasteryPolicy(60, 200, 0, 72, 2, 1, 2, 2, 1), "Mastery invalid daily cap");
 Reject(() => new MidHighMasteryPolicy(60, 200, 300, 72, 2, 1, 2, 2, 2), "PvP hard cap");
 
+Equal(1, MidHighAchievementPolicy.TryAdvance(0, 1, false, out long achievementCount) ? 1 : 0, "First claim increments");
+Equal(1, achievementCount, "Claim count");
+Equal(1, MidHighAchievementPolicy.TryAdvance(7, 1, false, out achievementCount) ? 1 : 0, "Next distinct claim");
+Equal(8, achievementCount, "Distinct claims");
+Equal(1, MidHighAchievementPolicy.TryAdvance(3, 6, true, out achievementCount) ? 1 : 0, "New highest forge rank");
+Equal(6, achievementCount, "Forge peak not sum");
+Equal(0, MidHighAchievementPolicy.TryAdvance(6, 3, true, out achievementCount) ? 1 : 0, "Lower rank does not increase");
+Equal(6, achievementCount, "Previous peak retained");
+Equal(0, MidHighAchievementPolicy.TryAdvance(10, 10, true, out _) ? 1 : 0, "Mastery reset cannot repeat peak");
+Equal(0, MidHighAchievementPolicy.TryAdvance(-1, 1, false, out _) ? 1 : 0, "Reject corrupt negative count");
+Equal(0, MidHighAchievementPolicy.TryAdvance(1, -1, false, out _) ? 1 : 0, "Reject negative increment");
+Equal(1, MidHighAchievementPolicy.TryAdvance(long.MaxValue - 1, 100, false, out achievementCount) ? 1 : 0, "Saturating addition");
+Equal(long.MaxValue, achievementCount, "Never wrap");
+Equal(0, MidHighAchievementPolicy.TryAdvance(long.MaxValue, 1, false, out _) ? 1 : 0, "Max count stays unchanged");
+
 Console.WriteLine($"MidHighRate policy: {count} checks passed.");
 
 enum TestSkill { None, FireBall, Massacre, Other }

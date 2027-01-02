@@ -348,6 +348,9 @@ namespace Client.UserModels
         DeLevelWindow,
 
         [Description("Mastery Window")]
-        MasteryWindow
+        MasteryWindow,
+
+        [Description("Milestones / Achievements Window")]
+        AchievementWindow
     }
 }

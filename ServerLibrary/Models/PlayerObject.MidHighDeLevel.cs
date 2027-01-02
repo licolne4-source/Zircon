@@ -205,6 +205,7 @@ namespace Server.Models
             if (Character.DeLevelRecoveryTarget <= 0 || Level < Character.DeLevelRecoveryTarget) return;
             Character.DeLevelRecoveryTarget = 0;
             Character.DeLevelRecoveredCount = MidHighDeLevelPolicy.AddCounter(Character.DeLevelRecoveredCount, 1);
+            CreditMidHighAchievement(MilestoneType.MidHighDeLevelRecoveries, Character.DeLevelRecoveredCount);
             Connection?.ReceiveChat("DeLevel recovery challenge completed!", MessageType.System);
         }
     }

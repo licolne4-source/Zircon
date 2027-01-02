@@ -18,5 +18,6 @@
     <Compile Include="../../ServerLibrary/Envir/MidHighDeLevelPolicy.cs" Link="MidHighDeLevelPolicy.cs" />
     <Compile Include="../../ServerLibrary/Envir/MidHighMasteryPolicy.cs" Link="MidHighMasteryPolicy.cs" />
     <Compile Include="../../LibraryCore/MasteryRules.cs" Link="MasteryRules.cs" />
+    <Compile Include="../../ServerLibrary/Envir/MidHighAchievementPolicy.cs" Link="MidHighAchievementPolicy.cs" />
   </ItemGroup>
 </Project>

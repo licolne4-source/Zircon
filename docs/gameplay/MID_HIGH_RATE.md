@@ -108,3 +108,7 @@ See [Progression panels and DeLevel](MID_HIGH_RATE_DELEVEL.md). Shift+H Hunt Con
 ## M1 — Mastery Specializations
 
 Optional level-60 system, Shift+M with rebind, 5 branches / rank 5 / budget 10, qualified hunting credits and 72h reset. Separate direct PvE/boss/PvP power, incoming natural-monster mitigation and character-only EXP modifiers. Default OFF; no pet/item template changes. [Configuration and acceptance tests](MID_HIGH_RATE_MASTERY.md).
+
+## A1 — native Milestone extension
+
+Reuses the existing J / Milestones title and one-time rewards. Add Shift+A (rebind), class-filtered summary/score, rewards-ready filter and five optional event counters for Hunt/Forge/Mastery/DeLevel/natural boss kills. No parallel reward system or automatic DB records. [Starter catalog, settings and tests](MID_HIGH_RATE_ACHIEVEMENTS.md).

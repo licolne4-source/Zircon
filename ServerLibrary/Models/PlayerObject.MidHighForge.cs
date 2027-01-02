@@ -219,6 +219,7 @@ namespace Server.Models
 
             Enqueue(new S.ItemStatsChanged { GridType = GridType.Equipment, Slot = slot, NewStats = delta });
             RefreshStats();
+            CreditMidHighAchievement(MilestoneType.MidHighForgeHighestRank, result.Rank);
             return "Success! " + item.Info.ItemName + " is now Forge +" + result.Rank + ".";
         }
 

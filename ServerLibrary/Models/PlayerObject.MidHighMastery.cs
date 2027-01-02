@@ -75,7 +75,10 @@ namespace Server.Models
             Character.MasteryCreditState = next;
             bool point = policy.Earned(total) > policy.Earned(oldTotal);
             if (point)
+            {
+                CreditMidHighAchievement(MilestoneType.MidHighMasteryPointsEarned, policy.Earned(total));
                 Connection.ReceiveChat("Mastery point earned! Open your Mastery window to specialize.", MessageType.System);
+            }
             if (_masteryWindowOpen && (point || boss || oldTotal == 0 || total % 5 == 0 ||
                 policy.UsedToday(next, DateTime.UtcNow) >= policy.DailyCap))
                 SendMasteryState(_masteryRequestId, point ? "Mastery point earned!" : "Mastery progress updated.");

@@ -1427,6 +1427,9 @@ namespace Client.Scenes
                     case KeyBindAction.MasteryWindow:
                         MasteryBox.ToggleWindow();
                         break;
+                    case KeyBindAction.AchievementWindow:
+                        QuestBox.ToggleMilestones();
+                        break;
                     case KeyBindAction.CurrencyWindow:
                         CurrencyBox.Visible = !CurrencyBox.Visible;
                         break;
@@ -4619,7 +4622,7 @@ namespace Client.Scenes
 
         public bool HasUnclaimedMilestoneReward()
         {
-            return User?.Milestones?.Any(x => x.IsComplete && !x.Claimed && x.Info?.Reward != null) == true;
+            return User?.Milestones?.Any(x => x.IsComplete && !x.Claimed && x.Info?.Reward != null && x.Info.RewardAmount > 0) == true;
         }
 
         public DXControl GetNPCControl(NPCInfo npc)
