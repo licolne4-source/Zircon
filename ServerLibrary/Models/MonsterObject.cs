@@ -681,6 +681,7 @@ namespace Server.Models
 
             BindMidHighBoss();
             BindMidHighBossMechanics();
+            _huntContractDeathCounted = false;
 
             int offset = 1000000;
 
@@ -2723,6 +2724,8 @@ namespace Server.Models
         protected void YieldReward()
         {
             if (IsMidHighBossHelper || EXPOwner == null || PetOwner != null) return;
+
+            TryCreditHuntContractDeath();
 
             decimal eRate = 1M + ExtraExperienceRate;
             decimal dRate = 1M;

@@ -76,6 +76,10 @@ namespace Server.Envir
         public static string BossRules { get; set; } = "";
         public static bool BossMechanicsEnabled { get; set; } = false;
         public static string BossMechanicRules { get; set; } = "";
+
+        [ConfigSection("HuntContracts")]
+        public static bool HuntContractsEnabled { get; set; } = false;
+        public static string HuntContractRules { get; set; } = "";
     }
 
     public static class MidHighRateRuntime
@@ -90,6 +94,7 @@ namespace Server.Envir
         public static MidHighForgePolicy Forge { get; private set; }
         public static MidHighBossPolicy Boss { get; private set; }
         public static MidHighBossMechanicPolicy BossMechanics { get; private set; }
+        public static MidHighHuntContractPolicy HuntContracts { get; private set; }
 
         private static void ValidatePlayerLevelTable()
         {
@@ -125,6 +130,8 @@ namespace Server.Envir
             InitializeBoss();
             BossMechanics = null;
             InitializeBossMechanics();
+            HuntContracts = null;
+            InitializeHuntContracts();
         }
 
         internal static ItemInfo FindBossRewardTemplate(string name)
@@ -205,6 +212,34 @@ namespace Server.Envir
             catch (ArgumentException ex)
             {
                 SEnvir.Log("[BossSystem] INVALID CONFIG; optional mechanics OFF. " + ex.Message);
+            }
+        }
+
+        private static void InitializeHuntContracts()
+        {
+            if (!MidHighRateOptions.HuntContractsEnabled) return;
+            try
+            {
+                var policy = new MidHighHuntContractPolicy(MidHighRateOptions.HuntContractRules);
+                if (policy.Count > 0 && SEnvir.CurrencyInfoList.Binding.Count(x => x.Type == CurrencyType.Gold) != 1)
+                    throw new ArgumentException("A unique Gold currency is required.");
+                foreach (var rule in policy.Rules)
+                {
+                    var monsters = SEnvir.MonsterInfoList.Binding.Where(x => string.Equals(x.MonsterName,
+                        rule.MonsterName, StringComparison.OrdinalIgnoreCase)).Take(2).ToArray();
+                    var maps = SEnvir.MapInfoList.Binding.Where(x => string.Equals(x.FileName,
+                        rule.MapFileName, StringComparison.OrdinalIgnoreCase)).Take(2).ToArray();
+                    if (monsters.Length != 1 || maps.Length != 1 || monsters[0].Experience <= 0 ||
+                        monsters[0].Level < 1 || !MidHighHuntContractPolicy.LevelAllowed(rule.MaxLevel, monsters[0].Level) ||
+                        !monsters[0].Respawns.Any(r => r.Region?.Map == maps[0] && !r.EventSpawn && r.Count > 0))
+                        throw new ArgumentException("Expected a unique rewarding natural spawn and suitable levels: " + rule.Id);
+                }
+                HuntContracts = policy;
+                SEnvir.Log("[HuntContracts] ON. Explicit daily contract profiles: " + policy.Count);
+            }
+            catch (ArgumentException ex)
+            {
+                SEnvir.Log("[HuntContracts] INVALID CONFIG; Hunt Contracts OFF. " + ex.Message);
             }
         }
 

@@ -369,6 +369,52 @@ Equal(0, MidHighBossMechanicPolicy.TakePhaseAction(ref waveUsed, 2, 3) ? 1 : 0, 
 Equal(1, MidHighBossMechanicPolicy.TakePhaseAction(ref waveUsed, 3, 3) ? 1 : 0, "First adds");
 Equal(0, MidHighBossMechanicPolicy.TakePhaseAction(ref waveUsed, 3, 3) ? 1 : 0, "No repeated adds");
 
+var hunts = new MidHighHuntContractPolicy("low-b|MapB|MobB|20|40|100|75000;low-a|MapA|MobA|20|40|75|50000;high|MapC|Boss|75|100|2|300000");
+Equal(3, hunts.Count, "Hunt contract rule count");
+int huntDay = MidHighHuntContractPolicy.UtcDay(new DateTime(2027, 1, 2, 0, 0, 0, DateTimeKind.Utc));
+int huntNextDay = MidHighHuntContractPolicy.UtcDay(new DateTime(2027, 1, 3, 0, 0, 0, DateTimeKind.Utc));
+Equal(huntDay + 1, huntNextDay, "UTC reset day");
+Equal(huntDay, MidHighHuntContractPolicy.UtcDay(new DateTime(2027, 1, 2, 23, 59, 59, DateTimeKind.Utc)), "Same UTC date all day");
+var todayHunt = hunts.Offer(huntDay, 25);
+Equal(1, todayHunt != null && todayHunt.Id.StartsWith("low") ? 1 : 0, "Level-filtered offer");
+Equal(0, hunts.Offer(huntNextDay, 25).Id == todayHunt.Id ? 1 : 0, "Rotates on next day");
+var reorderedHunts = new MidHighHuntContractPolicy("high|MapC|Boss|75|100|2|300000;low-a|MapA|MobA|20|40|75|50000;low-b|MapB|MobB|20|40|100|75000");
+Equal(1, reorderedHunts.Offer(huntDay, 25).Key == todayHunt.Key ? 1 : 0, "Stable order independent of config ordering");
+Equal(1, hunts.Offer(huntDay, 75).Id == "high" ? 1 : 0, "Higher level contract");
+Equal(0, hunts.Offer(huntDay, 41) == null ? 0 : 1, "No level eligible contract");
+Equal(1, hunts.FindAccepted(todayHunt.Key) == todayHunt ? 1 : 0, "Exact accepted snapshot");
+Equal(0, new MidHighHuntContractPolicy("low-a|MapA|MobA|20|40|75|100000;low-b|MapB|MobB|20|40|100|100000").FindAccepted(todayHunt.Key) == null ? 0 : 1, "Changed reward cannot mutate accepted contract");
+Equal(1, todayHunt.Matches(todayHunt.MapFileName.ToLowerInvariant(), todayHunt.MonsterName) ? 1 : 0, "Exact map/mob match case-insensitive");
+Equal(0, todayHunt.Matches("OtherMap", todayHunt.MonsterName) ? 1 : 0, "Wrong map");
+Equal(0, todayHunt.Matches(todayHunt.MapFileName, "OtherMob") ? 1 : 0, "Wrong monster");
+Equal(1, MidHighHuntContractPolicy.CanAccept(huntDay, 0) ? 1 : 0, "New account can accept");
+Equal(0, MidHighHuntContractPolicy.CanAccept(huntDay, huntDay) ? 1 : 0, "Cannot reroll on same day");
+Equal(1, MidHighHuntContractPolicy.CanAccept(huntNextDay, huntDay) ? 1 : 0, "Reset next day");
+Equal(0, MidHighHuntContractPolicy.CanAccept(huntDay, huntNextDay) ? 1 : 0, "Clock rollback blocked");
+Equal(1, MidHighHuntContractPolicy.CanProgress(huntDay, huntDay, 7, 7, false, 0, 75) ? 1 : 0, "Progress on bound character");
+Equal(0, MidHighHuntContractPolicy.CanProgress(huntDay, huntDay, 8, 7, false, 0, 75) ? 1 : 0, "Alt cannot progress");
+Equal(0, MidHighHuntContractPolicy.CanProgress(huntNextDay, huntDay, 7, 7, false, 0, 75) ? 1 : 0, "Expired hunt");
+Equal(0, MidHighHuntContractPolicy.CanProgress(huntDay, huntDay, 7, 7, false, 75, 75) ? 1 : 0, "No overcount");
+Equal(0, MidHighHuntContractPolicy.CanClaim(huntDay, huntDay, 7, 7, false, 74, 75) ? 1 : 0, "No premature reward");
+Equal(1, MidHighHuntContractPolicy.CanClaim(huntDay, huntDay, 7, 7, false, 75, 75) ? 1 : 0, "Completed hunt can claim");
+Equal(0, MidHighHuntContractPolicy.CanClaim(huntDay, huntDay, 7, 7, true, 75, 75) ? 1 : 0, "Replay denied");
+Equal(0, MidHighHuntContractPolicy.CanClaim(huntDay, huntDay, 8, 7, false, 75, 75) ? 1 : 0, "Alt claim denied");
+Equal(0, MidHighHuntContractPolicy.CanClaim(huntNextDay, huntDay, 7, 7, false, 75, 75) ? 1 : 0, "Expired reward denied");
+Equal(0, MidHighHuntContractPolicy.CanClaim(huntDay, huntDay, 7, 7, false, 76, 75) ? 1 : 0, "Corrupt overcount blocked");
+Equal(1, MidHighHuntContractPolicy.LevelAllowed(60, 40) ? 1 : 0, "Level difference 20");
+Equal(0, MidHighHuntContractPolicy.LevelAllowed(61, 40) ? 1 : 0, "Overlevel excluded");
+Equal(1, MidHighHuntContractPolicy.CanCreditGold(long.MaxValue - 50, 50) ? 1 : 0, "Gold exactly fits");
+Equal(0, MidHighHuntContractPolicy.CanCreditGold(long.MaxValue - 49, 50) ? 1 : 0, "Gold overflow denied");
+Equal(0, MidHighHuntContractPolicy.CanCreditGold(-1, 50) ? 1 : 0, "Negative balance denied");
+Equal(0, new MidHighHuntContractPolicy("").Count, "Empty hunt config");
+Reject(() => new MidHighHuntContractPolicy("a|Map|Mob|1|40|0|50000"), "Zero kills");
+Reject(() => new MidHighHuntContractPolicy("a|Map|Mob|1|40|1001|50000"), "Unbounded kills");
+Reject(() => new MidHighHuntContractPolicy("a|Map|Mob|40|20|50|50000"), "Invalid level range");
+Reject(() => new MidHighHuntContractPolicy("a|Map|Mob|1|100|50|1000001"), "Excess reward");
+Reject(() => new MidHighHuntContractPolicy("a|Map|Mob|1|40|50|50000;A|MapB|MobB|1|40|50|50000"), "Duplicate hunt ID");
+Reject(() => new MidHighHuntContractPolicy("a||Mob|1|40|50|50000"), "Missing map");
+Reject(() => new MidHighHuntContractPolicy("a|Map|Mob|1|40|50|-1"), "Negative reward");
+
 Console.WriteLine($"MidHighRate policy: {count} checks passed.");
 
 enum TestSkill { None, FireBall, Massacre, Other }

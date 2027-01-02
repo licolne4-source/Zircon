@@ -96,3 +96,7 @@ See [Boss System](MID_HIGH_RATE_BOSS_SYSTEM.md) for explicit boss/map tier rules
 
 ### Stage 5B — Boss encounter mechanics
 See [Boss encounter mechanics](MID_HIGH_RATE_BOSS_MECHANICS.md). Optional ground strikes, damage barrier and temporary reward-free guardians; exact opt-in boss/map profiles; default OFF. Requires 5A and a matched test build. No changes to existing pets or base item stats.
+
+
+### WC1 — Daily Hunt Contracts
+See [Daily Hunt Contracts](MID_HIGH_RATE_HUNT_CONTRACTS.md). Optional NPC-based rotating natural-monster hunts by level, one contract per account/UTC day, persisted character-bound progress and one fixed Gold reward. OFF by default; no new item templates or changes to existing loot/pets. DB-copy migration, editor setup and gameplay tests required.

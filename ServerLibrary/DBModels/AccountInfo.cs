@@ -519,6 +519,72 @@ namespace Server.DBModels
         }
         private bool _ItemBot;
 
+        // Account-wide UTC daily hunt; primitive persisted fields, no new DB collection.
+        public int HuntContractDay
+        {
+            get { return _HuntContractDay; }
+            set
+            {
+                if (_HuntContractDay == value) return;
+                var oldValue = _HuntContractDay;
+                _HuntContractDay = value;
+                OnChanged(oldValue, value, "HuntContractDay");
+            }
+        }
+        private int _HuntContractDay;
+
+        public string HuntContractKey
+        {
+            get { return _HuntContractKey; }
+            set
+            {
+                if (_HuntContractKey == value) return;
+                var oldValue = _HuntContractKey;
+                _HuntContractKey = value;
+                OnChanged(oldValue, value, "HuntContractKey");
+            }
+        }
+        private string _HuntContractKey;
+
+        public int HuntContractCharacterIndex
+        {
+            get { return _HuntContractCharacterIndex; }
+            set
+            {
+                if (_HuntContractCharacterIndex == value) return;
+                var oldValue = _HuntContractCharacterIndex;
+                _HuntContractCharacterIndex = value;
+                OnChanged(oldValue, value, "HuntContractCharacterIndex");
+            }
+        }
+        private int _HuntContractCharacterIndex;
+
+        public int HuntContractProgress
+        {
+            get { return _HuntContractProgress; }
+            set
+            {
+                if (_HuntContractProgress == value) return;
+                var oldValue = _HuntContractProgress;
+                _HuntContractProgress = value;
+                OnChanged(oldValue, value, "HuntContractProgress");
+            }
+        }
+        private int _HuntContractProgress;
+
+        public bool HuntContractClaimed
+        {
+            get { return _HuntContractClaimed; }
+            set
+            {
+                if (_HuntContractClaimed == value) return;
+                var oldValue = _HuntContractClaimed;
+                _HuntContractClaimed = value;
+                OnChanged(oldValue, value, "HuntContractClaimed");
+            }
+        }
+        private bool _HuntContractClaimed;
+
 
         public DateTime GuildTime
         {
