@@ -23,5 +23,6 @@
     <Compile Include="../../ServerLibrary/Envir/MidHighWeeklyChallengePolicy.cs" Link="MidHighWeeklyChallengePolicy.cs" />
     <Compile Include="../../ServerLibrary/Envir/MidHighAchievementPolicy.cs" Link="MidHighAchievementPolicy.cs" />
     <Compile Include="../../ServerLibrary/Envir/MidHighWorldProgressPolicy.cs" Link="MidHighWorldProgressPolicy.cs" />
+    <Compile Include="../../ServerLibrary/Envir/MidHighWorldEventPolicy.cs" Link="MidHighWorldEventPolicy.cs" />
   </ItemGroup>
 </Project>

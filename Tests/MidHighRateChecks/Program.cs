@@ -747,6 +747,41 @@ Reject(() => new MidHighWorldProgressPolicy(40, 150, 750, 10, "2500,2000,15000,2
 Reject(() => new MidHighWorldProgressPolicy(40, 150, 750, 10, MidHighWorldProgressPolicy.DefaultGoals,
     MidHighWorldProgressPolicy.DefaultPersonal, "500000,500000,500000,500000"), "WP Gold budget");
 
+// WE1 — scheduled world event policy and safe profile/reward bounds.
+var worldEvent = new MidHighWorldEventPolicy(40, 15, 10, MidHighWorldEventPolicy.DefaultTimes,
+    MidHighWorldEventPolicy.DefaultContribution, MidHighWorldEventPolicy.DefaultGold);
+var weNoon = new DateTime(2027, 1, 2, 12, 0, 0, DateTimeKind.Utc);
+Equal(1, worldEvent.TrySlot(weNoon, out long weSlot, out long weRotation) ? 1 : 0, "WE UTC slot");
+Equal(0, worldEvent.TrySlot(weNoon.AddSeconds(11), out _, out _) ? 1 : 0, "WE no late catchup");
+Equal(0, worldEvent.TrySlot(weNoon.AddMinutes(-1), out _, out _) ? 1 : 0, "WE no early event");
+Equal(1, worldEvent.TrySlot(weNoon.AddHours(6), out long weNextSlot, out long weNextRotation) ? 1 : 0, "WE evening slot");
+Equal(360, weNextSlot - weSlot, "WE slot ID");
+Equal(1, weNextRotation - weRotation, "WE profile rotation");
+Equal(21600, worldEvent.SecondsToNext(weNoon), "WE next countdown");
+Equal(54000, worldEvent.SecondsToNext(weNoon.AddHours(9)), "WE next UTC day");
+Equal(0, worldEvent.LevelAllowed(39, 40) ? 1 : 0, "WE minimum level");
+Equal(1, worldEvent.LevelAllowed(40, 55) ? 1 : 0, "WE level gap boundary");
+Equal(0, worldEvent.LevelAllowed(40, 56) ? 1 : 0, "WE level gap rejected");
+Equal(0, worldEvent.RewardFor(2), "WE no reward without contributions");
+Equal(25000, worldEvent.RewardFor(3), "WE bronze");
+Equal(50000, worldEvent.RewardFor(8), "WE silver");
+Equal(100000, worldEvent.RewardFor(15), "WE gold best tier only");
+Equal(0, worldEvent.CanClaim(weSlot, 0, 15, false) ? 1 : 0, "WE claim requires victory");
+Equal(1, worldEvent.CanClaim(weSlot, 0, 3, true) ? 1 : 0, "WE eligible claim");
+Equal(0, worldEvent.CanClaim(weSlot, weSlot, 15, true) ? 1 : 0, "WE no replay");
+Equal(0, worldEvent.CanClaim(weSlot, weSlot + 1, 15, true) ? 1 : 0, "WE future last claim denied");
+var weRules = worldEvent.ParseRules("Invasion|map1|Area1|WE_Mob|12,16,20;Siege|map2|Area2|WE_Mob2|10,15,20");
+Equal(2, weRules.Length, "WE two profiles");
+Equal(48, weRules[0].Total, "WE total waves");
+Equal(16, weRules[0].Wave(1), "WE second wave");
+Reject(() => worldEvent.ParseRules("Invasion|map1|Area1|Mob|12,16,20;Other|MAP1|AREA1|Mob|10,15,20"), "WE duplicate site");
+Reject(() => worldEvent.ParseRules("Invasion|map1|Area1|Mob|12,12,20"), "WE ascending waves");
+Reject(() => worldEvent.ParseRules("Invasion|map1|Area1|Mob|26,27,28"), "WE bounded population");
+Reject(() => worldEvent.ParseRules("Invasion|map1|Area1|Mob|3,4,5"), "WE highest tier attainable");
+Reject(() => new MidHighWorldEventPolicy(40, 15, 10, "23:55,00:05", "3,8,15", "25000,50000,100000"), "WE midnight overlap");
+Reject(() => new MidHighWorldEventPolicy(40, 15, 10, "12:00,15:00,18:00,21:00", "3,8,15", "25000,50000,100000"), "WE max three events");
+Reject(() => new MidHighWorldEventPolicy(40, 15, 10, "25:00", "3,8,15", "25000,50000,100000"), "WE invalid hour");
+
 Console.WriteLine($"MidHighRate policy: {count} checks passed.");
 
 enum TestSkill { None, FireBall, Massacre, Other }

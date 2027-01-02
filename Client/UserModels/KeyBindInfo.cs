@@ -363,6 +363,9 @@ namespace Client.UserModels
         MutationGuideWindow,
 
         [Description("World Progress")]
-        WorldProgressWindow
+        WorldProgressWindow,
+
+        [Description("World Events")]
+        WorldEventWindow
     }
 }

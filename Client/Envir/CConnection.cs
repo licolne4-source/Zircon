@@ -5174,6 +5174,11 @@ namespace Client.Envir
             GameScene.Game?.DeLevelBox?.ProcessState(p);
         }
 
+        public void Process(S.ZirconWorldEventState p)
+        {
+            GameScene.Game?.WorldEventBox?.ProcessState(p);
+        }
+
         public void Process(S.ZirconWorldProgressState p)
         {
             GameScene.Game?.WorldProgressBox?.ProcessState(p);

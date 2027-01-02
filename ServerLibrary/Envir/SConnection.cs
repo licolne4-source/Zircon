@@ -1690,6 +1690,12 @@ namespace Server.Envir
             Player.ProcessDeLevelWindow(p);
         }
 
+        public void Process(C.ZirconWorldEventRequest p)
+        {
+            if (Stage != GameStage.Game || Player == null) return;
+            Player.ProcessWorldEvent(p);
+        }
+
         public void Process(C.ZirconWorldProgressRequest p)
         {
             if (Stage != GameStage.Game || Player == null) return;

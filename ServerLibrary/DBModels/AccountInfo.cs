@@ -588,6 +588,20 @@ namespace Server.DBModels
         }
         private string _WorldProgressState;
 
+        // Monotonic UTC slot of the last claimed World Event; shared by every character.
+        public long WorldEventLastClaimSlot
+        {
+            get { return _WorldEventLastClaimSlot; }
+            set
+            {
+                if (_WorldEventLastClaimSlot == value) return;
+                var oldValue = _WorldEventLastClaimSlot;
+                _WorldEventLastClaimSlot = value;
+                OnChanged(oldValue, value, "WorldEventLastClaimSlot");
+            }
+        }
+        private long _WorldEventLastClaimSlot;
+
         public int HuntContractCharacterIndex
         {
             get { return _HuntContractCharacterIndex; }

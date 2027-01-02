@@ -128,3 +128,7 @@ Optional natural world-spawn mutations, configurable chance, five individual mec
 ### WP1 — World Progress
 
 Optional account-wide weekly world goal, Shift+P, four community stages and personal Gold claim requirements. No party multiplication, daily/weekly caps, UTC resets, account-contribution-backed aggregate. Default OFF. [Configuration and tests](MID_HIGH_RATE_WORLD_PROGRESS.md).
+
+### WE1 — World Events
+
+Optional scheduled three-wave world invasion on explicitly configured ordinary map Area regions, Shift+E, account contribution tiers and Gold reward after victory. Default OFF; no native respawn or base item/pet changes; active event is cancelled on restart. [Configuration and tests](MID_HIGH_RATE_WORLD_EVENTS.md).

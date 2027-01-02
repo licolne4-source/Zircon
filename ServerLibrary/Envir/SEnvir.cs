@@ -1583,6 +1583,8 @@ namespace Server.Envir
                         foreach (SpawnInfo spawn in Spawns)
                             spawn.DoSpawn(false);
 
+                        MidHighRateRuntime.WorldEvents?.Tick(DateTime.UtcNow);
+
                         for (int i = ConquestWars.Count - 1; i >= 0; i--)
                             ConquestWars[i].Process();
 

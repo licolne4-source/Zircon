@@ -36,7 +36,7 @@ namespace Server.Models
         {
             var policy = MidHighRateRuntime.Party;
             if (policy == null || GroupMembers == null || Node == null || Dead ||
-                monster?.Node == null || monster.PetOwner != null || monster.CurrentMap != CurrentMap ||
+                monster?.Node == null || monster.IsWorldEventMonster || monster.PetOwner != null || monster.CurrentMap != CurrentMap ||
                 !Functions.InRange(CurrentLocation, monster.CurrentLocation, policy.Range)) return;
 
             EnsureMidHighActivityContext();

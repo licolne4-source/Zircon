@@ -28,6 +28,7 @@ namespace Server.Models
         public MonsterInfo MonsterInfo;
 
         protected virtual bool CanDropRewards => true;
+        internal bool IsWorldEventMonster => this is WorldEventMonster;
 
         public SpawnInfo SpawnInfo;
         public int DropSet;
@@ -2635,7 +2636,7 @@ namespace Server.Models
             power = ApplyMidHighBossBarrier(power);
 
             // A lethal hit awards EXP synchronously, so mark activity first.
-            if (power > 0 && PetOwner == null && !IsMidHighBossHelper)
+            if (power > 0 && PetOwner == null && !IsMidHighBossHelper && !IsWorldEventMonster)
                 player?.MarkMidHighPartyCombat(this);
 
             buff = Buffs.FirstOrDefault(x => x.Type == BuffType.SuperiorMagicShield);
@@ -2659,10 +2660,10 @@ namespace Server.Models
                 }
             }
 
-            if (!IsMidHighBossHelper && attacker is PlayerObject playerAttacker)
+            if (!IsMidHighBossHelper && !IsWorldEventMonster && attacker is PlayerObject playerAttacker)
                 playerAttacker.LogMilestone(MilestoneType.MonsterDamageDone, power, monster: MonsterInfo);
 
-            if (Dead && PetOwner == null && !IsMidHighBossHelper && attacker is MonsterObject { PetOwner: not null } petAttacker)
+            if (Dead && PetOwner == null && !IsMidHighBossHelper && !IsWorldEventMonster && attacker is MonsterObject { PetOwner: not null } petAttacker)
                 petAttacker.PetOwner.LogMilestone(MilestoneType.MonsterPetKill, 1, monster: MonsterInfo);
 
             if (Dead) return power;
@@ -2677,7 +2678,7 @@ namespace Server.Models
         {
             bool res = base.ApplyPoison(p);
 
-            if (res && PetOwner == null && !IsMidHighBossHelper)
+            if (res && PetOwner == null && !IsMidHighBossHelper && !IsWorldEventMonster)
                 PlayerObject.GetMidHighCombatOwner(p.Owner)?.MarkMidHighPartyCombat(this);
 
             if (res && CanRetaliate && CanAttackTarget(p.Owner) && Target == null)
@@ -2695,7 +2696,9 @@ namespace Server.Models
 
             EndMidHighBossMechanics();
             CancelMutationWarning();
-            if (!IsMidHighBossHelper)
+            if (this is WorldEventMonster worldEventMonster)
+                worldEventMonster.CreditEventDeath();
+            else if (!IsMidHighBossHelper)
             {
                 TriggerVengeance();
                 YieldReward();
@@ -2717,7 +2720,7 @@ namespace Server.Models
             if (Drops != null)
                 DeadTime += Config.HarvestDuration;
 
-            if (!IsMidHighBossHelper) SEnvir.EventHandler.Process(this, "MONSTERDIE");
+            if (!IsMidHighBossHelper && !IsWorldEventMonster) SEnvir.EventHandler.Process(this, "MONSTERDIE");
 
             if (SpawnInfo != null)
             {
@@ -2736,7 +2739,7 @@ namespace Server.Models
 
         protected void YieldReward()
         {
-            if (IsMidHighBossHelper || EXPOwner == null || PetOwner != null) return;
+            if (IsMidHighBossHelper || IsWorldEventMonster || EXPOwner == null || PetOwner != null) return;
 
             TryCreditHuntContractDeath();
 
@@ -3427,7 +3430,7 @@ namespace Server.Models
             {
                 ObjectID = ObjectID,
                 MonsterIndex = MonsterInfo.Index,
-                CustomName = MutationDisplayName,
+                CustomName = IsWorldEventMonster ? "[Event] " + MonsterInfo.MonsterName : MutationDisplayName,
 
                 Location = CurrentLocation,
 
