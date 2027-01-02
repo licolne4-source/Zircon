@@ -415,6 +415,42 @@ Reject(() => new MidHighHuntContractPolicy("a|Map|Mob|1|40|50|50000;A|MapB|MobB|
 Reject(() => new MidHighHuntContractPolicy("a||Mob|1|40|50|50000"), "Missing map");
 Reject(() => new MidHighHuntContractPolicy("a|Map|Mob|1|40|50|-1"), "Negative reward");
 
+var deLevelPolicy = new MidHighDeLevelPolicy(40, 10, 72, 50000);
+Equal(1, deLevelPolicy.TryQuote(70, 5, 40, out int deLevelTarget, out long deLevelCost) ? 1 : 0, "Valid DeLevel quote");
+Equal(65, deLevelTarget, "Target level");
+Equal(250000, deLevelCost, "Gold cost per surrendered level");
+Equal(1, deLevelPolicy.TryQuote(50, 10, 40, out _, out _) ? 1 : 0, "Floor inclusive");
+Equal(0, deLevelPolicy.TryQuote(49, 10, 40, out _, out _) ? 1 : 0, "Cannot cross configured floor");
+Equal(0, deLevelPolicy.TryQuote(80, 11, 40, out _, out _) ? 1 : 0, "Cannot reduce above configured cap");
+Equal(0, deLevelPolicy.TryQuote(80, 5, 76, out _, out _) ? 1 : 0, "Cannot cross learned skill floor");
+Equal(0, deLevelPolicy.TryQuote(80, 0, 40, out _, out _) ? 1 : 0, "No zero delta");
+Equal(0, deLevelPolicy.TryQuote(80, int.MinValue, 40, out _, out _) ? 1 : 0, "No negative or overflow delta");
+Equal(0, deLevelPolicy.TryQuote(101, 5, 40, out _, out _) ? 1 : 0, "No unsupported level");
+Equal(20, MidHighDeLevelPolicy.SkillFloor(0, 20, 40, 60), "Untrained magic minimum");
+Equal(20, MidHighDeLevelPolicy.SkillFloor(1, 20, 40, 60), "Rank one minimum");
+Equal(40, MidHighDeLevelPolicy.SkillFloor(2, 20, 40, 60), "Rank two minimum");
+Equal(60, MidHighDeLevelPolicy.SkillFloor(3, 20, 40, 60), "Rank three minimum");
+Equal(60, MidHighDeLevelPolicy.SkillFloor(6, 20, 40, 60), "Extended rank conservative floor");
+Equal(0, MidHighDeLevelPolicy.HermitFloor(0), "No spent Hermit points");
+Equal(54, MidHighDeLevelPolicy.HermitFloor(15), "Hermit spent points floor");
+Equal(int.MaxValue, MidHighDeLevelPolicy.HermitFloor(int.MaxValue), "Hermit overflow blocked");
+var deLevelNow = new DateTime(2027, 1, 2, 0, 0, 0, DateTimeKind.Utc);
+Equal(0, deLevelPolicy.CooldownSeconds(deLevelNow, DateTime.MinValue), "No previous DeLevel");
+Equal(72 * 3600, deLevelPolicy.CooldownSeconds(deLevelNow, deLevelNow), "72 hour cooldown");
+Equal(1, deLevelPolicy.CooldownSeconds(deLevelNow, deLevelNow.AddHours(-72).AddSeconds(1)), "Cooldown last second");
+Equal(0, deLevelPolicy.CooldownSeconds(deLevelNow, deLevelNow.AddHours(-72)), "Cooldown expires");
+Equal(73 * 3600, deLevelPolicy.CooldownSeconds(deLevelNow, deLevelNow.AddHours(1)), "Clock rollback extends cooldown");
+Equal(1, MidHighDeLevelPolicy.BlocksExperience(true, true, 1M) ? 1 : 0, "Positive EXP lock");
+Equal(0, MidHighDeLevelPolicy.BlocksExperience(false, true, 1M) ? 1 : 0, "Feature OFF ignores saved lock");
+Equal(0, MidHighDeLevelPolicy.BlocksExperience(true, false, 1M) ? 1 : 0, "Unlocked");
+Equal(0, MidHighDeLevelPolicy.BlocksExperience(true, true, -1M) ? 1 : 0, "EXP losses retained");
+Equal(0, MidHighDeLevelPolicy.BlocksExperience(true, true, 0M) ? 1 : 0, "Zero gain unchanged");
+Equal(int.MaxValue, MidHighDeLevelPolicy.AddCounter(int.MaxValue, 10), "History counter saturates");
+Reject(() => new MidHighDeLevelPolicy(1, 10, 72, 50000), "Unsafe minimum");
+Reject(() => new MidHighDeLevelPolicy(40, 21, 72, 50000), "Unsafe maximum delta");
+Reject(() => new MidHighDeLevelPolicy(40, 10, 0, 50000), "Missing cooldown");
+Reject(() => new MidHighDeLevelPolicy(40, 10, 72, -1), "Negative cost");
+
 Console.WriteLine($"MidHighRate policy: {count} checks passed.");
 
 enum TestSkill { None, FireBall, Massacre, Other }

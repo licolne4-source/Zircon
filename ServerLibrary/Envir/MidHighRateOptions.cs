@@ -80,6 +80,13 @@ namespace Server.Envir
         [ConfigSection("HuntContracts")]
         public static bool HuntContractsEnabled { get; set; } = false;
         public static string HuntContractRules { get; set; } = "";
+
+        [ConfigSection("DeLevel")]
+        public static bool DeLevelEnabled { get; set; } = false;
+        public static int DeLevelMinimumLevel { get; set; } = 40;
+        public static int DeLevelMaximumLoss { get; set; } = 10;
+        public static int DeLevelCooldownHours { get; set; } = 72;
+        public static int DeLevelGoldPerLevel { get; set; } = 50000;
     }
 
     public static class MidHighRateRuntime
@@ -95,6 +102,7 @@ namespace Server.Envir
         public static MidHighBossPolicy Boss { get; private set; }
         public static MidHighBossMechanicPolicy BossMechanics { get; private set; }
         public static MidHighHuntContractPolicy HuntContracts { get; private set; }
+        public static MidHighDeLevelPolicy DeLevel { get; private set; }
 
         private static void ValidatePlayerLevelTable()
         {
@@ -132,6 +140,8 @@ namespace Server.Envir
             InitializeBossMechanics();
             HuntContracts = null;
             InitializeHuntContracts();
+            DeLevel = null;
+            InitializeDeLevel();
         }
 
         internal static ItemInfo FindBossRewardTemplate(string name)
@@ -212,6 +222,28 @@ namespace Server.Envir
             catch (ArgumentException ex)
             {
                 SEnvir.Log("[BossSystem] INVALID CONFIG; optional mechanics OFF. " + ex.Message);
+            }
+        }
+
+        private static void InitializeDeLevel()
+        {
+            if (!MidHighRateOptions.DeLevelEnabled) return;
+            try
+            {
+                ValidatePlayerLevelTable();
+                var policy = new MidHighDeLevelPolicy(MidHighRateOptions.DeLevelMinimumLevel,
+                    MidHighRateOptions.DeLevelMaximumLoss, MidHighRateOptions.DeLevelCooldownHours,
+                    MidHighRateOptions.DeLevelGoldPerLevel);
+                if (policy.MinimumLevel >= Config.MaxLevel)
+                    throw new ArgumentException("DeLevel minimum must be below the server level cap.");
+                if (policy.GoldPerLevel > 0 && SEnvir.CurrencyInfoList.Binding.Count(x => x.Type == CurrencyType.Gold) != 1)
+                    throw new ArgumentException("Unique Gold currency required for DeLevel.");
+                DeLevel = policy;
+                SEnvir.Log("[DeLevel] ON; floor " + policy.MinimumLevel + ", max reduction " + policy.MaximumLoss);
+            }
+            catch (Exception ex) when (ex is ArgumentException || ex is InvalidOperationException)
+            {
+                SEnvir.Log("[DeLevel] INVALID CONFIG; OFF. " + ex.Message);
             }
         }
 

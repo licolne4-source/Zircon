@@ -583,6 +583,85 @@ namespace Server.DBModels
         }
         private int _Rebirth;
 
+        // Optional DeLevel history, recovery target and positive EXP lock.
+        public bool DeLevelExperienceLocked
+        {
+            get { return _DeLevelExperienceLocked; }
+            set
+            {
+                if (_DeLevelExperienceLocked == value) return;
+                var oldValue = _DeLevelExperienceLocked;
+                _DeLevelExperienceLocked = value;
+                OnChanged(oldValue, value, "DeLevelExperienceLocked");
+            }
+        }
+        private bool _DeLevelExperienceLocked;
+
+        public DateTime DeLevelLastUtc
+        {
+            get { return _DeLevelLastUtc; }
+            set
+            {
+                if (_DeLevelLastUtc == value) return;
+                var oldValue = _DeLevelLastUtc;
+                _DeLevelLastUtc = value;
+                OnChanged(oldValue, value, "DeLevelLastUtc");
+            }
+        }
+        private DateTime _DeLevelLastUtc;
+
+        public int DeLevelRecoveryTarget
+        {
+            get { return _DeLevelRecoveryTarget; }
+            set
+            {
+                if (_DeLevelRecoveryTarget == value) return;
+                var oldValue = _DeLevelRecoveryTarget;
+                _DeLevelRecoveryTarget = value;
+                OnChanged(oldValue, value, "DeLevelRecoveryTarget");
+            }
+        }
+        private int _DeLevelRecoveryTarget;
+
+        public int DeLevelCount
+        {
+            get { return _DeLevelCount; }
+            set
+            {
+                if (_DeLevelCount == value) return;
+                var oldValue = _DeLevelCount;
+                _DeLevelCount = value;
+                OnChanged(oldValue, value, "DeLevelCount");
+            }
+        }
+        private int _DeLevelCount;
+
+        public int DeLevelRecoveredCount
+        {
+            get { return _DeLevelRecoveredCount; }
+            set
+            {
+                if (_DeLevelRecoveredCount == value) return;
+                var oldValue = _DeLevelRecoveredCount;
+                _DeLevelRecoveredCount = value;
+                OnChanged(oldValue, value, "DeLevelRecoveredCount");
+            }
+        }
+        private int _DeLevelRecoveredCount;
+
+        public int DeLevelTotalLostLevels
+        {
+            get { return _DeLevelTotalLostLevels; }
+            set
+            {
+                if (_DeLevelTotalLostLevels == value) return;
+                var oldValue = _DeLevelTotalLostLevels;
+                _DeLevelTotalLostLevels = value;
+                OnChanged(oldValue, value, "DeLevelTotalLostLevels");
+            }
+        }
+        private int _DeLevelTotalLostLevels;
+
         public int Fame
         {
             get => _Fame;

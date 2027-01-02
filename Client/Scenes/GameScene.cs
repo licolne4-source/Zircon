@@ -296,6 +296,8 @@ namespace Client.Scenes
         public NPCAccessoryRefineDialog NPCAccessoryRefineBox;
         public NPCSocketDialog NPCSocketBox;
         public EquipmentForgeDialog EquipmentForgeBox;
+        public HuntContractDialog HuntContractBox;
+        public DeLevelDialog DeLevelBox;
         public NPCSocketCombineDialog NPCSocketCombineBox;
         public CurrencyDialog CurrencyBox;
         public TimerDialog TimerBox;
@@ -886,6 +888,8 @@ namespace Client.Scenes
                 Parent = this,
                 Visible = false,
             };
+            HuntContractBox = new HuntContractDialog { Parent = this, Visible = false };
+            DeLevelBox = new DeLevelDialog { Parent = this, Visible = false };
             NPCSocketBox = new NPCSocketDialog
             {
                 Parent = this,
@@ -1082,6 +1086,10 @@ namespace Client.Scenes
 
             EquipmentForgeBox.Location = new Point(Math.Max(0, (uiSize.Width - EquipmentForgeBox.Size.Width) / 2),
                 Math.Max(0, (uiSize.Height - EquipmentForgeBox.Size.Height) / 2));
+            HuntContractBox.Location = new Point(Math.Max(0, (uiSize.Width - HuntContractBox.Size.Width) / 2),
+                Math.Max(0, (uiSize.Height - HuntContractBox.Size.Height) / 2));
+            DeLevelBox.Location = new Point(Math.Max(0, (uiSize.Width - DeLevelBox.Size.Width) / 2),
+                Math.Max(0, (uiSize.Height - DeLevelBox.Size.Height) / 2));
             NPCSocketBox.Location = new Point((uiSize.Width - NPCSocketBox.Size.Width) / 2, (uiSize.Height - NPCSocketBox.Size.Height) / 2);
             NPCSocketCombineBox.Location = new Point((uiSize.Width - NPCSocketCombineBox.Size.Width) / 2, (uiSize.Height - NPCSocketCombineBox.Size.Height) / 2);
 
@@ -1405,6 +1413,12 @@ namespace Client.Scenes
                         break;
                     case KeyBindAction.EquipmentForgeWindow:
                         EquipmentForgeBox.ToggleWindow();
+                        break;
+                    case KeyBindAction.HuntContractsWindow:
+                        HuntContractBox.ToggleWindow();
+                        break;
+                    case KeyBindAction.DeLevelWindow:
+                        DeLevelBox.ToggleWindow();
                         break;
                     case KeyBindAction.CurrencyWindow:
                         CurrencyBox.Visible = !CurrencyBox.Visible;
@@ -5242,6 +5256,17 @@ namespace Client.Scenes
                     if (!EquipmentForgeBox.IsDisposed)
                         EquipmentForgeBox.Dispose();
                     EquipmentForgeBox = null;
+                }
+
+                if (HuntContractBox != null)
+                {
+                    if (!HuntContractBox.IsDisposed) HuntContractBox.Dispose();
+                    HuntContractBox = null;
+                }
+                if (DeLevelBox != null)
+                {
+                    if (!DeLevelBox.IsDisposed) DeLevelBox.Dispose();
+                    DeLevelBox = null;
                 }
 
                 if (NPCSocketBox != null)

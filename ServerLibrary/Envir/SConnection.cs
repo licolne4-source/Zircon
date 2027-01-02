@@ -1678,6 +1678,18 @@ namespace Server.Envir
             Player.MilestoneClaim(p);
         }
 
+        public void Process(C.ZirconHuntRequest p)
+        {
+            if (Stage != GameStage.Game || Player == null) return;
+            Player.ProcessHuntContractWindow(p);
+        }
+
+        public void Process(C.ZirconDeLevelRequest p)
+        {
+            if (Stage != GameStage.Game || Player == null) return;
+            Player.ProcessDeLevelWindow(p);
+        }
+
         public void Process(C.ZirconForgeRequest p)
         {
             if (Stage != GameStage.Game || Player == null) return;

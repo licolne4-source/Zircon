@@ -12,6 +12,8 @@ namespace Server.Models
         private sealed class HuntOfferPreview
         {
             public NPCObject NPC;
+            public bool Window;
+            public long Token;
             public Map Map;
             public int Day;
             public string Key;
@@ -19,6 +21,7 @@ namespace Server.Models
         }
 
         private HuntOfferPreview _huntOfferPreview;
+        private long _huntOfferToken;
 
         private void ClearHuntOfferPreview()
         {
@@ -31,10 +34,11 @@ namespace Server.Models
             Character?.Account != null && !Character.Account.GoldBot && !Character.Account.ItemBot;
 
         // Like Forge, validate the NPC proximity server-side for every action.
-        private bool CanUseHuntContract(NPCObject npc) =>
+        private bool CanUseHuntContract(NPCObject npc, bool window = false) =>
             EligibleHuntAccount() && InSafeZone && TradePartner == null && CurrentMap != null &&
-            CurrentMap.Instance == null && npc?.Node != null && npc.Visible && npc.CurrentMap == CurrentMap &&
-            Functions.InRange(CurrentLocation, npc.CurrentLocation, 3);
+            CurrentMap.Instance == null && (window ? (SEnvir.Now - CombatTime).TotalSeconds >= 5 :
+                npc?.Node != null && npc.Visible && npc.CurrentMap == CurrentMap &&
+                Functions.InRange(CurrentLocation, npc.CurrentLocation, 3));
 
         private void HuntStatus(string value)
         {
@@ -55,12 +59,12 @@ namespace Server.Models
             "Hunt " + rule.MonsterName + " in " + HuntMapName(rule) + ": " + progress + "/" +
             rule.Kills + ". Reward: " + rule.Gold.ToString("N0") + " Gold.";
 
-        public void ShowHuntContract(NPCObject npc)
+        public void ShowHuntContract(NPCObject npc, bool window = false)
         {
             ClearHuntOfferPreview();
             var policy = MidHighRateRuntime.HuntContracts;
             if (policy == null) { HuntStatus("Hunt Contracts are disabled."); return; }
-            if (!CanUseHuntContract(npc)) { HuntStatus("Visit the contract NPC within 3 cells in a safe zone and close trade."); return; }
+            if (!CanUseHuntContract(npc, window)) { HuntStatus(window ? "Accept or claim in a safe zone, outside combat/trade." : "Visit the contract NPC within 3 cells in a safe zone and close trade."); return; }
 
             int today = MidHighHuntContractPolicy.UtcDay(DateTime.UtcNow);
             var account = Character.Account;
@@ -93,17 +97,18 @@ namespace Server.Models
             if (offer == null) { HuntStatus("No hunt for your level today."); return; }
             _huntOfferPreview = new HuntOfferPreview
             {
-                NPC = npc, Map = CurrentMap, Day = today, Key = offer.Key, Expires = SEnvir.Now.AddSeconds(60)
+                NPC = npc, Window = window, Token = window ? ++_huntOfferToken : 0,
+                Map = CurrentMap, Day = today, Key = offer.Key, Expires = SEnvir.Now.AddSeconds(60)
             };
             HuntStatus(DescribeHunt(offer, 0) + " Accept to begin. One contract per account until 00:00 UTC.");
         }
 
-        public void AcceptHuntContract(NPCObject npc)
+        public void AcceptHuntContract(NPCObject npc, bool window = false, long token = 0)
         {
             var quote = _huntOfferPreview;
             ClearHuntOfferPreview(); // a quote is one-use, even on failure
             var policy = MidHighRateRuntime.HuntContracts;
-            if (policy == null || !CanUseHuntContract(npc)) { HuntStatus("Contracts unavailable."); return; }
+            if (policy == null || !CanUseHuntContract(npc, window)) { HuntStatus("Contracts unavailable."); return; }
 
             int today = MidHighHuntContractPolicy.UtcDay(DateTime.UtcNow);
             AccountInfo account = Character.Account;
@@ -114,7 +119,8 @@ namespace Server.Models
             }
 
             var offer = policy.Offer(today, Level);
-            if (quote == null || quote.NPC != npc || quote.Map != CurrentMap || quote.Day != today ||
+            if (quote == null || quote.Window != window || (window && (token == 0 || quote.Token != token)) ||
+                quote.NPC != npc || quote.Map != CurrentMap || quote.Day != today ||
                 SEnvir.Now > quote.Expires || offer == null ||
                 !string.Equals(quote.Key, offer.Key, StringComparison.OrdinalIgnoreCase))
             {
@@ -127,7 +133,7 @@ namespace Server.Models
             account.HuntContractProgress = 0;
             account.HuntContractClaimed = false;
             account.HuntContractDay = today;
-            HuntStatus(DescribeHunt(offer, 0) + " Accepted. Return to this NPC after completing the hunt.");
+            HuntStatus(DescribeHunt(offer, 0) + (window ? " Accepted. Claim in a safe zone when complete." : " Accepted. Return to this NPC after completing the hunt."));
         }
 
         // Called only by the qualifying monster's once-per-death hook.
@@ -147,14 +153,16 @@ namespace Server.Models
             int progress = account.HuntContractProgress;
             if (progress == rule.Kills || progress == 1 || progress % 10 == 0)
                 Connection.ReceiveChat("Hunt Contract: " + rule.MonsterName + " " + progress + "/" + rule.Kills +
-                    (progress == rule.Kills ? ". Complete! Claim your reward at the NPC." : "."), MessageType.System);
+                    (progress == rule.Kills ? ". Complete! Claim your reward in town." : "."), MessageType.System);
+            if (_huntWindowOpen && (progress == 1 || progress % 5 == 0 || progress == rule.Kills))
+                SendHuntWindowState(_huntWindowRequestId, "Contract progress updated.");
         }
 
-        public void ClaimHuntContract(NPCObject npc)
+        public void ClaimHuntContract(NPCObject npc, bool window = false)
         {
             ClearHuntOfferPreview();
             var policy = MidHighRateRuntime.HuntContracts;
-            if (policy == null || !CanUseHuntContract(npc)) { HuntStatus("Contracts unavailable."); return; }
+            if (policy == null || !CanUseHuntContract(npc, window)) { HuntStatus("Contracts unavailable."); return; }
             var account = Character.Account;
             var rule = policy.FindAccepted(account.HuntContractKey);
             int today = MidHighHuntContractPolicy.UtcDay(DateTime.UtcNow);

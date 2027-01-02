@@ -100,3 +100,7 @@ See [Boss encounter mechanics](MID_HIGH_RATE_BOSS_MECHANICS.md). Optional ground
 
 ### WC1 — Daily Hunt Contracts
 See [Daily Hunt Contracts](MID_HIGH_RATE_HUNT_CONTRACTS.md). Optional NPC-based rotating natural-monster hunts by level, one contract per account/UTC day, persisted character-bound progress and one fixed Gold reward. OFF by default; no new item templates or changes to existing loot/pets. DB-copy migration, editor setup and gameplay tests required.
+
+
+### WC2 / DL1 — hotkey panels and DeLevel
+See [Progression panels and DeLevel](MID_HIGH_RATE_DELEVEL.md). Shift+H Hunt Contracts + Shift+Y DeLevel (rebindable, collision-aware); shared server contracts logic, positive EXP lock, guarded paid reduction, recovery history. Both modules OFF by default via their own flags. Requires matched builds, DB-copy migration and test. No pet or item base changes.

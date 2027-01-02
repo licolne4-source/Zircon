@@ -1990,6 +1990,9 @@ namespace Server.Models
         private void GainExperienceCore(decimal amount, bool huntGold, int gainLevel, bool rateEffected, bool monsterReward,
             bool questReward = false)
         {
+            // Freeze positive gains before character, weapon and HuntGold branches; losses still work.
+            if (BlocksDeLevelExperience(amount)) return;
+
             MidHighRatePolicy policy = monsterReward && rateEffected ? MidHighRateRuntime.Active : null;
             MidHighProgressionPolicy progression = questReward ? MidHighRateRuntime.Progression : null;
             bool midHighQuest = rateEffected && progression?.QuestPercent != null;
@@ -2088,6 +2091,7 @@ namespace Server.Models
                     Level++;
                     if (Level >= cap) Experience = 0M;
                     LevelUp(); // RefreshStats updates MaxExperience for the next iteration.
+                    RecordDeLevelRecovery();
                 }
                 return;
             }
@@ -2104,6 +2108,7 @@ namespace Server.Models
 
             Level++;
             LevelUp();
+            RecordDeLevelRecovery();
         }
 
         public void LevelUp()
@@ -12826,6 +12831,10 @@ namespace Server.Models
 
         public void AdjustRebirth(int rebirth)
         {
+            // Rebirth is an independent reset path; never carry an old lock or recovery across it.
+            Character.DeLevelExperienceLocked = false;
+            Character.DeLevelRecoveryTarget = 0;
+            _deLevelQuote = null;
             Level = 1;
             Experience = Experience / 200;
 

@@ -968,6 +968,19 @@ namespace Client.Envir
                         bind.Shift1 = true;
                     }
                     break;
+                case KeyBindAction.HuntContractsWindow:
+                case KeyBindAction.DeLevelWindow:
+                    bind.Category = "Windows";
+                    // New actions never steal a custom binding. Existing keybinds remain intact.
+                    Keys progressionKey = bind.Action == KeyBindAction.HuntContractsWindow ? Keys.H : Keys.Y;
+                    if (!KeyBinds.Binding.Any(x => x != bind &&
+                        ((x.Key1 == progressionKey && x.Shift1 && !x.Control1 && !x.Alt1) ||
+                         (x.Key2 == progressionKey && x.Shift2 && !x.Control2 && !x.Alt2))))
+                    {
+                        bind.Key1 = progressionKey;
+                        bind.Shift1 = true;
+                    }
+                    break;
                 case KeyBindAction.FilterDropWindow:
                     bind.Category = "Windows";
                     bind.Key1 = Keys.F;

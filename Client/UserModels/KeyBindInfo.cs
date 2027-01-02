@@ -339,6 +339,12 @@ namespace Client.UserModels
         HelpWindow,
 
         [Description("Equipment Forge Window")]
-        EquipmentForgeWindow
+        EquipmentForgeWindow,
+
+        [Description("Hunt Contracts Window")]
+        HuntContractsWindow,
+
+        [Description("DeLevel Window")]
+        DeLevelWindow
     }
 }
