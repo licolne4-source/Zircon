@@ -302,6 +302,7 @@ namespace Client.Scenes
         public WeeklyChallengesDialog WeeklyChallengesBox;
         public TreasureHuntDialog TreasureHuntBox;
         public MutationGuideDialog MutationGuideBox;
+        public WorldProgressDialog WorldProgressBox;
         public NPCSocketCombineDialog NPCSocketCombineBox;
         public CurrencyDialog CurrencyBox;
         public TimerDialog TimerBox;
@@ -898,6 +899,7 @@ namespace Client.Scenes
             WeeklyChallengesBox = new WeeklyChallengesDialog { Parent = this, Visible = false };
             TreasureHuntBox = new TreasureHuntDialog { Parent = this, Visible = false };
             MutationGuideBox = new MutationGuideDialog { Parent = this, Visible = false };
+            WorldProgressBox = new WorldProgressDialog { Parent = this, Visible = false };
             NPCSocketBox = new NPCSocketDialog
             {
                 Parent = this,
@@ -1106,6 +1108,8 @@ namespace Client.Scenes
                 Math.Max(0, (uiSize.Height - TreasureHuntBox.Size.Height) / 2));
             MutationGuideBox.Location = new Point(Math.Max(0, (uiSize.Width - MutationGuideBox.Size.Width) / 2),
                 Math.Max(0, (uiSize.Height - MutationGuideBox.Size.Height) / 2));
+            WorldProgressBox.Location = new Point(Math.Max(0, (uiSize.Width - WorldProgressBox.Size.Width) / 2),
+                Math.Max(0, (uiSize.Height - WorldProgressBox.Size.Height) / 2));
             NPCSocketBox.Location = new Point((uiSize.Width - NPCSocketBox.Size.Width) / 2, (uiSize.Height - NPCSocketBox.Size.Height) / 2);
             NPCSocketCombineBox.Location = new Point((uiSize.Width - NPCSocketCombineBox.Size.Width) / 2, (uiSize.Height - NPCSocketCombineBox.Size.Height) / 2);
 
@@ -1438,6 +1442,9 @@ namespace Client.Scenes
                         break;
                     case KeyBindAction.MasteryWindow:
                         MasteryBox.ToggleWindow();
+                        break;
+                    case KeyBindAction.WorldProgressWindow:
+                        WorldProgressBox.ToggleWindow();
                         break;
                     case KeyBindAction.MutationGuideWindow:
                         MutationGuideBox.ToggleWindow();
@@ -5298,6 +5305,11 @@ namespace Client.Scenes
                 {
                     if (!DeLevelBox.IsDisposed) DeLevelBox.Dispose();
                     DeLevelBox = null;
+                }
+                if (WorldProgressBox != null)
+                {
+                    if (!WorldProgressBox.IsDisposed) WorldProgressBox.Dispose();
+                    WorldProgressBox = null;
                 }
                 if (MutationGuideBox != null)
                 {

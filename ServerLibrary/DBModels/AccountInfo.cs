@@ -574,6 +574,20 @@ namespace Server.DBModels
         }
         private string _WeeklyChallengeState;
 
+        // Single account-wide weekly world contribution and claim snapshot.
+        public string WorldProgressState
+        {
+            get { return _WorldProgressState; }
+            set
+            {
+                if (_WorldProgressState == value) return;
+                var oldValue = _WorldProgressState;
+                _WorldProgressState = value;
+                OnChanged(oldValue, value, "WorldProgressState");
+            }
+        }
+        private string _WorldProgressState;
+
         public int HuntContractCharacterIndex
         {
             get { return _HuntContractCharacterIndex; }

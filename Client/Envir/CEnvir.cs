@@ -975,6 +975,7 @@ namespace Client.Envir
                 case KeyBindAction.WeeklyChallengesWindow:
                 case KeyBindAction.TreasureHuntWindow:
                 case KeyBindAction.MutationGuideWindow:
+                case KeyBindAction.WorldProgressWindow:
                     bind.Category = "Windows";
                     // New actions never steal a custom binding. Existing keybinds remain intact.
                     Keys progressionKey = bind.Action == KeyBindAction.HuntContractsWindow ? Keys.H :
@@ -982,7 +983,8 @@ namespace Client.Envir
                         bind.Action == KeyBindAction.MasteryWindow ? Keys.M :
                         bind.Action == KeyBindAction.AchievementWindow ? Keys.A :
                         bind.Action == KeyBindAction.WeeklyChallengesWindow ? Keys.W :
-                        bind.Action == KeyBindAction.TreasureHuntWindow ? Keys.T : Keys.V;
+                        bind.Action == KeyBindAction.TreasureHuntWindow ? Keys.T :
+                        bind.Action == KeyBindAction.MutationGuideWindow ? Keys.V : Keys.P;
                     if (!KeyBinds.Binding.Any(x => x != bind &&
                         ((x.Key1 == progressionKey && x.Shift1 && !x.Control1 && !x.Alt1) ||
                          (x.Key2 == progressionKey && x.Shift2 && !x.Control2 && !x.Alt2))))

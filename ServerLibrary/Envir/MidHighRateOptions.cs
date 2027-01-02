@@ -121,6 +121,16 @@ namespace Server.Envir
         public static string MutationExperiencePercent { get; set; } = MidHighMutationPolicy.DefaultExperience;
         public static string MutationGoldRewards { get; set; } = MidHighMutationPolicy.DefaultGold;
 
+        [ConfigSection("WorldProgress")]
+        public static bool WorldProgressEnabled { get; set; } = false;
+        public static int WorldProgressMinimumLevel { get; set; } = 40;
+        public static int WorldProgressDailyCap { get; set; } = 150;
+        public static int WorldProgressWeeklyCap { get; set; } = 750;
+        public static int WorldProgressBossPoints { get; set; } = 10;
+        public static string WorldProgressGoals { get; set; } = MidHighWorldProgressPolicy.DefaultGoals;
+        public static string WorldProgressPersonalGoals { get; set; } = MidHighWorldProgressPolicy.DefaultPersonal;
+        public static string WorldProgressGold { get; set; } = MidHighWorldProgressPolicy.DefaultGold;
+
         [ConfigSection("Achievements")]
         public static bool AchievementExpansionEnabled { get; set; } = false;
     }
@@ -144,6 +154,7 @@ namespace Server.Envir
         public static MidHighWeeklyChallengePolicy WeeklyChallenges { get; private set; }
         public static MidHighTreasureSites TreasureHunt { get; private set; }
         public static MidHighMutationSites Mutations { get; private set; }
+        public static MidHighWorldProgressRuntime WorldProgress { get; private set; }
 
         private static void ValidatePlayerLevelTable()
         {
@@ -191,6 +202,8 @@ namespace Server.Envir
             InitializeTreasureHunt();
             Mutations = null;
             InitializeMutations();
+            WorldProgress = null;
+            InitializeWorldProgress();
             AchievementExpansion = MidHighRateOptions.AchievementExpansionEnabled;
             if (AchievementExpansion) SEnvir.Log("[Achievements] Mid/High milestone counters enabled.");
         }
@@ -274,6 +287,23 @@ namespace Server.Envir
             {
                 SEnvir.Log("[BossSystem] INVALID CONFIG; optional mechanics OFF. " + ex.Message);
             }
+        }
+
+        private static void InitializeWorldProgress()
+        {
+            if (!MidHighRateOptions.WorldProgressEnabled) return;
+            try
+            {
+                var policy = new MidHighWorldProgressPolicy(MidHighRateOptions.WorldProgressMinimumLevel,
+                    MidHighRateOptions.WorldProgressDailyCap, MidHighRateOptions.WorldProgressWeeklyCap,
+                    MidHighRateOptions.WorldProgressBossPoints, MidHighRateOptions.WorldProgressGoals,
+                    MidHighRateOptions.WorldProgressPersonalGoals, MidHighRateOptions.WorldProgressGold);
+                var runtime = new MidHighWorldProgressRuntime(policy);
+                long total = runtime.Total(DateTime.UtcNow);
+                WorldProgress = runtime;
+                SEnvir.Log("[WorldProgress] ON; account-wide, Monday UTC rotation; restored " + total + " points.");
+            }
+            catch (ArgumentException ex) { SEnvir.Log("[WorldProgress] INVALID CONFIG; OFF. " + ex.Message); }
         }
 
         private static void InitializeMutations()

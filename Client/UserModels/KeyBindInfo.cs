@@ -360,6 +360,9 @@ namespace Client.UserModels
         TreasureHuntWindow,
 
         [Description("Monster Mutations Guide")]
-        MutationGuideWindow
+        MutationGuideWindow,
+
+        [Description("World Progress")]
+        WorldProgressWindow
     }
 }

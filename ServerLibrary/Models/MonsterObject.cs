@@ -683,6 +683,7 @@ namespace Server.Models
             BindMidHighBossMechanics();
             BindMutation();
             _huntContractDeathCounted = false;
+            _worldProgressDeathCounted = false;
 
             int offset = 1000000;
 
@@ -2841,6 +2842,7 @@ namespace Server.Models
             var masteryRecipients = exp > 0M ? CreditMasteryDeath(partyPolicy != null ? ePlayers : null) : null;
             if (exp > 0M) CreditMidHighBossAchievement(partyPolicy != null ? ePlayers : null);
             if (exp > 0M) CreditWeeklyDeath(partyPolicy != null ? ePlayers : null);
+            if (exp > 0M) CreditWorldProgressDeath(partyPolicy != null ? ePlayers : null);
 
             if (partyPolicy != null)
             {

@@ -698,6 +698,55 @@ Reject(() => new MidHighMutationPolicy(300, 35, "30,25,20,20,0", MidHighMutation
 Reject(() => new MidHighMutationPolicy(300, 35, MidHighMutationPolicy.DefaultWeights, "125,135,130,145,201", MidHighMutationPolicy.DefaultGold), "EXP cap");
 Reject(() => new MidHighMutationPolicy(300, 35, MidHighMutationPolicy.DefaultWeights, MidHighMutationPolicy.DefaultExperience, "3000,4000,4000,6000,50001"), "Gold cap");
 
+// WP1: world thresholds, capped points, account snapshots and claims.
+var world = new MidHighWorldProgressPolicy(40, 150, 750, 10, MidHighWorldProgressPolicy.DefaultGoals,
+    MidHighWorldProgressPolicy.DefaultPersonal, MidHighWorldProgressPolicy.DefaultGold);
+var wpMonday = new DateTime(2027, 1, 4, 0, 0, 0, DateTimeKind.Utc);
+Equal(1, world.LevelAllowed(40, 25) ? 1 : 0, "WP level lower boundary");
+Equal(0, world.LevelAllowed(40, 56) ? 1 : 0, "WP level higher boundary");
+Equal(0, world.LevelAllowed(39, 39) ? 1 : 0, "WP minimum level");
+Equal(0, world.Unlocked(2499), "WP before first global stage");
+Equal(1, world.Unlocked(2500), "WP first global stage");
+Equal(7, world.Unlocked(15000), "WP third global stage");
+Equal(15, world.Unlocked(25000), "WP all stages");
+Equal(1, world.Credit(null, wpMonday, false, out var wpState, out int wpGain) ? 1 : 0, "WP new account");
+Equal(1, wpGain, "WP normal point");
+Equal(0, world.Available(wpState, 25000), "WP inactive account cannot claim");
+for (int i = 0; i < 15; i++)
+{
+    Equal(1, world.Credit(wpState.Encode(), wpMonday, true, out wpState, out wpGain) ? 1 : 0, "WP boss credit " + i);
+}
+Equal(9, wpGain, "WP boss clipped to daily remaining");
+Equal(150, wpState.Today, "WP daily cap");
+Equal(0, world.Credit(wpState.Encode(), wpMonday, true, out _, out _) ? 1 : 0, "WP no credit beyond cap");
+Equal(0, world.Available(wpState, 2499), "WP no claim with locked world");
+Equal(7, world.Available(wpState, 25000), "WP contribution gates fourth reward");
+Equal(0, world.Claim(wpState, 25000, 3, out _) ? 1 : 0, "WP rejects composite claim");
+Equal(1, world.Claim(wpState, 25000, 1, out int wpReward) ? 1 : 0, "WP claim stage one");
+Equal(50000, wpReward, "WP Gold");
+Equal(0, world.Claim(wpState, 25000, 1, out _) ? 1 : 0, "WP no duplicate");
+Equal(1, MidHighWorldProgressPolicy.TryCurrent(wpState.Encode(), wpMonday.AddDays(1), out var wpTomorrow) ? 1 : 0, "WP parse persisted next day");
+Equal(150, wpTomorrow.Points, "WP week total survives restart/day");
+Equal(0, wpTomorrow.Today, "WP day reset");
+Equal(1, wpTomorrow.Claimed, "WP claim survives next day");
+for (int d = 1; d <= 4; d++)
+    for (int i = 0; i < 15; i++)
+        Equal(1, world.Credit(wpState.Encode(), wpMonday.AddDays(d), true, out wpState, out _) ? 1 : 0, "WP capped weekly credit");
+Equal(750, wpState.Points, "WP weekly cap");
+Equal(0, world.Credit(wpState.Encode(), wpMonday.AddDays(5), true, out _, out _) ? 1 : 0, "WP weekly cap holds next day");
+Equal(1, MidHighWorldProgressPolicy.TryCurrent(wpState.Encode(), wpMonday.AddDays(7), out var wpNextWeek) ? 1 : 0, "WP new week");
+Equal(0, wpNextWeek.Points, "WP week resets total");
+Equal(0, wpNextWeek.Claimed, "WP week resets claimed");
+Equal(0, MidHighWorldProgressPolicy.TryCurrent(wpState.Encode(), wpMonday, out _) ? 1 : 0, "WP future date denied");
+Equal(0, MidHighWorldProgressPolicy.TryCurrent("v1|1|1|-1|0|0", wpMonday, out _) ? 1 : 0, "WP corrupt rejected");
+Equal(604800, MidHighWorldProgressPolicy.SecondsToReset(wpMonday), "WP Monday reset countdown");
+Reject(() => new MidHighWorldProgressPolicy(40, 150, 150, 10, MidHighWorldProgressPolicy.DefaultGoals,
+    MidHighWorldProgressPolicy.DefaultPersonal, MidHighWorldProgressPolicy.DefaultGold), "WP personal above cap");
+Reject(() => new MidHighWorldProgressPolicy(40, 150, 750, 10, "2500,2000,15000,25000",
+    MidHighWorldProgressPolicy.DefaultPersonal, MidHighWorldProgressPolicy.DefaultGold), "WP non-increasing global goals");
+Reject(() => new MidHighWorldProgressPolicy(40, 150, 750, 10, MidHighWorldProgressPolicy.DefaultGoals,
+    MidHighWorldProgressPolicy.DefaultPersonal, "500000,500000,500000,500000"), "WP Gold budget");
+
 Console.WriteLine($"MidHighRate policy: {count} checks passed.");
 
 enum TestSkill { None, FireBall, Massacre, Other }

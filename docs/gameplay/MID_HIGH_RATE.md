@@ -124,3 +124,7 @@ Optional daily exploration (Shift+T), existing MapRegion checkpoints on distinct
 ### MM1 — Monster Mutations
 
 Optional natural world-spawn mutations, configurable chance, five individual mechanics and server-validated EXP/Gold bonus; read-only Shift+V guide. Explicit base AI 0 map/monster pairs, default OFF, no DB fields. [Configuration and tests](MID_HIGH_RATE_MONSTER_MUTATIONS.md).
+
+### WP1 — World Progress
+
+Optional account-wide weekly world goal, Shift+P, four community stages and personal Gold claim requirements. No party multiplication, daily/weekly caps, UTC resets, account-contribution-backed aggregate. Default OFF. [Configuration and tests](MID_HIGH_RATE_WORLD_PROGRESS.md).
