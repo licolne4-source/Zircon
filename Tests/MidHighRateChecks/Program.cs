@@ -586,6 +586,69 @@ Reject(() => new MidHighWeeklyChallengePolicy(40, "Test|1|1|1|1|1|1|1|1;test|1|1
 Reject(() => new MidHighWeeklyChallengePolicy(19, MidHighWeeklyChallengePolicy.DefaultProfiles), "Minimum level bounds");
 Reject(() => new MidHighWeeklyChallengePolicy(40, "Test|1|1|1|1|500000|500000|500000|500000;Other|1|1|1|1|1|1|1|1"), "Weekly economic cap");
 
+// Treasure Hunt — routes are account-bound, deterministic policy checks with a seeded RNG.
+var treasurePolicy = new MidHighTreasurePolicy(40, MidHighTreasurePolicy.DefaultGold, MidHighTreasurePolicy.DefaultXP);
+var treasureNow = new DateTime(2027, 1, 2, 23, 59, 59, DateTimeKind.Utc);
+Equal(1, MidHighTreasurePolicy.SecondsToReset(treasureNow), "Treasure UTC day reset");
+Equal(86400, MidHighTreasurePolicy.SecondsToReset(treasureNow.AddSeconds(1)), "New treasure day");
+Equal(1, MidHighTreasurePolicy.HunterLevel(0), "Initial hunter level");
+Equal(20, MidHighTreasurePolicy.HunterLevel(1900), "Max hunter level");
+Equal(20, MidHighTreasurePolicy.HunterLevel(int.MaxValue), "Hunter level cap");
+Equal(-1, MidHighTreasurePolicy.HighestTier(1900, 1), "Too few maps");
+Equal(0, MidHighTreasurePolicy.HighestTier(0, 5), "Common at level 1");
+Equal(1, MidHighTreasurePolicy.HighestTier(300, 5), "Rare at hunter level 4");
+Equal(2, MidHighTreasurePolicy.HighestTier(700, 5), "Epic at hunter level 8");
+Equal(3, MidHighTreasurePolicy.HighestTier(1100, 5), "Legendary at hunter level 12");
+Equal(4, MidHighTreasurePolicy.HighestTier(1500, 5), "Mythic at hunter level 16");
+Equal(2, MidHighTreasurePolicy.HighestTier(1900, 3), "Require enough distinct eligible maps");
+Equal(0, MidHighTreasurePolicy.RollTier(0, 5, new Random(7)), "Only unlocked tier rolls");
+Equal(2, MidHighTreasurePolicy.ParseRules("m1|r1|Find the ruined tower;m2|r2|Find the stone bridge").Length, "Valid site syntax");
+Reject(() => MidHighTreasurePolicy.ParseRules("m1|r1|Find the ruined tower;m1|r2|Find the stone bridge"), "Sites on same map");
+Reject(() => MidHighTreasurePolicy.ParseRules("m1|r1|Find the ruined tower;M1|R1|Find the stone bridge"), "Duplicate site");
+Reject(() => MidHighTreasurePolicy.ParseRules("m1|r1|short;m2|r2|Find the stone bridge"), "Hint minimum");
+Reject(() => new MidHighTreasurePolicy(19, MidHighTreasurePolicy.DefaultGold, MidHighTreasurePolicy.DefaultXP), "Treasure minimum level");
+Reject(() => new MidHighTreasurePolicy(40, "1,2,3,4,500001", MidHighTreasurePolicy.DefaultXP), "Gold cap");
+Reject(() => new MidHighTreasurePolicy(40, MidHighTreasurePolicy.DefaultGold, "1,2,3,4,201"), "Hunter XP cap");
+Equal(1, MidHighTreasurePolicy.CanStart(null, treasureNow, out _) ? 1 : 0, "Empty account starts");
+Equal(0, treasurePolicy.Start(null, treasureNow, 42, 4, new[] { 1, 2, 3, 4, 5 }) != null ? 1 : 0, "Mythic locked");
+Equal(0, treasurePolicy.Start(null, treasureNow, 42, 0, new[] { 1, 1 }) != null ? 1 : 0, "Duplicate region rejected");
+var treasureState = treasurePolicy.Start(null, treasureNow, 42, 0, new[] { 1, 2 });
+Equal(0, MidHighTreasurePolicy.CanStart(treasureState.Encode(), treasureNow, out _) ? 1 : 0, "No same-day reroll");
+Equal(0, MidHighTreasurePolicy.CanStart(treasureState.Encode(), treasureNow.AddDays(-1), out _) ? 1 : 0, "Clock rollback blocked");
+Equal(0, MidHighTreasurePolicy.Search(treasureState, treasureNow, 41, 1) ? 1 : 0, "Alt blocked");
+Equal(0, MidHighTreasurePolicy.Search(treasureState, treasureNow, 42, 2) ? 1 : 0, "Cannot skip clue");
+Equal(0, MidHighTreasurePolicy.Claim(treasureState, treasureNow, 42, out _) ? 1 : 0, "Incomplete claim");
+Equal(1, MidHighTreasurePolicy.Search(treasureState, treasureNow, 42, 1) ? 1 : 0, "First clue");
+Equal(0, MidHighTreasurePolicy.Search(treasureState, treasureNow, 42, 1) ? 1 : 0, "No same-site replay");
+Equal(1, MidHighTreasurePolicy.TryRead(treasureState.Encode(), out treasureState) ? 1 : 0, "Save/reload");
+Equal(2, treasureState.NextRegion, "Next clue retained");
+Equal(0, MidHighTreasurePolicy.Search(treasureState, treasureNow.AddSeconds(1), 42, 2) ? 1 : 0, "Expired clue");
+Equal(1, MidHighTreasurePolicy.Search(treasureState, treasureNow, 42, 2) ? 1 : 0, "Final clue");
+Equal(1, MidHighTreasurePolicy.Claim(treasureState, treasureNow, 42, out int treasureReward) ? 1 : 0, "Claim once");
+Equal(75000, treasureReward, "Fixed Gold");
+Equal(30, treasureState.XP, "Hunter XP awarded");
+Equal(0, MidHighTreasurePolicy.Claim(treasureState, treasureNow, 42, out _) ? 1 : 0, "Duplicate claim");
+Equal(1, MidHighTreasurePolicy.TryRead(treasureState.Encode(), out treasureState) ? 1 : 0, "Claim persisted");
+Equal(1, MidHighTreasurePolicy.CanStart(treasureState.Encode(), treasureNow.AddDays(1), out int treasureXp) ? 1 : 0, "Next day");
+Equal(30, treasureXp, "Lifetime XP retained");
+Equal(0, MidHighTreasurePolicy.CanStart("corrupt", treasureNow.AddDays(1), out _) ? 1 : 0, "Malformed state fails closed");
+for (int day = 1; day <= 70; day++)
+{
+    var t = treasureNow.AddDays(day);
+    treasureState = treasurePolicy.Start(treasureState.Encode(), t, 42, 0, new[] { 1, 2 });
+    if (treasureState == null) throw new Exception("New treasure day rejected");
+    MidHighTreasurePolicy.Search(treasureState, t, 42, 1);
+    MidHighTreasurePolicy.Search(treasureState, t, 42, 2);
+    MidHighTreasurePolicy.Claim(treasureState, t, 42, out _);
+}
+Equal(1900, treasureState.XP, "Hunter XP hard cap");
+var mythicHunt = treasurePolicy.Start(treasureState.Encode(), treasureNow.AddDays(71), 42, 4, new[] { 1, 2, 3, 4, 5 });
+Equal(5, mythicHunt.Goal, "Mythic has five clues");
+Equal(375000, mythicHunt.Gold, "Mythic payout");
+Equal(100, mythicHunt.AwardXP, "Mythic hunter XP");
+Equal(0, MidHighTreasurePolicy.TryRead("v1|1|42|0|4|0|375000|100|0|1,2,3,4,5", out _) ? 1 : 0, "Impossible tier snapshot rejected");
+Equal(0, MidHighTreasurePolicy.TryRead("v1|1|42|0|0|0|75000|30|1|1,2", out _) ? 1 : 0, "Premature claimed snapshot rejected");
+
 Console.WriteLine($"MidHighRate policy: {count} checks passed.");
 
 enum TestSkill { None, FireBall, Massacre, Other }

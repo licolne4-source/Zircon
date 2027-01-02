@@ -116,3 +116,7 @@ Reuses the existing J / Milestones title and one-time rewards. Add Shift+A (rebi
 ### W1 — Weekly Challenges
 
 Independent weekly rotation (Shift+W), one character per account, normal mobs, bosses and distinct active days. Fixed Gold and completion bonus, optional OFF. [Configuration and tests](MID_HIGH_RATE_WEEKLY_CHALLENGES.md).
+
+### TH1 — Treasure Hunt
+
+Optional daily exploration (Shift+T), existing MapRegion checkpoints on distinct world maps, five rarity tiers and account hunter XP 1–20. Configurable Gold/XP and site clues, default OFF. [Configuration and tests](MID_HIGH_RATE_TREASURE_HUNT.md).

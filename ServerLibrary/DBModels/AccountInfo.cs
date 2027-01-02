@@ -546,6 +546,20 @@ namespace Server.DBModels
         }
         private string _HuntContractKey;
 
+        // Permanent hunter XP and today's route in a single persisted snapshot.
+        public string TreasureHuntState
+        {
+            get { return _TreasureHuntState; }
+            set
+            {
+                if (_TreasureHuntState == value) return;
+                var oldValue = _TreasureHuntState;
+                _TreasureHuntState = value;
+                OnChanged(oldValue, value, "TreasureHuntState");
+            }
+        }
+        private string _TreasureHuntState;
+
         // Single logical weekly snapshot: goals, counters, character binding and claim mask.
         public string WeeklyChallengeState
         {

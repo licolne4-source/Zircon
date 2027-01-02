@@ -354,6 +354,9 @@ namespace Client.UserModels
         AchievementWindow,
 
         [Description("Weekly Challenges Window")]
-        WeeklyChallengesWindow
+        WeeklyChallengesWindow,
+
+        [Description("Treasure Hunt Window")]
+        TreasureHuntWindow
     }
 }

@@ -105,6 +105,13 @@ namespace Server.Envir
         public static int WeeklyMinimumLevel { get; set; } = 40;
         public static string WeeklyProfiles { get; set; } = MidHighWeeklyChallengePolicy.DefaultProfiles;
 
+        [ConfigSection("TreasureHunt")]
+        public static bool TreasureHuntEnabled { get; set; } = false;
+        public static int TreasureMinimumLevel { get; set; } = 40;
+        public static string TreasureSiteRules { get; set; } = "";
+        public static string TreasureGoldRewards { get; set; } = MidHighTreasurePolicy.DefaultGold;
+        public static string TreasureXPRewards { get; set; } = MidHighTreasurePolicy.DefaultXP;
+
         [ConfigSection("Achievements")]
         public static bool AchievementExpansionEnabled { get; set; } = false;
     }
@@ -126,6 +133,7 @@ namespace Server.Envir
         public static MidHighMasteryPolicy Mastery { get; private set; }
         public static bool AchievementExpansion { get; private set; }
         public static MidHighWeeklyChallengePolicy WeeklyChallenges { get; private set; }
+        public static MidHighTreasureSites TreasureHunt { get; private set; }
 
         private static void ValidatePlayerLevelTable()
         {
@@ -169,6 +177,8 @@ namespace Server.Envir
             InitializeMastery();
             WeeklyChallenges = null;
             InitializeWeeklyChallenges();
+            TreasureHunt = null;
+            InitializeTreasureHunt();
             AchievementExpansion = MidHighRateOptions.AchievementExpansionEnabled;
             if (AchievementExpansion) SEnvir.Log("[Achievements] Mid/High milestone counters enabled.");
         }
@@ -252,6 +262,21 @@ namespace Server.Envir
             {
                 SEnvir.Log("[BossSystem] INVALID CONFIG; optional mechanics OFF. " + ex.Message);
             }
+        }
+
+        private static void InitializeTreasureHunt()
+        {
+            if (!MidHighRateOptions.TreasureHuntEnabled) return;
+            try
+            {
+                var policy = new MidHighTreasurePolicy(MidHighRateOptions.TreasureMinimumLevel,
+                    MidHighRateOptions.TreasureGoldRewards, MidHighRateOptions.TreasureXPRewards);
+                if (policy.MinimumLevel > Config.MaxLevel || SEnvir.CurrencyInfoList.Binding.Count(x => x.Type == CurrencyType.Gold) != 1)
+                    throw new ArgumentException("Reachable minimum and unique Gold currency required.");
+                TreasureHunt = new MidHighTreasureSites(policy, MidHighRateOptions.TreasureSiteRules);
+                SEnvir.Log("[TreasureHunt] ON; validated sites: " + TreasureHunt.Count + ". Verify physical access in staging.");
+            }
+            catch (ArgumentException ex) { SEnvir.Log("[TreasureHunt] INVALID CONFIG; OFF. " + ex.Message); }
         }
 
         private static void InitializeWeeklyChallenges()
