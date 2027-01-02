@@ -116,6 +116,73 @@ namespace Server.DBModels
         }
         private decimal _Experience;
 
+        // Separate persistent Forge progression; existing refine Level/Experience remain untouched.
+        public int ForgeRank
+        {
+            get { return _ForgeRank; }
+            set
+            {
+                if (_ForgeRank == value) return;
+                int oldValue = _ForgeRank;
+                _ForgeRank = value;
+                OnChanged(oldValue, value, "ForgeRank");
+            }
+        }
+        private int _ForgeRank;
+
+        public int ForgeFailures
+        {
+            get { return _ForgeFailures; }
+            set
+            {
+                if (_ForgeFailures == value) return;
+                int oldValue = _ForgeFailures;
+                _ForgeFailures = value;
+                OnChanged(oldValue, value, "ForgeFailures");
+            }
+        }
+        private int _ForgeFailures;
+
+        public ForgeRuneType ForgeRune1
+        {
+            get { return _ForgeRune1; }
+            set
+            {
+                if (_ForgeRune1 == value) return;
+                ForgeRuneType oldValue = _ForgeRune1;
+                _ForgeRune1 = value;
+                OnChanged(oldValue, value, "ForgeRune1");
+            }
+        }
+        private ForgeRuneType _ForgeRune1;
+
+        public ForgeRuneType ForgeRune2
+        {
+            get { return _ForgeRune2; }
+            set
+            {
+                if (_ForgeRune2 == value) return;
+                ForgeRuneType oldValue = _ForgeRune2;
+                _ForgeRune2 = value;
+                OnChanged(oldValue, value, "ForgeRune2");
+            }
+        }
+        private ForgeRuneType _ForgeRune2;
+
+        public ForgeRuneType ForgeRune3
+        {
+            get { return _ForgeRune3; }
+            set
+            {
+                if (_ForgeRune3 == value) return;
+                ForgeRuneType oldValue = _ForgeRune3;
+                _ForgeRune3 = value;
+                OnChanged(oldValue, value, "ForgeRune3");
+            }
+        }
+        private ForgeRuneType _ForgeRune3;
+
+
         public Color Colour
         {
             get { return _Colour; }
@@ -503,6 +570,12 @@ namespace Server.DBModels
 
             foreach (UserItemStat stat in AddedStats)
                 Stats[stat.Stat] += stat.Amount;
+
+            // Recompute from the base template, not from already-added stats. Existing ranks
+            // remain effective if new Forge attempts are disabled.
+            if (ForgeRank > 0)
+                foreach (var bonus in MidHighForgeStats.Bonus(Info, ForgeRank).Values)
+                    Stats[bonus.Key] = (int)Math.Clamp((long)Stats[bonus.Key] + bonus.Value, int.MinValue, int.MaxValue);
         }
         public void SetTemporary(bool temporary)
         {

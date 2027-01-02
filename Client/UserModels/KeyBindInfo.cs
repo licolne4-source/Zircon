@@ -336,6 +336,36 @@ namespace Client.UserModels
         MenuWindow,
 
         [Description("Help Window")]
-        HelpWindow
+        HelpWindow,
+
+        [Description("Equipment Forge Window")]
+        EquipmentForgeWindow,
+
+        [Description("Hunt Contracts Window")]
+        HuntContractsWindow,
+
+        [Description("DeLevel Window")]
+        DeLevelWindow,
+
+        [Description("Mastery Window")]
+        MasteryWindow,
+
+        [Description("Milestones / Achievements Window")]
+        AchievementWindow,
+
+        [Description("Weekly Challenges Window")]
+        WeeklyChallengesWindow,
+
+        [Description("Treasure Hunt Window")]
+        TreasureHuntWindow,
+
+        [Description("Monster Mutations Guide")]
+        MutationGuideWindow,
+
+        [Description("World Progress")]
+        WorldProgressWindow,
+
+        [Description("World Events")]
+        WorldEventWindow
     }
 }

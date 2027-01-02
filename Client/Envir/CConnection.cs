@@ -2005,13 +2005,14 @@ namespace Client.Envir
         }
         public void Process(S.LevelChanged p)
         {
+            bool reduced = p.Level < MapObject.User.Level;
             MapObject.User.Level = p.Level;
             MapObject.User.Experience = p.Experience;
             MapObject.User.MaxExperience = p.MaxExperience;
 
             GameScene.Game.CharacterBox.UpdateDiscipline();
 
-            GameScene.Game.ReceiveChat(CEnvir.Language.LevelIncreased, MessageType.System);
+            GameScene.Game.ReceiveChat(reduced ? "Level reduced to " + p.Level + "." : CEnvir.Language.LevelIncreased, MessageType.System);
         }
 
         public void Process(S.GainedExperience p)
@@ -5161,6 +5162,51 @@ namespace Client.Envir
             }
 
             GameScene.Game.UpdateQuestAlertIcons();
+        }
+
+        public void Process(S.ZirconHuntState p)
+        {
+            GameScene.Game?.HuntContractBox?.ProcessState(p);
+        }
+
+        public void Process(S.ZirconDeLevelState p)
+        {
+            GameScene.Game?.DeLevelBox?.ProcessState(p);
+        }
+
+        public void Process(S.ZirconWorldEventState p)
+        {
+            GameScene.Game?.WorldEventBox?.ProcessState(p);
+        }
+
+        public void Process(S.ZirconWorldProgressState p)
+        {
+            GameScene.Game?.WorldProgressBox?.ProcessState(p);
+        }
+
+        public void Process(S.ZirconMutationGuideState p)
+        {
+            GameScene.Game?.MutationGuideBox?.ProcessState(p);
+        }
+
+        public void Process(S.ZirconTreasureState p)
+        {
+            GameScene.Game?.TreasureHuntBox?.ProcessState(p);
+        }
+
+        public void Process(S.ZirconWeeklyState p)
+        {
+            GameScene.Game?.WeeklyChallengesBox?.ProcessState(p);
+        }
+
+        public void Process(S.ZirconMasteryState p)
+        {
+            GameScene.Game?.MasteryBox?.ProcessState(p);
+        }
+
+        public void Process(S.ZirconForgeState p)
+        {
+            GameScene.Game?.EquipmentForgeBox?.ProcessState(p);
         }
 
         public void Process(S.NPCSocketItem p)

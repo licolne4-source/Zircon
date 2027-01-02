@@ -28,6 +28,7 @@ namespace Server.Models
         public MonsterInfo MonsterInfo;
 
         protected virtual bool CanDropRewards => true;
+        internal bool IsWorldEventMonster => this is WorldEventMonster;
 
         public SpawnInfo SpawnInfo;
         public int DropSet;
@@ -679,6 +680,12 @@ namespace Server.Models
             if (SpawnInfo != null && SpawnInfo.Info.EasterEventChance > 0 && SEnvir.Now < Config.EasterEventEnd)
                 EasterEventMob = SEnvir.Random.Next(SpawnInfo.Info.EasterEventChance) == 0;
 
+            BindMidHighBoss();
+            BindMidHighBossMechanics();
+            BindMutation();
+            _huntContractDeathCounted = false;
+            _worldProgressDeathCounted = false;
+
             int offset = 1000000;
 
             var monsterHealth = CurrentMap.Info.BuffStats.FirstOrDefault(x => x.Stat == Stat.MonsterHealth)?.Amount ?? 0;
@@ -712,6 +719,7 @@ namespace Server.Models
             RefreshStats();
             CurrentHP = Stats[Stat.Health];
             DisplayHP = CurrentHP;
+            if (_mutation != null) ProcessNameColour();
 
             RegenTime = SEnvir.Now.AddMilliseconds(SEnvir.Random.Next((int)RegenDelay.TotalMilliseconds));
             SearchTime = SEnvir.Now.AddMilliseconds(SEnvir.Random.Next((int)SearchDelay.TotalMilliseconds));
@@ -845,6 +853,8 @@ namespace Server.Models
             }
 
             ApplyVengeanceStats();
+            ApplyMidHighBossHealth();
+            ApplyMutationHealth();
 
             Stats[Stat.Health] = Math.Max(1, Stats[Stat.Health]);
             Stats[Stat.Mana] = Math.Max(1, Stats[Stat.Mana]);
@@ -1100,11 +1110,14 @@ namespace Server.Models
             if (Target != null && Target.Buffs.Any(x => x.Type == BuffType.Transparency))
                 Target = null;
 
+            ProcessMidHighBossPhase();
+            ProcessMidHighBossMechanics();
+            ProcessMutation();
             ProcessAI();
         }
         public override void ProcessNameColour()
         {
-            NameColour = Color.White;
+            NameColour = MutationColour;
 
             if (SEnvir.Now < ShockTime)
                 NameColour = Color.Peru;
@@ -1140,7 +1153,11 @@ namespace Server.Models
         }
         public override void OnDespawned()
         {
+            EndMidHighBossMechanics();
+            CancelMutationWarning();
             base.OnDespawned();
+            _mutation = null;
+            _mutationMap = null;
 
             Master?.MinionList.Remove(this);
             Master = null;
@@ -1856,6 +1873,14 @@ namespace Server.Models
         {
             if (ob?.Node == null || ob.Dead) return 0;
 
+            if (_midHighBoss != null)
+            {
+                if (Dead || ob.CurrentMap != CurrentMap || !Functions.InRange(CurrentLocation, ob.CurrentLocation, Config.MaxViewRange))
+                    return 0;
+                power = MidHighBossAttackPower(power);
+            }
+            power = MutationAttackPower(ob, power);
+
             int damage;
 
             if ((Poison & PoisonType.Abyss) == PoisonType.Abyss && SEnvir.Random.Next(2) > 0)
@@ -1894,9 +1919,12 @@ namespace Server.Models
                 return 0;
             }
 
+            int mutationHPBefore = _mutation != null && ob is PlayerObject mutationPlayer &&
+                MutationPlayerTarget(mutationPlayer) ? mutationPlayer.CurrentHP : 0;
             damage = ob.Attacked(this, damage, element, true, IgnoreShield);
 
             if (damage <= 0) return damage;
+            if (mutationHPBefore > 0) MutationAfterHit(ob, mutationHPBefore);
 
             LifeSteal += damage * Stats[Stat.LifeSteal] / 100M;
 
@@ -2571,7 +2599,7 @@ namespace Server.Models
 
             ShockTime = DateTime.MinValue;
 
-            if (EXPOwner == null && PetOwner == null)
+            if (EXPOwner == null && PetOwner == null && !IsMidHighBossHelper)
                 EXPOwner = player;
 
             if (EXPOwner == player && player != null)
@@ -2605,6 +2633,12 @@ namespace Server.Models
                 Critical();
             }
 
+            power = ApplyMidHighBossBarrier(power);
+
+            // A lethal hit awards EXP synchronously, so mark activity first.
+            if (power > 0 && PetOwner == null && !IsMidHighBossHelper && !IsWorldEventMonster)
+                player?.MarkMidHighPartyCombat(this);
+
             buff = Buffs.FirstOrDefault(x => x.Type == BuffType.SuperiorMagicShield);
 
             if (buff != null)
@@ -2626,10 +2660,10 @@ namespace Server.Models
                 }
             }
 
-            if (attacker is PlayerObject playerAttacker)
+            if (!IsMidHighBossHelper && !IsWorldEventMonster && attacker is PlayerObject playerAttacker)
                 playerAttacker.LogMilestone(MilestoneType.MonsterDamageDone, power, monster: MonsterInfo);
 
-            if (Dead && PetOwner == null && attacker is MonsterObject { PetOwner: not null } petAttacker)
+            if (Dead && PetOwner == null && !IsMidHighBossHelper && !IsWorldEventMonster && attacker is MonsterObject { PetOwner: not null } petAttacker)
                 petAttacker.PetOwner.LogMilestone(MilestoneType.MonsterPetKill, 1, monster: MonsterInfo);
 
             if (Dead) return power;
@@ -2644,6 +2678,9 @@ namespace Server.Models
         {
             bool res = base.ApplyPoison(p);
 
+            if (res && PetOwner == null && !IsMidHighBossHelper && !IsWorldEventMonster)
+                PlayerObject.GetMidHighCombatOwner(p.Owner)?.MarkMidHighPartyCombat(this);
+
             if (res && CanRetaliate && CanAttackTarget(p.Owner) && Target == null)
                 Target = p.Owner;
 
@@ -2657,9 +2694,15 @@ namespace Server.Models
         {
             base.Die();
 
-            TriggerVengeance();
-
-            YieldReward();
+            EndMidHighBossMechanics();
+            CancelMutationWarning();
+            if (this is WorldEventMonster worldEventMonster)
+                worldEventMonster.CreditEventDeath();
+            else if (!IsMidHighBossHelper)
+            {
+                TriggerVengeance();
+                YieldReward();
+            }
 
             Master?.MinionList.Remove(this);
             Master = null;
@@ -2677,7 +2720,7 @@ namespace Server.Models
             if (Drops != null)
                 DeadTime += Config.HarvestDuration;
 
-            SEnvir.EventHandler.Process(this, "MONSTERDIE");
+            if (!IsMidHighBossHelper && !IsWorldEventMonster) SEnvir.EventHandler.Process(this, "MONSTERDIE");
 
             if (SpawnInfo != null)
             {
@@ -2696,13 +2739,18 @@ namespace Server.Models
 
         protected void YieldReward()
         {
-            if (EXPOwner == null || PetOwner != null) return;
+            if (IsMidHighBossHelper || IsWorldEventMonster || EXPOwner == null || PetOwner != null) return;
 
+            TryCreditHuntContractDeath();
+
+            var mutationOwner = EXPOwner;
+            var mutationReward = TakeMutationReward(mutationOwner);
             decimal eRate = 1M + ExtraExperienceRate;
             decimal dRate = 1M;
             int totalLevels = 0;
             List<PlayerObject> ePlayers = new List<PlayerObject>();
             List<PlayerObject> dPlayers = new List<PlayerObject>();
+            var partyPolicy = EXPOwner.GroupMembers != null ? MidHighRateRuntime.Party : null;
 
             if (EXPOwner.GroupMembers != null)
             {
@@ -2732,6 +2780,9 @@ namespace Server.Models
                     dPlayers.Add(ob);
 
                     if (ob.Dead) continue;
+                    if (partyPolicy != null && (ob.Node == null ||
+                        !Functions.InRange(ob.CurrentLocation, CurrentLocation, Math.Min(partyPolicy.Range, Config.MaxViewRange)) ||
+                        !ob.HasMidHighPartyActivity(partyPolicy) || ePlayers.Contains(ob))) continue;
 
                     switch (ob.Class)
                     {
@@ -2766,17 +2817,20 @@ namespace Server.Models
                         break;
                 }
 
-                switch (Math.Min(eWarrior, Math.Min(eWizard, Math.Min(eTaoist, eAssassin))))
+                if (partyPolicy == null)
                 {
-                    case 1:
-                        eRate *= 1.1M;
-                        break;
-                    case 2:
-                        eRate *= 1.25M;
-                        break;
-                    case 3:
-                        eRate *= 1.5M;
-                        break;
+                    switch (Math.Min(eWarrior, Math.Min(eWizard, Math.Min(eTaoist, eAssassin))))
+                    {
+                        case 1:
+                            eRate *= 1.1M;
+                            break;
+                        case 2:
+                            eRate *= 1.25M;
+                            break;
+                        case 3:
+                            eRate *= 1.5M;
+                            break;
+                    }
                 }
             }
 
@@ -2786,16 +2840,39 @@ namespace Server.Models
             if (GrowthLevel > 0)
                 eRate *= 1M + (GrowthLevel * 10) / 100M;
 
+            if (mutationReward != null) eRate *= mutationReward.ExperiencePercent / 100M;
             decimal exp = Math.Min(Experience * eRate, 500000000);
+            var masteryRecipients = exp > 0M ? CreditMasteryDeath(partyPolicy != null ? ePlayers : null) : null;
+            if (exp > 0M) CreditMidHighBossAchievement(partyPolicy != null ? ePlayers : null);
+            if (exp > 0M) CreditWeeklyDeath(partyPolicy != null ? ePlayers : null);
+            if (exp > 0M) CreditWorldProgressDeath(partyPolicy != null ? ePlayers : null);
 
-            if (ePlayers.Count == 0)
+            if (partyPolicy != null)
+            {
+                decimal share = partyPolicy.GetMemberShare(exp, ePlayers.Count);
+
+                // No legacy solo fallback for an inactive group, and no second party bonus.
+                foreach (PlayerObject player in ePlayers)
+                {
+                    decimal finalShare = share;
+                    if (player.Stats[Stat.Rebirth] > 0 && ExtraExperienceRate > 0)
+                        finalShare /= 1M + ExtraExperienceRate; // remove the multiplier already applied to the base pool
+
+                    player.GainMonsterExperience(finalShare, PlayerTagged, Level, masteryRecipients?.Contains(player) == true);
+                    player.LogMilestone(MilestoneType.MonsterKill, 1, monster: MonsterInfo);
+
+                    if (GrowthLevel > 0)
+                        player.GainDisciplineExperience(GrowthLevel);
+                }
+            }
+            else if (ePlayers.Count == 0)
             {
                 if (!EXPOwner.Dead && EXPOwner.CurrentMap == CurrentMap && Functions.InRange(EXPOwner.CurrentLocation, CurrentLocation, Config.MaxViewRange))
                 {
                     if (EXPOwner.Stats[Stat.Rebirth] > 0 && ExtraExperienceRate > 0)
                         exp /= ExtraExperienceRate;
 
-                    EXPOwner.GainExperience(exp, PlayerTagged, Level);
+                    EXPOwner.GainMonsterExperience(exp, PlayerTagged, Level, masteryRecipients?.Contains(EXPOwner) == true);
 
                     EXPOwner.LogMilestone(MilestoneType.MonsterKill, 1, monster: MonsterInfo);
 
@@ -2815,7 +2892,7 @@ namespace Server.Models
                     if (player.Stats[Stat.Rebirth] > 0 && ExtraExperienceRate > 0)
                         expfinal /= ExtraExperienceRate;
 
-                    player.GainExperience(expfinal, PlayerTagged, Level);
+                    player.GainMonsterExperience(expfinal, PlayerTagged, Level, masteryRecipients?.Contains(player) == true);
 
                     player.LogMilestone(MilestoneType.MonsterKill, 1, monster: MonsterInfo);
 
@@ -2836,6 +2913,9 @@ namespace Server.Models
                 foreach (PlayerObject player in dPlayers)
                     Drop(player, dPlayers.Count, dRate);
             }
+
+            TryMidHighBossBonusLoot();
+            PayMutationGold(mutationOwner, mutationReward);
         }
 
         private void DropGroup(PlayerObject owner, List<PlayerObject> members, decimal rate)
@@ -2861,6 +2941,17 @@ namespace Server.Models
         {
             if (!CanDropRewards) return;
 
+            var dropPolicy = MidHighRateRuntime.Drop;
+            var goldPolicy = MidHighRateRuntime.Gold;
+            decimal environmentDropRate = rate;
+            if (dropPolicy != null)
+            {
+                if (PetOwner == null && CurrentMap != null)
+                    environmentDropRate *= 1M + MapDropRate / 100M;
+                if (GrowthLevel > 0)
+                    environmentDropRate *= 1M + GrowthLevel * 10 / 100M;
+            }
+
             rate *= 1M + owner.Stats[Stat.DropRate] / 100M;
 
             rate *= 1M + owner.Stats[Stat.BaseDropRate] / 100M;
@@ -2882,26 +2973,40 @@ namespace Server.Models
 
                 if (drop.EasterEvent && !EasterEventMob) continue;
 
-                long amount = Math.Max(1, drop.Amount / 2 + SEnvir.Random.Next(drop.Amount));
+                // Invalid DB rows cannot be rolled safely (also protects legacy from Next(0)/negative amounts).
+                if (drop.Chance < 0 || drop.Amount <= 0 || players <= 0) continue;
+
+                long amount = Math.Max(1L, (long)drop.Amount / 2 + SEnvir.Random.Next(drop.Amount));
 
                 long chance;
+                long partChance = 0;
+                bool advancedRoll = false;
                 if (drop.Item == SEnvir.GoldInfo)
                 {
                     if (owner.Character.Account.GoldBot && Level < owner.Level) continue;
 
                     chance = int.MaxValue / drop.Chance;
 
-                    amount /= players;
+                    if (goldPolicy != null && !drop.PartOnly && !drop.EasterEvent)
+                    {
+                        amount = goldPolicy.Amount(amount, players, owner.Stats[Stat.GoldRate],
+                            PetOwner == null && CurrentMap != null ? MapGoldRate : 0,
+                            GrowthLevel > 0 ? GrowthLevel * 10M : 0M);
+                    }
+                    else
+                    {
+                        amount /= players;
 
-                    amount += (int)(amount * owner.Stats[Stat.GoldRate] / 100M);
+                        amount += (int)(amount * owner.Stats[Stat.GoldRate] / 100M);
 
-                    amount += (int)(amount * owner.Stats[Stat.BaseGoldRate] / 100M);
+                        amount += (int)(amount * owner.Stats[Stat.BaseGoldRate] / 100M);
 
-                    if (PetOwner == null && CurrentMap != null)
-                        amount += (int)(amount * MapGoldRate / 100M);
+                        if (PetOwner == null && CurrentMap != null)
+                            amount += (int)(amount * MapGoldRate / 100M);
 
-                    if (GrowthLevel > 0)
-                        amount += (int)(amount * (GrowthLevel * 10) / 100M);
+                        if (GrowthLevel > 0)
+                            amount += (int)(amount * (GrowthLevel * 10) / 100M);
+                    }
 
                     if (amount == 0) continue;
                 }
@@ -2909,7 +3014,22 @@ namespace Server.Models
                 {
                     decimal boostedChance = int.MaxValue / ((decimal)drop.Chance * players) * rate;
                     chance = (long)Math.Min(int.MaxValue, boostedChance);
+                    partChance = chance;
+                    if (dropPolicy != null && MidHighDropPolicy.UseProfile(drop.Chance, drop.PartOnly,
+                        drop.EasterEvent, drop.Item.ItemType == ItemType.Currency ||
+                        drop.Item.ItemType == ItemType.ItemPart || drop.Item.ItemType == ItemType.LootBox ||
+                        drop.Item.ItemType == ItemType.Bundle || drop.Item.ItemEffect == ItemEffect.Experience ||
+                        drop.Item.ItemEffect == ItemEffect.ItemPart || SEnvir.IsCurrencyItem(drop.Item)))
+                    {
+                        advancedRoll = true;
+                        var category = MidHighDropPolicy.Classify(MonsterInfo.IsBoss,
+                            drop.Item.Rarity == Rarity.Common, drop.Item.Rarity == Rarity.Elite);
+                        chance = dropPolicy.Chance(drop.Chance, players, category,
+                            owner.Stats[Stat.DropRate], environmentDropRate);
+                    }
                 }
+
+                if (!advancedRoll) partChance = chance;
 
                 UserDrop userDrop = owner.Character.Account.UserDrops.FirstOrDefault(x => x.Item == drop.Item);
 
@@ -2934,7 +3054,8 @@ namespace Server.Models
 
                 //(drop is partOnly) OR
                 //(roll has failed OR ItemBot) AND (fortune progress not reached)
-                if (drop.PartOnly || ((roll > chance || owner.Character.Account.ItemBot) && ((long)userDrop.Progress <= userDrop.DropCount)))
+                bool rollFailed = advancedRoll ? MidHighDropPolicy.RollFailed(roll, chance) : roll > chance;
+                if (drop.PartOnly || ((rollFailed || owner.Character.Account.ItemBot) && ((long)userDrop.Progress <= userDrop.DropCount)))
                 {
                     if (SEnvir.ItemPartInfo == null || drop.Item.PartCount <= 1 || SEnvir.IsCurrencyItem(drop.Item)) continue;
 
@@ -2948,7 +3069,8 @@ namespace Server.Models
                     else
                     {
                         //part roll for non partOnly drop failed
-                        if (partRoll > chance * drop.Item.PartCount) continue;
+                        // A failed full-item roll can still give parts, using the original threshold.
+                        if (partRoll > partChance * drop.Item.PartCount) continue;
                     }
 
                     result = true;
@@ -3252,6 +3374,8 @@ namespace Server.Models
         {
             if (CurrentLocation == target) return;
 
+            if (TryMidHighBossPursuitStep(target)) return;
+
             if (Functions.InRange(target, CurrentLocation, 1))
             {
                 Cell cell = CurrentMap.GetCell(target);
@@ -3306,6 +3430,7 @@ namespace Server.Models
             {
                 ObjectID = ObjectID,
                 MonsterIndex = MonsterInfo.Index,
+                CustomName = IsWorldEventMonster ? "[Event] " + MonsterInfo.MonsterName : MutationDisplayName,
 
                 Location = CurrentLocation,
 

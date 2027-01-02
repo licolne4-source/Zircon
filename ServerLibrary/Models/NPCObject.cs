@@ -200,6 +200,21 @@ namespace Server.Models
                     case NPCActionType.PromoteFame:
                         ob.PromoteFame();
                         break;
+                    case NPCActionType.ForgePreview:
+                        ob.PreviewEquipmentForge(this, page, action.IntParameter1);
+                        break;
+                    case NPCActionType.ForgeUpgrade:
+                        ob.ConfirmEquipmentForge(this, page, action.IntParameter1);
+                        break;
+                    case NPCActionType.HuntContractShow:
+                        ob.ShowHuntContract(this);
+                        break;
+                    case NPCActionType.HuntContractAccept:
+                        ob.AcceptHuntContract(this);
+                        break;
+                    case NPCActionType.HuntContractClaim:
+                        ob.ClaimHuntContract(this);
+                        break;
                     case NPCActionType.GiveCurrency:
                         {
                             if (action.StringParameter1 == null) continue;
@@ -400,6 +415,14 @@ namespace Server.Models
                                 values.Add(new ClientNPCValues { ID = value.ValueID, Value = val.ToString() });
                             }
                         }
+                        break;
+                    case NPCValueType.ForgeStatus:
+                        if (ob.NPCVals.TryGetValue("FORGE_STATUS", out object status))
+                            values.Add(new ClientNPCValues { ID = value.ValueID, Value = status.ToString() });
+                        break;
+                    case NPCValueType.HuntContractStatus:
+                        if (ob.NPCVals.TryGetValue("HUNT_CONTRACT_STATUS", out object contractStatus))
+                            values.Add(new ClientNPCValues { ID = value.ValueID, Value = contractStatus.ToString() });
                         break;
                 }
             }

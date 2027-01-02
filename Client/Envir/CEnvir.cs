@@ -957,6 +957,44 @@ namespace Client.Envir
                     bind.Key1 = Keys.C;
                     bind.Control1 = true;
                     break;
+                case KeyBindAction.EquipmentForgeWindow:
+                    bind.Category = "Windows";
+                    // Preserve any custom binding that already uses Shift+U.
+                    if (!KeyBinds.Binding.Any(x => x != bind &&
+                        ((x.Key1 == Keys.U && x.Shift1 && !x.Control1 && !x.Alt1) ||
+                         (x.Key2 == Keys.U && x.Shift2 && !x.Control2 && !x.Alt2))))
+                    {
+                        bind.Key1 = Keys.U;
+                        bind.Shift1 = true;
+                    }
+                    break;
+                case KeyBindAction.HuntContractsWindow:
+                case KeyBindAction.DeLevelWindow:
+                case KeyBindAction.MasteryWindow:
+                case KeyBindAction.AchievementWindow:
+                case KeyBindAction.WeeklyChallengesWindow:
+                case KeyBindAction.TreasureHuntWindow:
+                case KeyBindAction.MutationGuideWindow:
+                case KeyBindAction.WorldProgressWindow:
+                case KeyBindAction.WorldEventWindow:
+                    bind.Category = "Windows";
+                    // New actions never steal a custom binding. Existing keybinds remain intact.
+                    Keys progressionKey = bind.Action == KeyBindAction.HuntContractsWindow ? Keys.H :
+                        bind.Action == KeyBindAction.DeLevelWindow ? Keys.Y :
+                        bind.Action == KeyBindAction.MasteryWindow ? Keys.M :
+                        bind.Action == KeyBindAction.AchievementWindow ? Keys.A :
+                        bind.Action == KeyBindAction.WeeklyChallengesWindow ? Keys.W :
+                        bind.Action == KeyBindAction.TreasureHuntWindow ? Keys.T :
+                        bind.Action == KeyBindAction.MutationGuideWindow ? Keys.V :
+                        bind.Action == KeyBindAction.WorldProgressWindow ? Keys.P : Keys.E;
+                    if (!KeyBinds.Binding.Any(x => x != bind &&
+                        ((x.Key1 == progressionKey && x.Shift1 && !x.Control1 && !x.Alt1) ||
+                         (x.Key2 == progressionKey && x.Shift2 && !x.Control2 && !x.Alt2))))
+                    {
+                        bind.Key1 = progressionKey;
+                        bind.Shift1 = true;
+                    }
+                    break;
                 case KeyBindAction.FilterDropWindow:
                     bind.Category = "Windows";
                     bind.Key1 = Keys.F;

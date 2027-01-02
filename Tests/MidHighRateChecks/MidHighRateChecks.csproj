@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../ServerLibrary/Envir/MidHighRatePolicy.cs" Link="MidHighRatePolicy.cs" />
+    <Compile Include="../../ServerLibrary/Envir/MidHighPartyPolicy.cs" Link="MidHighPartyPolicy.cs" />
+    <Compile Include="../../ServerLibrary/Envir/MidHighProgressionPolicy.cs" Link="MidHighProgressionPolicy.cs" />
+    <Compile Include="../../ServerLibrary/Envir/MidHighDropPolicy.cs" Link="MidHighDropPolicy.cs" />
+    <Compile Include="../../ServerLibrary/Envir/MidHighCombatPolicy.cs" Link="MidHighCombatPolicy.cs" />
+    <Compile Include="../../ServerLibrary/Envir/MidHighForgePolicy.cs" Link="MidHighForgePolicy.cs" />
+    <Compile Include="../../LibraryCore/ForgeRuneRules.cs" Link="ForgeRuneRules.cs" />
+    <Compile Include="../../ServerLibrary/Envir/MidHighBossPolicy.cs" Link="MidHighBossPolicy.cs" />
+    <Compile Include="../../ServerLibrary/Envir/MidHighBossMechanicPolicy.cs" Link="MidHighBossMechanicPolicy.cs" />
+    <Compile Include="../../ServerLibrary/Envir/MidHighHuntContractPolicy.cs" Link="MidHighHuntContractPolicy.cs" />
+    <Compile Include="../../ServerLibrary/Envir/MidHighDeLevelPolicy.cs" Link="MidHighDeLevelPolicy.cs" />
+    <Compile Include="../../ServerLibrary/Envir/MidHighMasteryPolicy.cs" Link="MidHighMasteryPolicy.cs" />
+    <Compile Include="../../LibraryCore/MasteryRules.cs" Link="MasteryRules.cs" />
+    <Compile Include="../../ServerLibrary/Envir/MidHighMutationPolicy.cs" Link="MidHighMutationPolicy.cs" />
+    <Compile Include="../../ServerLibrary/Envir/MidHighTreasurePolicy.cs" Link="MidHighTreasurePolicy.cs" />
+    <Compile Include="../../ServerLibrary/Envir/MidHighWeeklyChallengePolicy.cs" Link="MidHighWeeklyChallengePolicy.cs" />
+    <Compile Include="../../ServerLibrary/Envir/MidHighAchievementPolicy.cs" Link="MidHighAchievementPolicy.cs" />
+    <Compile Include="../../ServerLibrary/Envir/MidHighWorldProgressPolicy.cs" Link="MidHighWorldProgressPolicy.cs" />
+    <Compile Include="../../ServerLibrary/Envir/MidHighWorldEventPolicy.cs" Link="MidHighWorldEventPolicy.cs" />
+  </ItemGroup>
+</Project>

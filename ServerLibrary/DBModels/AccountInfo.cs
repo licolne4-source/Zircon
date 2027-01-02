@@ -519,6 +519,128 @@ namespace Server.DBModels
         }
         private bool _ItemBot;
 
+        // Account-wide UTC daily hunt; primitive persisted fields, no new DB collection.
+        public int HuntContractDay
+        {
+            get { return _HuntContractDay; }
+            set
+            {
+                if (_HuntContractDay == value) return;
+                var oldValue = _HuntContractDay;
+                _HuntContractDay = value;
+                OnChanged(oldValue, value, "HuntContractDay");
+            }
+        }
+        private int _HuntContractDay;
+
+        public string HuntContractKey
+        {
+            get { return _HuntContractKey; }
+            set
+            {
+                if (_HuntContractKey == value) return;
+                var oldValue = _HuntContractKey;
+                _HuntContractKey = value;
+                OnChanged(oldValue, value, "HuntContractKey");
+            }
+        }
+        private string _HuntContractKey;
+
+        // Permanent hunter XP and today's route in a single persisted snapshot.
+        public string TreasureHuntState
+        {
+            get { return _TreasureHuntState; }
+            set
+            {
+                if (_TreasureHuntState == value) return;
+                var oldValue = _TreasureHuntState;
+                _TreasureHuntState = value;
+                OnChanged(oldValue, value, "TreasureHuntState");
+            }
+        }
+        private string _TreasureHuntState;
+
+        // Single logical weekly snapshot: goals, counters, character binding and claim mask.
+        public string WeeklyChallengeState
+        {
+            get { return _WeeklyChallengeState; }
+            set
+            {
+                if (_WeeklyChallengeState == value) return;
+                var oldValue = _WeeklyChallengeState;
+                _WeeklyChallengeState = value;
+                OnChanged(oldValue, value, "WeeklyChallengeState");
+            }
+        }
+        private string _WeeklyChallengeState;
+
+        // Single account-wide weekly world contribution and claim snapshot.
+        public string WorldProgressState
+        {
+            get { return _WorldProgressState; }
+            set
+            {
+                if (_WorldProgressState == value) return;
+                var oldValue = _WorldProgressState;
+                _WorldProgressState = value;
+                OnChanged(oldValue, value, "WorldProgressState");
+            }
+        }
+        private string _WorldProgressState;
+
+        // Monotonic UTC slot of the last claimed World Event; shared by every character.
+        public long WorldEventLastClaimSlot
+        {
+            get { return _WorldEventLastClaimSlot; }
+            set
+            {
+                if (_WorldEventLastClaimSlot == value) return;
+                var oldValue = _WorldEventLastClaimSlot;
+                _WorldEventLastClaimSlot = value;
+                OnChanged(oldValue, value, "WorldEventLastClaimSlot");
+            }
+        }
+        private long _WorldEventLastClaimSlot;
+
+        public int HuntContractCharacterIndex
+        {
+            get { return _HuntContractCharacterIndex; }
+            set
+            {
+                if (_HuntContractCharacterIndex == value) return;
+                var oldValue = _HuntContractCharacterIndex;
+                _HuntContractCharacterIndex = value;
+                OnChanged(oldValue, value, "HuntContractCharacterIndex");
+            }
+        }
+        private int _HuntContractCharacterIndex;
+
+        public int HuntContractProgress
+        {
+            get { return _HuntContractProgress; }
+            set
+            {
+                if (_HuntContractProgress == value) return;
+                var oldValue = _HuntContractProgress;
+                _HuntContractProgress = value;
+                OnChanged(oldValue, value, "HuntContractProgress");
+            }
+        }
+        private int _HuntContractProgress;
+
+        public bool HuntContractClaimed
+        {
+            get { return _HuntContractClaimed; }
+            set
+            {
+                if (_HuntContractClaimed == value) return;
+                var oldValue = _HuntContractClaimed;
+                _HuntContractClaimed = value;
+                OnChanged(oldValue, value, "HuntContractClaimed");
+            }
+        }
+        private bool _HuntContractClaimed;
+
 
         public DateTime GuildTime
         {

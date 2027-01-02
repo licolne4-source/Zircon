@@ -1409,6 +1409,7 @@ namespace Server.Models
         protected override void OnMapChanged()
         {
             base.OnMapChanged();
+            ResetMidHighPartyActivity();
 
             if (CurrentMap == null) return;
 
@@ -1978,7 +1979,47 @@ namespace Server.Models
 
         public void GainExperience(decimal amount, bool huntGold, int gainLevel = Int32.MaxValue, bool rateEffected = true)
         {
-            if (rateEffected)
+            GainExperienceCore(amount, huntGold, gainLevel, rateEffected, false);
+        }
+
+        public void GainMonsterExperience(decimal amount, bool huntGold, int monsterLevel, bool masteryEligible = false)
+        {
+            GainExperienceCore(amount, huntGold, monsterLevel, true, true, masteryEligible: masteryEligible);
+        }
+
+        private void GainExperienceCore(decimal amount, bool huntGold, int gainLevel, bool rateEffected, bool monsterReward,
+            bool questReward = false, bool masteryEligible = false)
+        {
+            // Freeze positive gains before character, weapon and HuntGold branches; losses still work.
+            if (BlocksDeLevelExperience(amount)) return;
+
+            MidHighRatePolicy policy = monsterReward && rateEffected ? MidHighRateRuntime.Active : null;
+            MidHighProgressionPolicy progression = questReward ? MidHighRateRuntime.Progression : null;
+            bool midHighQuest = rateEffected && progression?.QuestPercent != null;
+            bool profileReward = policy != null || midHighQuest;
+            decimal midHighWeaponExperience = 0M;
+
+            if (policy != null)
+            {
+                if (amount <= 0M) return;
+                decimal baseShare = amount;
+                MidHighMonsterAward award = policy.Calculate(baseShare, Level, gainLevel,
+                    Stats[Stat.ExperienceRate], Character.Rebirth);
+
+                // The profile replaces the legacy global EXP rate rather than stacking on it.
+                amount = Level >= Math.Min(100, Config.MaxLevel) ? 0M : award.PlayerExperience;
+                midHighWeaponExperience = award.WeaponExperience;
+
+                if (MidHighRateOptions.TraceRewards)
+                    SEnvir.Log(FormattableString.Invariant(
+                        $"[MidHighRate] level={Level} mob={gainLevel} share={baseShare} band={award.LevelMultiplier} penalty={award.LevelPenalty} bonusPct={award.PersonalBonusPercent} rebirth={Character.Rebirth} exp={amount} weaponExp={midHighWeaponExperience}"));
+            }
+            else if (midHighQuest)
+            {
+                amount = Level >= Math.Min(100, Config.MaxLevel) ? 0M :
+                    progression.GetQuestExperience(amount, Character.Rebirth);
+            }
+            else if (rateEffected)
             {
                 amount *= 1M + Stats[Stat.ExperienceRate] / 100M;
 
@@ -2002,16 +2043,18 @@ namespace Server.Models
             }
             */
 
-            if (amount == 0) return;
+            if (amount == 0 && policy == null) return;
 
-            Experience += amount;
-            ExperienceAccumulated += amount;
+            // Keep the Hunting Mastery bonus on character EXP only (not weapon EXP or HuntGold).
+            decimal characterAmount = monsterReward && masteryEligible ? ApplyMasteryHuntExperience(amount, gainLevel) : amount;
+            Experience += characterAmount;
+            ExperienceAccumulated += characterAmount;
 
             UserItem weapon = Equipment[(int)EquipmentSlot.Weapon];
 
-            if (weapon != null && weapon.Info.ItemEffect != ItemEffect.PickAxe && (weapon.Flags & UserItemFlags.Refinable) != UserItemFlags.Refinable && (weapon.Flags & UserItemFlags.NonRefinable) != UserItemFlags.NonRefinable && weapon.Level < Globals.WeaponExperienceList.Count && rateEffected)
+            if (weapon != null && weapon.Info.ItemEffect != ItemEffect.PickAxe && (weapon.Flags & UserItemFlags.Refinable) != UserItemFlags.Refinable && (weapon.Flags & UserItemFlags.NonRefinable) != UserItemFlags.NonRefinable && weapon.Level < Globals.WeaponExperienceList.Count && rateEffected && !midHighQuest)
             {
-                weapon.Experience += amount / 10;
+                weapon.Experience += policy != null ? midHighWeaponExperience : amount / 10;
 
                 if (weapon.Experience >= Globals.WeaponExperienceList[weapon.Level])
                 {
@@ -2036,6 +2079,25 @@ namespace Server.Models
                 }
             }
 
+            if (profileReward)
+            {
+                // One reward uses its original source rate. Consume overflow without re-rating.
+                // Preserve legacy stored EXP for characters already at the cap; do not bank new EXP.
+                int cap = Math.Min(100, Config.MaxLevel);
+                if (Level >= cap) return;
+
+                while (Level < cap && MaxExperience > 0M && Experience >= MaxExperience)
+                {
+                    ProcessExperience(true);
+                    Experience -= MaxExperience;
+                    Level++;
+                    if (Level >= cap) Experience = 0M;
+                    LevelUp(); // RefreshStats updates MaxExperience for the next iteration.
+                    RecordDeLevelRecovery();
+                }
+                return;
+            }
+
             if (Level >= Config.MaxLevel || Experience < MaxExperience)
             {
                 //SEnvir.RankingSort(Character);
@@ -2048,6 +2110,7 @@ namespace Server.Models
 
             Level++;
             LevelUp();
+            RecordDeLevelRecovery();
         }
 
         public void LevelUp()
@@ -2239,6 +2302,8 @@ namespace Server.Models
                     }
                 }
             }
+
+            ApplyForgeRuneStats();
 
             if (GroupMembers != null && GroupMembers.Count >= 8)
             {
@@ -3590,7 +3655,7 @@ namespace Server.Models
                 foreach (ItemCheck check in checks)
                 {
                     while (check.Count > 0)
-                        GainItem(SEnvir.CreateFreshItem(check));
+                        GainItemCore(true, SEnvir.CreateFreshItem(check));
                 }
 
                 userQuest.Track = false;
@@ -5833,6 +5898,7 @@ namespace Server.Models
             }
 
             GroupMembers = GroupInvitation.GroupMembers;
+            ResetMidHighPartyActivity();
             GroupLoot = GroupInvitation.GroupLoot ??= GroupInvitation.CreateGroupLootState();
             GroupMembers.Add(this);
 
@@ -5892,6 +5958,7 @@ namespace Server.Models
             GroupMembers.Remove(this);
             List<PlayerObject> oldGroup = GroupMembers;
             GroupMembers = null;
+            ResetMidHighPartyActivity();
             GroupLoot = null;
             SendGroupLootUpdate();
 
@@ -6208,6 +6275,11 @@ namespace Server.Models
         }
         public void GainItem(params UserItem[] items)
         {
+            GainItemCore(false, items);
+        }
+
+        private void GainItemCore(bool questReward, params UserItem[] items)
+        {
             HashSet<UserQuest> changedQuests = new HashSet<UserQuest>();
             List<ClientUserItem> gainedItems = new List<ClientUserItem>();
 
@@ -6276,7 +6348,7 @@ namespace Server.Models
 
                 if (item.Info.ItemEffect == ItemEffect.Experience)
                 {
-                    GainExperience(item.Count, false);
+                    GainExperienceCore(item.Count, false, Int32.MaxValue, true, false, questReward);
                     item.SetTemporary(true);
                     item.Delete();
                     continue;
@@ -10192,6 +10264,8 @@ namespace Server.Models
         {
             if (Dead) return;
 
+            ClearEquipmentForgePreview();
+            ClearHuntOfferPreview();
             PendingNPCRollPage = null;
             NPC = null;
             NPCPage = null;
@@ -12759,6 +12833,10 @@ namespace Server.Models
 
         public void AdjustRebirth(int rebirth)
         {
+            // Rebirth is an independent reset path; never carry an old lock or recovery across it.
+            Character.DeLevelExperienceLocked = false;
+            Character.DeLevelRecoveryTarget = 0;
+            _deLevelQuote = null;
             Level = 1;
             Experience = Experience / 200;
 
@@ -15400,6 +15478,9 @@ namespace Server.Models
                     power -= power * res / 5;
             }
 
+            power = ApplyMidHighSkillDamage(power, types, ob);
+            power = ApplyMasteryAttack(power, ob);
+
             if (power <= 0)
             {
                 ob.Blocked();
@@ -15598,6 +15679,9 @@ namespace Server.Models
                     break;
             }
 
+            power = ApplyMidHighSkillDamage(power, types, ob);
+            power = ApplyMasteryAttack(power, ob);
+
             if (power <= 0)
             {
                 ob.Blocked();
@@ -15745,6 +15829,8 @@ namespace Server.Models
         public override int Attacked(MapObject attacker, int power, Element element, bool canReflect = true, bool ignoreShield = false, bool canCrit = true, bool canStruck = true)
         {
             if (attacker?.Node == null || power == 0 || Dead || attacker.CurrentMap != CurrentMap || !Functions.InRange(attacker.CurrentLocation, CurrentLocation, Config.MaxViewRange) || Stats[Stat.Invincibility] > 0) return 0;
+
+            power = ApplyMasteryDefense(power, attacker);
 
             if (element != Element.None)
             {
@@ -15954,6 +16040,9 @@ namespace Server.Models
 
             LastHitter = attacker;
 
+            if (power > 0 && attacker is MonsterObject wildMonster && wildMonster.PetOwner == null && !wildMonster.IsMidHighBossHelper && !wildMonster.IsWorldEventMonster)
+                MarkMidHighPartyCombat(wildMonster);
+
             if (!ignoreShield && Buffs.Any(x => x.Type == BuffType.SuperiorMagicShield))
             {
                 buff = Buffs.FirstOrDefault(x => x.Type == BuffType.SuperiorMagicShield);
@@ -15970,7 +16059,7 @@ namespace Server.Models
             else
                 ChangeHP(-power);
 
-            if (attacker is MonsterObject monsterAttacker)
+            if (attacker is MonsterObject monsterAttacker && !monsterAttacker.IsMidHighBossHelper && !monsterAttacker.IsWorldEventMonster)
                 LogMilestone(MilestoneType.MonsterDamageTake, power, monster: monsterAttacker.MonsterInfo);
             else if (attacker is PlayerObject playerAttacker)
             {
@@ -16186,8 +16275,12 @@ namespace Server.Models
             if (magic == null) return;
 
             int experience = SEnvir.Random.Next(Config.SkillExp) + 1;
-
-            experience *= Stats[Stat.SkillRate];
+            int? skillRate = MidHighRateRuntime.Progression?.SkillPercent;
+            long skillExperience;
+            if (skillRate.HasValue)
+                skillExperience = MidHighProgressionPolicy.Scale(experience, skillRate.Value);
+            else
+                skillExperience = experience * Stats[Stat.SkillRate];
 
             int maxExperience;
             switch (magic.Level)
@@ -16211,7 +16304,9 @@ namespace Server.Models
                     return;
             }
 
-            magic.Experience += experience;
+            magic.Experience = skillRate.HasValue ?
+                MidHighProgressionPolicy.AddSaturated(magic.Experience, skillExperience) :
+                magic.Experience + skillExperience;
 
             if (magic.Experience >= maxExperience)
             {
@@ -16363,7 +16458,8 @@ namespace Server.Models
                     case ObjectType.Monster:
                         var monsterAttacker = (MonsterObject)LastHitter;
                         attacker = monsterAttacker.PetOwner;
-                        LogMilestone(MilestoneType.MonsterDeath, 1, monster: monsterAttacker.MonsterInfo);
+                        if (!monsterAttacker.IsWorldEventMonster)
+                            LogMilestone(MilestoneType.MonsterDeath, 1, monster: monsterAttacker.MonsterInfo);
                         attacker?.LogMilestone(MilestoneType.PlayerPetKill, 1, player: Character);
                         break;
                 }

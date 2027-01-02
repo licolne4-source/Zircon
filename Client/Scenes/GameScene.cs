@@ -295,6 +295,15 @@ namespace Client.Scenes
         public NPCWeaponCraftWindow NPCWeaponCraftBox;
         public NPCAccessoryRefineDialog NPCAccessoryRefineBox;
         public NPCSocketDialog NPCSocketBox;
+        public EquipmentForgeDialog EquipmentForgeBox;
+        public HuntContractDialog HuntContractBox;
+        public DeLevelDialog DeLevelBox;
+        public MasteryDialog MasteryBox;
+        public WeeklyChallengesDialog WeeklyChallengesBox;
+        public TreasureHuntDialog TreasureHuntBox;
+        public MutationGuideDialog MutationGuideBox;
+        public WorldProgressDialog WorldProgressBox;
+        public WorldEventDialog WorldEventBox;
         public NPCSocketCombineDialog NPCSocketCombineBox;
         public CurrencyDialog CurrencyBox;
         public TimerDialog TimerBox;
@@ -880,6 +889,19 @@ namespace Client.Scenes
                 Parent = this,
                 Visible = false,
             };
+            EquipmentForgeBox = new EquipmentForgeDialog
+            {
+                Parent = this,
+                Visible = false,
+            };
+            HuntContractBox = new HuntContractDialog { Parent = this, Visible = false };
+            DeLevelBox = new DeLevelDialog { Parent = this, Visible = false };
+            MasteryBox = new MasteryDialog { Parent = this, Visible = false };
+            WeeklyChallengesBox = new WeeklyChallengesDialog { Parent = this, Visible = false };
+            TreasureHuntBox = new TreasureHuntDialog { Parent = this, Visible = false };
+            MutationGuideBox = new MutationGuideDialog { Parent = this, Visible = false };
+            WorldProgressBox = new WorldProgressDialog { Parent = this, Visible = false };
+            WorldEventBox = new WorldEventDialog { Parent = this, Visible = false };
             NPCSocketBox = new NPCSocketDialog
             {
                 Parent = this,
@@ -1074,6 +1096,24 @@ namespace Client.Scenes
 
             NPCWeaponCraftBox.Location = new Point((uiSize.Width - NPCWeaponCraftBox.Size.Width) / 2, (uiSize.Height - NPCWeaponCraftBox.Size.Height) / 2);
 
+            EquipmentForgeBox.Location = new Point(Math.Max(0, (uiSize.Width - EquipmentForgeBox.Size.Width) / 2),
+                Math.Max(0, (uiSize.Height - EquipmentForgeBox.Size.Height) / 2));
+            HuntContractBox.Location = new Point(Math.Max(0, (uiSize.Width - HuntContractBox.Size.Width) / 2),
+                Math.Max(0, (uiSize.Height - HuntContractBox.Size.Height) / 2));
+            DeLevelBox.Location = new Point(Math.Max(0, (uiSize.Width - DeLevelBox.Size.Width) / 2),
+                Math.Max(0, (uiSize.Height - DeLevelBox.Size.Height) / 2));
+            MasteryBox.Location = new Point(Math.Max(0, (uiSize.Width - MasteryBox.Size.Width) / 2),
+                Math.Max(0, (uiSize.Height - MasteryBox.Size.Height) / 2));
+            WeeklyChallengesBox.Location = new Point(Math.Max(0, (uiSize.Width - WeeklyChallengesBox.Size.Width) / 2),
+                Math.Max(0, (uiSize.Height - WeeklyChallengesBox.Size.Height) / 2));
+            TreasureHuntBox.Location = new Point(Math.Max(0, (uiSize.Width - TreasureHuntBox.Size.Width) / 2),
+                Math.Max(0, (uiSize.Height - TreasureHuntBox.Size.Height) / 2));
+            MutationGuideBox.Location = new Point(Math.Max(0, (uiSize.Width - MutationGuideBox.Size.Width) / 2),
+                Math.Max(0, (uiSize.Height - MutationGuideBox.Size.Height) / 2));
+            WorldProgressBox.Location = new Point(Math.Max(0, (uiSize.Width - WorldProgressBox.Size.Width) / 2),
+                Math.Max(0, (uiSize.Height - WorldProgressBox.Size.Height) / 2));
+            WorldEventBox.Location = new Point(Math.Max(0, (uiSize.Width - WorldEventBox.Size.Width) / 2),
+                Math.Max(0, (uiSize.Height - WorldEventBox.Size.Height) / 2));
             NPCSocketBox.Location = new Point((uiSize.Width - NPCSocketBox.Size.Width) / 2, (uiSize.Height - NPCSocketBox.Size.Height) / 2);
             NPCSocketCombineBox.Location = new Point((uiSize.Width - NPCSocketCombineBox.Size.Width) / 2, (uiSize.Height - NPCSocketCombineBox.Size.Height) / 2);
 
@@ -1394,6 +1434,36 @@ namespace Client.Scenes
                         break;
                     case KeyBindAction.FortuneWindow:
                         FortuneCheckerBox.Visible = !FortuneCheckerBox.Visible;
+                        break;
+                    case KeyBindAction.EquipmentForgeWindow:
+                        EquipmentForgeBox.ToggleWindow();
+                        break;
+                    case KeyBindAction.HuntContractsWindow:
+                        HuntContractBox.ToggleWindow();
+                        break;
+                    case KeyBindAction.DeLevelWindow:
+                        DeLevelBox.ToggleWindow();
+                        break;
+                    case KeyBindAction.MasteryWindow:
+                        MasteryBox.ToggleWindow();
+                        break;
+                    case KeyBindAction.WorldEventWindow:
+                        WorldEventBox.ToggleWindow();
+                        break;
+                    case KeyBindAction.WorldProgressWindow:
+                        WorldProgressBox.ToggleWindow();
+                        break;
+                    case KeyBindAction.MutationGuideWindow:
+                        MutationGuideBox.ToggleWindow();
+                        break;
+                    case KeyBindAction.TreasureHuntWindow:
+                        TreasureHuntBox.ToggleWindow();
+                        break;
+                    case KeyBindAction.WeeklyChallengesWindow:
+                        WeeklyChallengesBox.ToggleWindow();
+                        break;
+                    case KeyBindAction.AchievementWindow:
+                        QuestBox.ToggleMilestones();
                         break;
                     case KeyBindAction.CurrencyWindow:
                         CurrencyBox.Visible = !CurrencyBox.Visible;
@@ -4587,7 +4657,7 @@ namespace Client.Scenes
 
         public bool HasUnclaimedMilestoneReward()
         {
-            return User?.Milestones?.Any(x => x.IsComplete && !x.Claimed && x.Info?.Reward != null) == true;
+            return User?.Milestones?.Any(x => x.IsComplete && !x.Claimed && x.Info?.Reward != null && x.Info.RewardAmount > 0) == true;
         }
 
         public DXControl GetNPCControl(NPCInfo npc)
@@ -5224,6 +5294,54 @@ namespace Client.Scenes
                         NPCAccessoryRefineBox.Dispose();
 
                     NPCAccessoryRefineBox = null;
+                }
+
+                if (EquipmentForgeBox != null)
+                {
+                    if (!EquipmentForgeBox.IsDisposed)
+                        EquipmentForgeBox.Dispose();
+                    EquipmentForgeBox = null;
+                }
+
+                if (HuntContractBox != null)
+                {
+                    if (!HuntContractBox.IsDisposed) HuntContractBox.Dispose();
+                    HuntContractBox = null;
+                }
+                if (DeLevelBox != null)
+                {
+                    if (!DeLevelBox.IsDisposed) DeLevelBox.Dispose();
+                    DeLevelBox = null;
+                }
+                if (WorldEventBox != null)
+                {
+                    if (!WorldEventBox.IsDisposed) WorldEventBox.Dispose();
+                    WorldEventBox = null;
+                }
+                if (WorldProgressBox != null)
+                {
+                    if (!WorldProgressBox.IsDisposed) WorldProgressBox.Dispose();
+                    WorldProgressBox = null;
+                }
+                if (MutationGuideBox != null)
+                {
+                    if (!MutationGuideBox.IsDisposed) MutationGuideBox.Dispose();
+                    MutationGuideBox = null;
+                }
+                if (TreasureHuntBox != null)
+                {
+                    if (!TreasureHuntBox.IsDisposed) TreasureHuntBox.Dispose();
+                    TreasureHuntBox = null;
+                }
+                if (WeeklyChallengesBox != null)
+                {
+                    if (!WeeklyChallengesBox.IsDisposed) WeeklyChallengesBox.Dispose();
+                    WeeklyChallengesBox = null;
+                }
+                if (MasteryBox != null)
+                {
+                    if (!MasteryBox.IsDisposed) MasteryBox.Dispose();
+                    MasteryBox = null;
                 }
 
                 if (NPCSocketBox != null)

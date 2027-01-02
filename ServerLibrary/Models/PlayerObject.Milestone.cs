@@ -148,7 +148,8 @@ namespace Server.Models
         {
             var userMilestone = Character.Milestones.FirstOrDefault(x => x.Index == p.Index);
 
-            if (userMilestone == null) return;
+            if (userMilestone?.Info == null || userMilestone.DateEarned <= DateTime.MinValue ||
+                (!p.Active && !userMilestone.Active)) return;
 
             var activeMilestone = Character.Milestones.FirstOrDefault(x => x.Active == true);
 
@@ -173,7 +174,7 @@ namespace Server.Models
         public void MilestoneClaim(C.MilestoneClaim p)
         {
             var userMilestone = Character.Milestones.FirstOrDefault(x => x.Index == p.Index);
-            if (userMilestone == null) return;
+            if (userMilestone?.Info == null || userMilestone.DateEarned <= DateTime.MinValue) return;
 
             if (userMilestone.Info.Reward == null || userMilestone.Info.RewardAmount <= 0) return;
 

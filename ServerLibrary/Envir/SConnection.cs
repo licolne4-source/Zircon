@@ -1678,6 +1678,60 @@ namespace Server.Envir
             Player.MilestoneClaim(p);
         }
 
+        public void Process(C.ZirconHuntRequest p)
+        {
+            if (Stage != GameStage.Game || Player == null) return;
+            Player.ProcessHuntContractWindow(p);
+        }
+
+        public void Process(C.ZirconDeLevelRequest p)
+        {
+            if (Stage != GameStage.Game || Player == null) return;
+            Player.ProcessDeLevelWindow(p);
+        }
+
+        public void Process(C.ZirconWorldEventRequest p)
+        {
+            if (Stage != GameStage.Game || Player == null) return;
+            Player.ProcessWorldEvent(p);
+        }
+
+        public void Process(C.ZirconWorldProgressRequest p)
+        {
+            if (Stage != GameStage.Game || Player == null) return;
+            Player.ProcessWorldProgress(p);
+        }
+
+        public void Process(C.ZirconMutationGuideRequest p)
+        {
+            if (Stage != GameStage.Game || Player == null) return;
+            Player.ProcessMutationGuide(p);
+        }
+
+        public void Process(C.ZirconTreasureRequest p)
+        {
+            if (Stage != GameStage.Game || Player == null) return;
+            Player.ProcessTreasureWindow(p);
+        }
+
+        public void Process(C.ZirconWeeklyRequest p)
+        {
+            if (Stage != GameStage.Game || Player == null) return;
+            Player.ProcessWeeklyWindow(p);
+        }
+
+        public void Process(C.ZirconMasteryRequest p)
+        {
+            if (Stage != GameStage.Game || Player == null) return;
+            Player.ProcessMasteryWindow(p);
+        }
+
+        public void Process(C.ZirconForgeRequest p)
+        {
+            if (Stage != GameStage.Game || Player == null) return;
+            Player.ProcessEquipmentForgeWindow(p);
+        }
+
         public void Process(C.CraftingSetFavourite p)
         {
             if (Stage != GameStage.Game) return;

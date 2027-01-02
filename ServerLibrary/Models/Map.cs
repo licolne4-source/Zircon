@@ -445,6 +445,7 @@ namespace Server.Models
                 }
 
                 mob.SpawnInfo = this;
+                mob.SuppressMutationRoll = eventSpawn;
 
                 if (!mob.Spawn(Info.Region, CurrentMap.Instance, CurrentMap.InstanceSequence))
                 {

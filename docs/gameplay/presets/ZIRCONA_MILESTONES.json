@@ -1,0 +1,352 @@
+[
+  {
+    "Title": "Zircona: Contract Initiate",
+    "Category": "Zircona Progression",
+    "Grade": "Low",
+    "Description": "Claim a paid-out daily Hunt Contract.",
+    "Task": "Claim daily contracts",
+    "ShowCount": true,
+    "RequiredClass": "All",
+    "Reward": null,
+    "RewardAmount": 1,
+    "Tasks": [
+      {
+        "Type": "MidHighHuntContractsClaimed",
+        "Class": "None",
+        "Item": null,
+        "Monster": null,
+        "Currency": null,
+        "Region": null,
+        "Instance": null,
+        "Quest": null,
+        "Magic": null,
+        "Amount": 1
+      }
+    ]
+  },
+  {
+    "Title": "Zircona: Veteran Hunter",
+    "Category": "Zircona Progression",
+    "Grade": "Medium",
+    "Description": "Claim seven paid-out daily Hunt Contracts.",
+    "Task": "Claim daily contracts",
+    "ShowCount": true,
+    "RequiredClass": "All",
+    "Reward": null,
+    "RewardAmount": 1,
+    "Tasks": [
+      {
+        "Type": "MidHighHuntContractsClaimed",
+        "Class": "None",
+        "Item": null,
+        "Monster": null,
+        "Currency": null,
+        "Region": null,
+        "Instance": null,
+        "Quest": null,
+        "Magic": null,
+        "Amount": 7
+      }
+    ]
+  },
+  {
+    "Title": "Zircona: Contract Legend",
+    "Category": "Zircona Progression",
+    "Grade": "High",
+    "Description": "Claim thirty paid-out daily Hunt Contracts.",
+    "Task": "Claim daily contracts",
+    "ShowCount": true,
+    "RequiredClass": "All",
+    "Reward": null,
+    "RewardAmount": 1,
+    "Tasks": [
+      {
+        "Type": "MidHighHuntContractsClaimed",
+        "Class": "None",
+        "Item": null,
+        "Monster": null,
+        "Currency": null,
+        "Region": null,
+        "Instance": null,
+        "Quest": null,
+        "Magic": null,
+        "Amount": 30
+      }
+    ]
+  },
+  {
+    "Title": "Zircona: Apprentice Smith",
+    "Category": "Zircona Progression",
+    "Grade": "Low",
+    "Description": "Successfully forge equipment to rank +3.",
+    "Task": "Reach Forge +3",
+    "ShowCount": true,
+    "RequiredClass": "All",
+    "Reward": null,
+    "RewardAmount": 1,
+    "Tasks": [
+      {
+        "Type": "MidHighForgeHighestRank",
+        "Class": "None",
+        "Item": null,
+        "Monster": null,
+        "Currency": null,
+        "Region": null,
+        "Instance": null,
+        "Quest": null,
+        "Magic": null,
+        "Amount": 3
+      }
+    ]
+  },
+  {
+    "Title": "Zircona: Rune Artisan",
+    "Category": "Zircona Progression",
+    "Grade": "Medium",
+    "Description": "Successfully forge equipment to rank +6.",
+    "Task": "Reach Forge +6",
+    "ShowCount": true,
+    "RequiredClass": "All",
+    "Reward": null,
+    "RewardAmount": 1,
+    "Tasks": [
+      {
+        "Type": "MidHighForgeHighestRank",
+        "Class": "None",
+        "Item": null,
+        "Monster": null,
+        "Currency": null,
+        "Region": null,
+        "Instance": null,
+        "Quest": null,
+        "Magic": null,
+        "Amount": 6
+      }
+    ]
+  },
+  {
+    "Title": "Zircona: Grand Forger",
+    "Category": "Zircona Progression",
+    "Grade": "High",
+    "Description": "Successfully forge equipment to rank +10.",
+    "Task": "Reach Forge +10",
+    "ShowCount": true,
+    "RequiredClass": "All",
+    "Reward": null,
+    "RewardAmount": 1,
+    "Tasks": [
+      {
+        "Type": "MidHighForgeHighestRank",
+        "Class": "None",
+        "Item": null,
+        "Monster": null,
+        "Currency": null,
+        "Region": null,
+        "Instance": null,
+        "Quest": null,
+        "Magic": null,
+        "Amount": 10
+      }
+    ]
+  },
+  {
+    "Title": "Zircona: Specialist",
+    "Category": "Zircona Progression",
+    "Grade": "Low",
+    "Description": "Earn the first Mastery point from qualified hunting.",
+    "Task": "Earn Mastery points",
+    "ShowCount": true,
+    "RequiredClass": "All",
+    "Reward": null,
+    "RewardAmount": 1,
+    "Tasks": [
+      {
+        "Type": "MidHighMasteryPointsEarned",
+        "Class": "None",
+        "Item": null,
+        "Monster": null,
+        "Currency": null,
+        "Region": null,
+        "Instance": null,
+        "Quest": null,
+        "Magic": null,
+        "Amount": 1
+      }
+    ]
+  },
+  {
+    "Title": "Zircona: Adept Master",
+    "Category": "Zircona Progression",
+    "Grade": "Medium",
+    "Description": "Earn five Mastery points from qualified hunting.",
+    "Task": "Earn Mastery points",
+    "ShowCount": true,
+    "RequiredClass": "All",
+    "Reward": null,
+    "RewardAmount": 1,
+    "Tasks": [
+      {
+        "Type": "MidHighMasteryPointsEarned",
+        "Class": "None",
+        "Item": null,
+        "Monster": null,
+        "Currency": null,
+        "Region": null,
+        "Instance": null,
+        "Quest": null,
+        "Magic": null,
+        "Amount": 5
+      }
+    ]
+  },
+  {
+    "Title": "Zircona: Master of the Path",
+    "Category": "Zircona Progression",
+    "Grade": "High",
+    "Description": "Earn all ten Mastery points from qualified hunting.",
+    "Task": "Earn Mastery points",
+    "ShowCount": true,
+    "RequiredClass": "All",
+    "Reward": null,
+    "RewardAmount": 1,
+    "Tasks": [
+      {
+        "Type": "MidHighMasteryPointsEarned",
+        "Class": "None",
+        "Item": null,
+        "Monster": null,
+        "Currency": null,
+        "Region": null,
+        "Instance": null,
+        "Quest": null,
+        "Magic": null,
+        "Amount": 10
+      }
+    ]
+  },
+  {
+    "Title": "Zircona: The Return",
+    "Category": "Zircona Progression",
+    "Grade": "Low",
+    "Description": "Naturally recover the former character level after DeLevel.",
+    "Task": "Complete recoveries",
+    "ShowCount": true,
+    "RequiredClass": "All",
+    "Reward": null,
+    "RewardAmount": 1,
+    "Tasks": [
+      {
+        "Type": "MidHighDeLevelRecoveries",
+        "Class": "None",
+        "Item": null,
+        "Monster": null,
+        "Currency": null,
+        "Region": null,
+        "Instance": null,
+        "Quest": null,
+        "Magic": null,
+        "Amount": 1
+      }
+    ]
+  },
+  {
+    "Title": "Zircona: Unbroken",
+    "Category": "Zircona Progression",
+    "Grade": "High",
+    "Description": "Complete three natural DeLevel recovery challenges.",
+    "Task": "Complete recoveries",
+    "ShowCount": true,
+    "RequiredClass": "All",
+    "Reward": null,
+    "RewardAmount": 1,
+    "Tasks": [
+      {
+        "Type": "MidHighDeLevelRecoveries",
+        "Class": "None",
+        "Item": null,
+        "Monster": null,
+        "Currency": null,
+        "Region": null,
+        "Instance": null,
+        "Quest": null,
+        "Magic": null,
+        "Amount": 3
+      }
+    ]
+  },
+  {
+    "Title": "Zircona: First Hunt",
+    "Category": "Zircona Progression",
+    "Grade": "Low",
+    "Description": "Defeat a qualified natural world boss.",
+    "Task": "Defeat qualified bosses",
+    "ShowCount": true,
+    "RequiredClass": "All",
+    "Reward": null,
+    "RewardAmount": 1,
+    "Tasks": [
+      {
+        "Type": "MidHighNaturalBossDefeats",
+        "Class": "None",
+        "Item": null,
+        "Monster": null,
+        "Currency": null,
+        "Region": null,
+        "Instance": null,
+        "Quest": null,
+        "Magic": null,
+        "Amount": 1
+      }
+    ]
+  },
+  {
+    "Title": "Zircona: Boss Hunter",
+    "Category": "Zircona Progression",
+    "Grade": "Medium",
+    "Description": "Defeat twenty-five qualified natural world bosses.",
+    "Task": "Defeat qualified bosses",
+    "ShowCount": true,
+    "RequiredClass": "All",
+    "Reward": null,
+    "RewardAmount": 1,
+    "Tasks": [
+      {
+        "Type": "MidHighNaturalBossDefeats",
+        "Class": "None",
+        "Item": null,
+        "Monster": null,
+        "Currency": null,
+        "Region": null,
+        "Instance": null,
+        "Quest": null,
+        "Magic": null,
+        "Amount": 25
+      }
+    ]
+  },
+  {
+    "Title": "Zircona: Boss Conqueror",
+    "Category": "Zircona Progression",
+    "Grade": "High",
+    "Description": "Defeat one hundred qualified natural world bosses.",
+    "Task": "Defeat qualified bosses",
+    "ShowCount": true,
+    "RequiredClass": "All",
+    "Reward": null,
+    "RewardAmount": 1,
+    "Tasks": [
+      {
+        "Type": "MidHighNaturalBossDefeats",
+        "Class": "None",
+        "Item": null,
+        "Monster": null,
+        "Currency": null,
+        "Region": null,
+        "Instance": null,
+        "Quest": null,
+        "Magic": null,
+        "Amount": 100
+      }
+    ]
+  }
+]

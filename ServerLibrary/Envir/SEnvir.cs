@@ -420,11 +420,15 @@ namespace Server.Envir
                     if (lines[i].TrimStart().StartsWith("//")) continue; //ignore comment
                     try
                     {
-                        decimal exp = decimal.Parse(lines[i].Split('/')[0].Trim()); //remove comment
-                        if (Globals.ExperienceList.Count > i)
+                        decimal exp = decimal.Parse(lines[i].Split('/')[0].Trim(), CultureInfo.InvariantCulture);
+                        if (i > 0 && exp <= 0M)
+                            throw new FormatException("EXP must be positive for playable levels.");
+                        if (i < Globals.ExperienceList.Count)
+                            Globals.ExperienceList[i] = exp;
+                        else if (i == Globals.ExperienceList.Count)
                             Globals.ExperienceList.Add(exp);
                         else
-                            Globals.ExperienceList[i] = exp;
+                            throw new FormatException("EXP table contains a gap.");
                     }
                     catch (Exception)
                     {
@@ -738,6 +742,7 @@ namespace Server.Envir
         {
             LoadDatabase();
             LoadExperienceList();
+            MidHighRateRuntime.Initialize();
 
             for (int i = 0; i < InstanceInfoList.Count; i++)
             {
@@ -1578,6 +1583,8 @@ namespace Server.Envir
                         foreach (SpawnInfo spawn in Spawns)
                             spawn.DoSpawn(false);
 
+                        MidHighRateRuntime.WorldEvents?.Tick(DateTime.UtcNow);
+
                         for (int i = ConquestWars.Count - 1; i >= 0; i--)
                             ConquestWars[i].Process();
 
@@ -2089,6 +2096,11 @@ namespace Server.Envir
             freshItem.MaxDurability = item.MaxDurability;
             freshItem.Level = item.Level;
             freshItem.Experience = item.Experience;
+            freshItem.ForgeRank = item.ForgeRank;
+            freshItem.ForgeFailures = item.ForgeFailures;
+            freshItem.ForgeRune1 = item.ForgeRune1;
+            freshItem.ForgeRune2 = item.ForgeRune2;
+            freshItem.ForgeRune3 = item.ForgeRune3;
             freshItem.Colour = item.Colour;
             freshItem.SpecialRepairCoolDown = item.SpecialRepairCoolDown;
             freshItem.ResetCoolDown = item.ResetCoolDown;

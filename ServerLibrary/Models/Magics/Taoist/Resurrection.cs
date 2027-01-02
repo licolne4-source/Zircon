@@ -106,6 +106,7 @@ namespace Server.Models.Magics
             ob.SetHP(ob.Stats[Stat.Health] * power / 100);
             ob.SetMP(ob.Stats[Stat.Mana] * power / 100);
 
+            Player.MarkMidHighPartySupport(ob);
             Player.Broadcast(new S.ObjectRevive { ObjectID = ob.ObjectID, Location = ob.CurrentLocation, Effect = false });
             Player.LevelMagic(Magic);
 

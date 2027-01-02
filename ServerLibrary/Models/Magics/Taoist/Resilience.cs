@@ -63,6 +63,7 @@ namespace Server.Models.Magics
                 };
 
                 ob.BuffAdd(BuffType.Resilience, TimeSpan.FromSeconds((Magic.GetPower() + Player.GetSC() * 2)), buffStats, true, false, TimeSpan.Zero);
+                Player.MarkMidHighPartySupport(ob);
 
                 Player.LevelMagic(Magic);
             }
