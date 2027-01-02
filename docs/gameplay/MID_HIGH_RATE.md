@@ -104,3 +104,7 @@ See [Daily Hunt Contracts](MID_HIGH_RATE_HUNT_CONTRACTS.md). Optional NPC-based 
 
 ### WC2 / DL1 — hotkey panels and DeLevel
 See [Progression panels and DeLevel](MID_HIGH_RATE_DELEVEL.md). Shift+H Hunt Contracts + Shift+Y DeLevel (rebindable, collision-aware); shared server contracts logic, positive EXP lock, guarded paid reduction, recovery history. Both modules OFF by default via their own flags. Requires matched builds, DB-copy migration and test. No pet or item base changes.
+
+## M1 — Mastery Specializations
+
+Optional level-60 system, Shift+M with rebind, 5 branches / rank 5 / budget 10, qualified hunting credits and 72h reset. Separate direct PvE/boss/PvP power, incoming natural-monster mitigation and character-only EXP modifiers. Default OFF; no pet/item template changes. [Configuration and acceptance tests](MID_HIGH_RATE_MASTERY.md).

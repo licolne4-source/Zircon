@@ -87,6 +87,18 @@ namespace Server.Envir
         public static int DeLevelMaximumLoss { get; set; } = 10;
         public static int DeLevelCooldownHours { get; set; } = 72;
         public static int DeLevelGoldPerLevel { get; set; } = 50000;
+
+        [ConfigSection("Mastery")]
+        public static bool MasteryEnabled { get; set; } = false;
+        public static int MasteryMinimumLevel { get; set; } = 60;
+        public static int MasteryCreditsPerPoint { get; set; } = 200;
+        public static int MasteryDailyCreditCap { get; set; } = 300;
+        public static int MasteryResetHours { get; set; } = 72;
+        public static int MasteryOffensivePercent { get; set; } = 2;
+        public static int MasteryDefensivePercent { get; set; } = 1;
+        public static int MasteryHuntingPercent { get; set; } = 2;
+        public static int MasteryBossPercent { get; set; } = 2;
+        public static int MasteryPvPPercent { get; set; } = 1;
     }
 
     public static class MidHighRateRuntime
@@ -103,6 +115,7 @@ namespace Server.Envir
         public static MidHighBossMechanicPolicy BossMechanics { get; private set; }
         public static MidHighHuntContractPolicy HuntContracts { get; private set; }
         public static MidHighDeLevelPolicy DeLevel { get; private set; }
+        public static MidHighMasteryPolicy Mastery { get; private set; }
 
         private static void ValidatePlayerLevelTable()
         {
@@ -142,6 +155,8 @@ namespace Server.Envir
             InitializeHuntContracts();
             DeLevel = null;
             InitializeDeLevel();
+            Mastery = null;
+            InitializeMastery();
         }
 
         internal static ItemInfo FindBossRewardTemplate(string name)
@@ -222,6 +237,27 @@ namespace Server.Envir
             catch (ArgumentException ex)
             {
                 SEnvir.Log("[BossSystem] INVALID CONFIG; optional mechanics OFF. " + ex.Message);
+            }
+        }
+
+        private static void InitializeMastery()
+        {
+            if (!MidHighRateOptions.MasteryEnabled) return;
+            try
+            {
+                var policy = new MidHighMasteryPolicy(MidHighRateOptions.MasteryMinimumLevel,
+                    MidHighRateOptions.MasteryCreditsPerPoint, MidHighRateOptions.MasteryDailyCreditCap,
+                    MidHighRateOptions.MasteryResetHours, MidHighRateOptions.MasteryOffensivePercent,
+                    MidHighRateOptions.MasteryDefensivePercent, MidHighRateOptions.MasteryHuntingPercent,
+                    MidHighRateOptions.MasteryBossPercent, MidHighRateOptions.MasteryPvPPercent);
+                if (policy.MinimumLevel > Config.MaxLevel)
+                    throw new ArgumentException("Mastery minimum must be reachable.");
+                Mastery = policy;
+                SEnvir.Log("[Mastery] ON; unlock " + policy.MinimumLevel + ", credit goal " + policy.Goal);
+            }
+            catch (ArgumentException ex)
+            {
+                SEnvir.Log("[Mastery] disabled: " + ex.Message);
             }
         }
 

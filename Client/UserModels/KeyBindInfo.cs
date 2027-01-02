@@ -345,6 +345,9 @@ namespace Client.UserModels
         HuntContractsWindow,
 
         [Description("DeLevel Window")]
-        DeLevelWindow
+        DeLevelWindow,
+
+        [Description("Mastery Window")]
+        MasteryWindow
     }
 }

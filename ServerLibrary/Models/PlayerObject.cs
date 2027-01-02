@@ -1982,13 +1982,13 @@ namespace Server.Models
             GainExperienceCore(amount, huntGold, gainLevel, rateEffected, false);
         }
 
-        public void GainMonsterExperience(decimal amount, bool huntGold, int monsterLevel)
+        public void GainMonsterExperience(decimal amount, bool huntGold, int monsterLevel, bool masteryEligible = false)
         {
-            GainExperienceCore(amount, huntGold, monsterLevel, true, true);
+            GainExperienceCore(amount, huntGold, monsterLevel, true, true, masteryEligible: masteryEligible);
         }
 
         private void GainExperienceCore(decimal amount, bool huntGold, int gainLevel, bool rateEffected, bool monsterReward,
-            bool questReward = false)
+            bool questReward = false, bool masteryEligible = false)
         {
             // Freeze positive gains before character, weapon and HuntGold branches; losses still work.
             if (BlocksDeLevelExperience(amount)) return;
@@ -2045,8 +2045,10 @@ namespace Server.Models
 
             if (amount == 0 && policy == null) return;
 
-            Experience += amount;
-            ExperienceAccumulated += amount;
+            // Keep the Hunting Mastery bonus on character EXP only (not weapon EXP or HuntGold).
+            decimal characterAmount = monsterReward && masteryEligible ? ApplyMasteryHuntExperience(amount, gainLevel) : amount;
+            Experience += characterAmount;
+            ExperienceAccumulated += characterAmount;
 
             UserItem weapon = Equipment[(int)EquipmentSlot.Weapon];
 
@@ -15477,6 +15479,7 @@ namespace Server.Models
             }
 
             power = ApplyMidHighSkillDamage(power, types, ob);
+            power = ApplyMasteryAttack(power, ob);
 
             if (power <= 0)
             {
@@ -15677,6 +15680,7 @@ namespace Server.Models
             }
 
             power = ApplyMidHighSkillDamage(power, types, ob);
+            power = ApplyMasteryAttack(power, ob);
 
             if (power <= 0)
             {
@@ -15825,6 +15829,8 @@ namespace Server.Models
         public override int Attacked(MapObject attacker, int power, Element element, bool canReflect = true, bool ignoreShield = false, bool canCrit = true, bool canStruck = true)
         {
             if (attacker?.Node == null || power == 0 || Dead || attacker.CurrentMap != CurrentMap || !Functions.InRange(attacker.CurrentLocation, CurrentLocation, Config.MaxViewRange) || Stats[Stat.Invincibility] > 0) return 0;
+
+            power = ApplyMasteryDefense(power, attacker);
 
             if (element != Element.None)
             {

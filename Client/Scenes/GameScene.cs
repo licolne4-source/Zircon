@@ -298,6 +298,7 @@ namespace Client.Scenes
         public EquipmentForgeDialog EquipmentForgeBox;
         public HuntContractDialog HuntContractBox;
         public DeLevelDialog DeLevelBox;
+        public MasteryDialog MasteryBox;
         public NPCSocketCombineDialog NPCSocketCombineBox;
         public CurrencyDialog CurrencyBox;
         public TimerDialog TimerBox;
@@ -890,6 +891,7 @@ namespace Client.Scenes
             };
             HuntContractBox = new HuntContractDialog { Parent = this, Visible = false };
             DeLevelBox = new DeLevelDialog { Parent = this, Visible = false };
+            MasteryBox = new MasteryDialog { Parent = this, Visible = false };
             NPCSocketBox = new NPCSocketDialog
             {
                 Parent = this,
@@ -1090,6 +1092,8 @@ namespace Client.Scenes
                 Math.Max(0, (uiSize.Height - HuntContractBox.Size.Height) / 2));
             DeLevelBox.Location = new Point(Math.Max(0, (uiSize.Width - DeLevelBox.Size.Width) / 2),
                 Math.Max(0, (uiSize.Height - DeLevelBox.Size.Height) / 2));
+            MasteryBox.Location = new Point(Math.Max(0, (uiSize.Width - MasteryBox.Size.Width) / 2),
+                Math.Max(0, (uiSize.Height - MasteryBox.Size.Height) / 2));
             NPCSocketBox.Location = new Point((uiSize.Width - NPCSocketBox.Size.Width) / 2, (uiSize.Height - NPCSocketBox.Size.Height) / 2);
             NPCSocketCombineBox.Location = new Point((uiSize.Width - NPCSocketCombineBox.Size.Width) / 2, (uiSize.Height - NPCSocketCombineBox.Size.Height) / 2);
 
@@ -1419,6 +1423,9 @@ namespace Client.Scenes
                         break;
                     case KeyBindAction.DeLevelWindow:
                         DeLevelBox.ToggleWindow();
+                        break;
+                    case KeyBindAction.MasteryWindow:
+                        MasteryBox.ToggleWindow();
                         break;
                     case KeyBindAction.CurrencyWindow:
                         CurrencyBox.Visible = !CurrencyBox.Visible;
@@ -5267,6 +5274,11 @@ namespace Client.Scenes
                 {
                     if (!DeLevelBox.IsDisposed) DeLevelBox.Dispose();
                     DeLevelBox = null;
+                }
+                if (MasteryBox != null)
+                {
+                    if (!MasteryBox.IsDisposed) MasteryBox.Dispose();
+                    MasteryBox = null;
                 }
 
                 if (NPCSocketBox != null)

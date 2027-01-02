@@ -2823,6 +2823,7 @@ namespace Server.Models
                 eRate *= 1M + (GrowthLevel * 10) / 100M;
 
             decimal exp = Math.Min(Experience * eRate, 500000000);
+            var masteryRecipients = exp > 0M ? CreditMasteryDeath(partyPolicy != null ? ePlayers : null) : null;
 
             if (partyPolicy != null)
             {
@@ -2835,7 +2836,7 @@ namespace Server.Models
                     if (player.Stats[Stat.Rebirth] > 0 && ExtraExperienceRate > 0)
                         finalShare /= 1M + ExtraExperienceRate; // remove the multiplier already applied to the base pool
 
-                    player.GainMonsterExperience(finalShare, PlayerTagged, Level);
+                    player.GainMonsterExperience(finalShare, PlayerTagged, Level, masteryRecipients?.Contains(player) == true);
                     player.LogMilestone(MilestoneType.MonsterKill, 1, monster: MonsterInfo);
 
                     if (GrowthLevel > 0)
@@ -2849,7 +2850,7 @@ namespace Server.Models
                     if (EXPOwner.Stats[Stat.Rebirth] > 0 && ExtraExperienceRate > 0)
                         exp /= ExtraExperienceRate;
 
-                    EXPOwner.GainMonsterExperience(exp, PlayerTagged, Level);
+                    EXPOwner.GainMonsterExperience(exp, PlayerTagged, Level, masteryRecipients?.Contains(EXPOwner) == true);
 
                     EXPOwner.LogMilestone(MilestoneType.MonsterKill, 1, monster: MonsterInfo);
 
@@ -2869,7 +2870,7 @@ namespace Server.Models
                     if (player.Stats[Stat.Rebirth] > 0 && ExtraExperienceRate > 0)
                         expfinal /= ExtraExperienceRate;
 
-                    player.GainMonsterExperience(expfinal, PlayerTagged, Level);
+                    player.GainMonsterExperience(expfinal, PlayerTagged, Level, masteryRecipients?.Contains(player) == true);
 
                     player.LogMilestone(MilestoneType.MonsterKill, 1, monster: MonsterInfo);
 

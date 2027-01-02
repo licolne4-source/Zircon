@@ -5174,6 +5174,11 @@ namespace Client.Envir
             GameScene.Game?.DeLevelBox?.ProcessState(p);
         }
 
+        public void Process(S.ZirconMasteryState p)
+        {
+            GameScene.Game?.MasteryBox?.ProcessState(p);
+        }
+
         public void Process(S.ZirconForgeState p)
         {
             GameScene.Game?.EquipmentForgeBox?.ProcessState(p);

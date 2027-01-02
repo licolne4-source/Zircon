@@ -451,6 +451,73 @@ Reject(() => new MidHighDeLevelPolicy(40, 21, 72, 50000), "Unsafe maximum delta"
 Reject(() => new MidHighDeLevelPolicy(40, 10, 0, 50000), "Missing cooldown");
 Reject(() => new MidHighDeLevelPolicy(40, 10, 72, -1), "Negative cost");
 
+var masteryPolicy = new MidHighMasteryPolicy(60, 200, 300, 72, 2, 1, 2, 2, 1);
+var masteryNow = new DateTime(2027, 1, 2, 0, 0, 0, DateTimeKind.Utc);
+Equal(2000, masteryPolicy.Goal, "Mastery lifetime credit goal");
+Equal(0, masteryPolicy.LevelAllowed(59, 59) ? 1 : 0, "Level gate");
+Equal(1, masteryPolicy.LevelAllowed(60, 45) ? 1 : 0, "Level gap 15 inclusive");
+Equal(0, masteryPolicy.LevelAllowed(60, 44) ? 1 : 0, "Level gap 16 rejected");
+Equal(1, MidHighMasteryPolicy.ReadCredits(0, out int masteryTotal, out _, out _) ? 1 : 0, "Old DB credit default");
+Equal(0, masteryTotal, "Old DB total");
+Equal(0, MidHighMasteryPolicy.ReadCredits(-1, out _, out _, out _) ? 1 : 0, "Corrupt credit rejected");
+Equal(0, MidHighMasteryPolicy.ReadCredits(long.MaxValue, out _, out _, out _) ? 1 : 0, "Credit overflow rejected");
+long masteryProgress = 0;
+for (int i = 0; i < 299; i++)
+{
+    if (!masteryPolicy.TryCredit(masteryProgress, masteryNow, false, out masteryProgress))
+        throw new Exception("Mastery natural kill failed");
+}
+Equal(299, masteryPolicy.UsedToday(masteryProgress, masteryNow), "Daily credits");
+Equal(1, masteryPolicy.TryCredit(masteryProgress, masteryNow, true, out masteryProgress) ? 1 : 0, "Boss clipped to daily remaining");
+MidHighMasteryPolicy.ReadCredits(masteryProgress, out masteryTotal, out _, out _);
+Equal(300, masteryTotal, "Daily cap exact");
+Equal(1, masteryPolicy.Earned(masteryTotal), "One point earned");
+Equal(0, masteryPolicy.TryCredit(masteryProgress, masteryNow, false, out _) ? 1 : 0, "Daily cap enforced");
+Equal(0, masteryPolicy.TryCredit(masteryProgress, masteryNow.AddDays(-1), true, out _) ? 1 : 0, "Clock rollback blocked");
+Equal(1, masteryPolicy.TryCredit(masteryProgress, masteryNow.AddDays(1), true, out masteryProgress) ? 1 : 0, "New UTC day");
+Equal(5, masteryPolicy.UsedToday(masteryProgress, masteryNow.AddDays(1)), "Boss five credits");
+MidHighMasteryPolicy.ReadCredits(masteryProgress, out masteryTotal, out _, out _);
+Equal(305, masteryTotal, "Lifetime retained");
+for (int day = 2; day <= 8; day++)
+    for (int i = 0; i < 60; i++) masteryPolicy.TryCredit(masteryProgress, masteryNow.AddDays(day), true, out masteryProgress);
+MidHighMasteryPolicy.ReadCredits(masteryProgress, out masteryTotal, out _, out _);
+Equal(2000, masteryTotal, "Lifetime goal exact");
+Equal(10, masteryPolicy.Earned(masteryTotal), "Point budget cap");
+Equal(0, masteryPolicy.TryCredit(masteryProgress, masteryNow.AddDays(9), true, out _) ? 1 : 0, "No extra credits at cap");
+long masteryBuild = 0;
+Equal(0, masteryPolicy.TrySpend(masteryBuild, 0, MasteryBranch.Offensive, out _) ? 1 : 0, "No unearned point");
+Equal(0, masteryPolicy.TrySpend(masteryBuild, 10, (MasteryBranch)99, out _) ? 1 : 0, "Invalid branch rejected");
+for (int i = 0; i < 5; i++)
+{
+    if (!masteryPolicy.TrySpend(masteryBuild, 10, MasteryBranch.Offensive, out masteryBuild))
+        throw new Exception("Mastery rank upgrade failed");
+}
+Equal(0, masteryPolicy.TrySpend(masteryBuild, 10, MasteryBranch.Offensive, out _) ? 1 : 0, "Branch capped");
+Equal(10, masteryPolicy.Percent(masteryBuild, 10, MasteryBranch.Offensive), "Offensive max +10%");
+Equal(0, masteryPolicy.Percent(masteryBuild, 3, MasteryBranch.Offensive), "Overspent build disabled");
+for (int i = 0; i < 5; i++)
+    masteryPolicy.TrySpend(masteryBuild, 10, MasteryBranch.Defensive, out masteryBuild);
+Equal(5, masteryPolicy.Percent(masteryBuild, 10, MasteryBranch.Defensive), "Default Defense max 5%");
+Equal(0, masteryPolicy.TrySpend(masteryBuild, 10, MasteryBranch.PvP, out _) ? 1 : 0, "No overspend");
+Equal(1, masteryPolicy.TryReset(masteryBuild, masteryNow, out masteryBuild) ? 1 : 0, "Reset returns build points");
+MidHighMasteryPolicy.ReadBuild(masteryBuild, out int masteryRanks, out _);
+Equal(0, MasteryRules.Spent(masteryRanks), "Reset clears all allocations");
+Equal(72 * 3600, masteryPolicy.ResetSeconds(masteryBuild, masteryNow), "Reset cooldown");
+Equal(1, masteryPolicy.TrySpend(masteryBuild, 10, MasteryBranch.Boss, out masteryBuild) ? 1 : 0, "Allocate after reset");
+Equal(0, masteryPolicy.TryReset(masteryBuild, masteryNow.AddHours(71), out _) ? 1 : 0, "Reset cooldown enforced");
+Equal(1, masteryPolicy.TryReset(masteryBuild, masteryNow.AddHours(72), out _) ? 1 : 0, "Reset at boundary");
+Equal(-1, MasteryRules.Spent(7), "Invalid branch rank rejected");
+Equal(1100, MidHighMasteryPolicy.ScalePower(1000, 10), "Damage scale");
+Equal(950, MidHighMasteryPolicy.ScalePower(1000, -5), "Defense scale");
+Equal(1, MidHighMasteryPolicy.ScalePower(1, -10), "Positive power preserved");
+Equal(19, MidHighMasteryPolicy.ScalePower(19, -5), "Small hits do not get exaggerated mitigation");
+Equal(int.MaxValue, MidHighMasteryPolicy.ScalePower(int.MaxValue, 10), "Saturated power");
+Equal(1100M, MidHighMasteryPolicy.ScaleExperience(1000M, 10), "Hunting bonus");
+Equal(-1000M, MidHighMasteryPolicy.ScaleExperience(-1000M, 10), "No EXP loss change");
+Equal(decimal.MaxValue, MidHighMasteryPolicy.ScaleExperience(decimal.MaxValue, 10), "Overflow guard");
+Reject(() => new MidHighMasteryPolicy(60, 200, 0, 72, 2, 1, 2, 2, 1), "Mastery invalid daily cap");
+Reject(() => new MidHighMasteryPolicy(60, 200, 300, 72, 2, 1, 2, 2, 2), "PvP hard cap");
+
 Console.WriteLine($"MidHighRate policy: {count} checks passed.");
 
 enum TestSkill { None, FireBall, Massacre, Other }

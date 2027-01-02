@@ -662,6 +662,33 @@ namespace Server.DBModels
         }
         private int _DeLevelTotalLostLevels;
 
+        // Each primitive is an atomic logical state; see MidHighMasteryPolicy for encoding.
+        public long MasteryCreditState
+        {
+            get => _MasteryCreditState;
+            set
+            {
+                if (_MasteryCreditState == value) return;
+                long oldValue = _MasteryCreditState;
+                _MasteryCreditState = value;
+                OnChanged(oldValue, value, "MasteryCreditState");
+            }
+        }
+        private long _MasteryCreditState;
+
+        public long MasteryBuildState
+        {
+            get => _MasteryBuildState;
+            set
+            {
+                if (_MasteryBuildState == value) return;
+                long oldValue = _MasteryBuildState;
+                _MasteryBuildState = value;
+                OnChanged(oldValue, value, "MasteryBuildState");
+            }
+        }
+        private long _MasteryBuildState;
+
         public int Fame
         {
             get => _Fame;
